@@ -4,6 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button, Input, Label } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
+import {
+  AddressFields,
+  EMPTY_ADDRESS,
+  isAddressComplete,
+  type AddressData,
+} from '@/components/forms/address-fields';
 
 export function ClientCreateForm({ companyId }: { companyId: string }) {
   const router = useRouter();
@@ -11,7 +17,7 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
   const [cpf, setCpf] = useState('');
   const [email, setEmail] = useState('');
   const [birthday, setBirthday] = useState('');
-  const [billingAddress, setBillingAddress] = useState('');
+  const [billing, setBilling] = useState<AddressData>(EMPTY_ADDRESS);
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -50,8 +56,8 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
       return;
     }
 
-    if (billingAddress.trim().length < 3) {
-      setError('Informe o endereço de cobrança.');
+    if (!isAddressComplete(billing)) {
+      setError('Preencha todos os campos do endereço de cobrança.');
       return;
     }
 
@@ -61,7 +67,7 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
       document: formatCpf(cleanCpf),
       email: email.trim(),
       birthday,
-      billingAddress: billingAddress.trim(),
+      billing,
       phone: phone.replace(/\D/g, '').length >= 10 ? maskPhone(phone) : undefined,
     });
   }
@@ -69,7 +75,7 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
   const loading = createClient.isPending;
 
   return (
-    <form onSubmit={onSubmit} className="flex max-w-[520px] flex-col gap-5" noValidate>
+    <form onSubmit={onSubmit} className="flex max-w-[560px] flex-col gap-6" noValidate>
       <div className="flex flex-col gap-2">
         <Label htmlFor="name">Nome completo *</Label>
         <Input
@@ -106,17 +112,6 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="billingAddress">Endereço de cobrança *</Label>
-        <Input
-          id="billingAddress"
-          placeholder="Rua, número, bairro — cidade/UF, CEP"
-          required
-          value={billingAddress}
-          onChange={(e) => setBillingAddress(e.target.value)}
-        />
-      </div>
-
       <div className="grid gap-5 md:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">E-mail *</Label>
@@ -145,6 +140,15 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
             maxLength={16}
           />
         </div>
+      </div>
+
+      <div className="border-t border-[var(--color-border-default)] pt-5">
+        <AddressFields
+          value={billing}
+          onChange={setBilling}
+          prefix="billing"
+          label="Endereço de cobrança"
+        />
       </div>
 
       {error && (
@@ -207,20 +211,15 @@ function isValidCpf(raw: string): boolean {
   const d = raw.replace(/\D/g, '');
   if (d.length !== 11) return false;
   if (/^(\d)\1{10}$/.test(d)) return false;
-
   const digits = d.split('').map(Number);
-
   const calcDigit = (slice: number[], factor: number): number => {
     const sum = slice.reduce((acc, n, i) => acc + n * (factor - i), 0);
     const rest = (sum * 10) % 11;
     return rest >= 10 ? 0 : rest;
   };
-
   const d1 = calcDigit(digits.slice(0, 9), 10);
   if (digits[9] !== d1) return false;
-
   const d2 = calcDigit(digits.slice(0, 10), 11);
   if (digits[10] !== d2) return false;
-
   return true;
 }

@@ -4,11 +4,17 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button, Combobox, Input, Label } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
+import {
+  AddressFields,
+  EMPTY_ADDRESS,
+  isAddressComplete,
+  type AddressData,
+} from '@/components/forms/address-fields';
 
 export function ProjectCreateForm({ companyId }: { companyId: string }) {
   const router = useRouter();
   const [name, setName] = useState('');
-  const [address, setAddress] = useState('');
+  const [address, setAddress] = useState<AddressData>(EMPTY_ADDRESS);
   const [clientId, setClientId] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -34,13 +40,13 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
       return;
     }
 
-    if (address.trim().length < 3) {
-      setError('Informe o endereço da obra.');
+    if (!clientId) {
+      setError('Selecione um cliente para o projeto.');
       return;
     }
 
-    if (!clientId) {
-      setError('Selecione um cliente para o projeto.');
+    if (!isAddressComplete(address)) {
+      setError('Preencha todos os campos do endereço da obra.');
       return;
     }
 
@@ -48,7 +54,7 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
       companyId,
       clientId,
       name: name.trim(),
-      address: address.trim(),
+      address,
     });
   }
 
@@ -56,14 +62,11 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
   const noClients = !clientsQuery.isLoading && clients.length === 0;
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
-      {/* Nome do projeto */}
+    <form onSubmit={onSubmit} className="flex max-w-[560px] flex-col gap-6" noValidate>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="name">Nome do projeto</Label>
+        <Label htmlFor="name">Nome do projeto *</Label>
         <Input
           id="name"
-          name="name"
-          type="text"
           placeholder="Ex: Residência Família Oliveira"
           autoFocus
           required
@@ -72,21 +75,6 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
         />
       </div>
 
-      {/* Endereço da obra */}
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="address">Endereço da obra *</Label>
-        <Input
-          id="address"
-          name="address"
-          type="text"
-          placeholder="Rua, número, bairro — cidade/UF"
-          required
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-        />
-      </div>
-
-      {/* Cliente */}
       <div className="flex flex-col gap-2">
         <Label htmlFor="clientId">Cliente *</Label>
         {clientsQuery.isLoading ? (
@@ -118,15 +106,29 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
         )}
       </div>
 
-      {/* Inline error */}
+      <div className="border-t border-[var(--color-border-default)] pt-5">
+        <AddressFields
+          value={address}
+          onChange={setAddress}
+          prefix="address"
+          label="Endereço da obra"
+        />
+      </div>
+
       {error && (
-        <p role="alert" className="text-[13px] text-[var(--color-text-error)]">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-error-500)]/30 bg-[var(--color-error-100)] px-4 py-3 text-[13.5px] leading-[1.5] text-[var(--color-error-700)]"
+        >
+          <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0" fill="none">
+            <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M8 4.5v4M8 11v.01" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+          <span>{error}</span>
+        </div>
       )}
 
-      {/* Footer actions */}
-      <div className="flex items-center gap-3 pt-1">
+      <div className="flex items-center gap-3 border-t border-[var(--color-border-default)] pt-5">
         <Button type="submit" disabled={loading || noClients}>
           {loading ? 'Salvando…' : 'Criar projeto'}
         </Button>

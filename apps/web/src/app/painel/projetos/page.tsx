@@ -17,7 +17,7 @@ const STATUS_MAP: Record<ProjectStatus, { tone: 'neutral' | 'success' | 'warning
 };
 
 const STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'Todos os status' },
+  { value: '', label: 'Todos' },
   { value: 'draft', label: 'Rascunho' },
   { value: 'active', label: 'Ativo' },
   { value: 'paused', label: 'Pausado' },
@@ -124,7 +124,7 @@ export default function ProjetosPage() {
                 value={statusFilter}
                 onChange={setStatusFilter}
                 options={STATUS_FILTER_OPTIONS}
-                placeholder="Todos os status"
+                placeholder="Todos"
               />
             </div>
           </div>

@@ -104,7 +104,8 @@ export default function ClientesPage() {
           <div role="list" className="border-t border-[var(--color-border-default)]">
             {clients.map((client, index) => (
               <Reveal key={client.id} delay={index * 40} as="div">
-                <div
+                <Link
+                  href={`/painel/clientes/${client.id}/editar`}
                   role="listitem"
                   className="flex items-center justify-between border-b border-[var(--color-border-default)] py-4 pl-0 transition-all duration-150 hover:pl-1"
                 >
@@ -116,10 +117,15 @@ export default function ClientesPage() {
                       {[client.email, client.phone].filter(Boolean).join(' · ')}
                     </span>
                   </div>
-                  <Badge tone={client.status === 'active' ? 'success' : 'neutral'}>
-                    {client.status === 'active' ? 'ativo' : (client.status ?? 'inativo')}
-                  </Badge>
-                </div>
+                  <div className="flex items-center gap-3">
+                    <Badge tone={client.status === 'active' ? 'success' : 'neutral'}>
+                      {client.status === 'active' ? 'ativo' : (client.status ?? 'inativo')}
+                    </Badge>
+                    <svg viewBox="0 0 12 12" className="h-3 w-3 text-[var(--color-text-tertiary)]" aria-hidden="true">
+                      <path d="M4 2.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </Link>
               </Reveal>
             ))}
           </div>

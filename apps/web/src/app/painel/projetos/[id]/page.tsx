@@ -131,13 +131,19 @@ export default function ProjectDetailPage() {
 
       {/* Page header */}
       <Reveal delay={40}>
-        <header className="flex flex-col gap-1.5">
+        <header className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
               {project.name}
             </h1>
             <Badge tone={badge.tone}>{badge.label}</Badge>
           </div>
+          <Link
+            href={`/painel/projetos/${id}/editar`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+          >
+            Editar
+          </Link>
         </header>
       </Reveal>
 

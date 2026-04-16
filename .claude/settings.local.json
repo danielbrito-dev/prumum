@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm --filter @prumum/api exec tsc --noEmit)",
+      "Bash(pnpm --filter @prumum/web exec tsc --noEmit)",
+      "Bash(pnpm --filter @prumum/api build)",
+      "Bash(NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder NEXT_PUBLIC_API_URL=http://localhost:4000 pnpm --filter @prumum/web build)",
+      "Bash(cp .env.example .env.local)",
+      "Bash(cp apps/web/.env.example apps/web/.env.local)",
+      "Bash(cp apps/api/.env.example apps/api/.env.local)",
+      "Bash(NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder NEXT_PUBLIC_API_URL=http://localhost:4000 NEXT_PUBLIC_SITE_URL=https://prumum.com pnpm --filter @prumum/web build)",
+      "Bash(vercel whoami *)",
+      "Bash(vercel teams *)",
+      "Bash(vercel link *)",
+      "Bash(vercel deploy *)",
+      "Bash(vercel logs *)",
+      "Bash(vercel inspect *)",
+      "Bash(rm -rf \"C:/Users/xb72/Desktop/personal/prumum/apps/web/.vercel\")",
+      "Bash(rm -f \"C:/Users/xb72/Desktop/personal/prumum/apps/web/vercel.json\")",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('rootDirectory:', d.get\\('rootDirectory'\\)\\); print\\('framework:', d.get\\('framework'\\)\\); print\\('sourceFilesOutsideRootDirectory:', d.get\\('sourceFilesOutsideRootDirectory'\\)\\); print\\('buildCommand:', d.get\\('buildCommand'\\)\\); print\\('installCommand:', d.get\\('installCommand'\\)\\)\")",
+      "Bash(API_PROJ_ID=prj_aitsttGsw82A1sDECRGscQppJCiA API_ORG_ID=team_z9nPKY0rpBS5AUzjuQljO0Zd VERCEL_PROJECT_ID=prj_aitsttGsw82A1sDECRGscQppJCiA VERCEL_ORG_ID=team_z9nPKY0rpBS5AUzjuQljO0Zd vercel deploy --prod --yes --scope devlabapp)",
+      "Bash(supabase --version)",
+      "Bash(npx supabase *)",
+      "Bash(SUPABASE_DB_PASSWORD=\"JQJMvbGWY7yrsrUU\" npx supabase link --project-ref xipalybqshcnardztscs)",
+      "mcp__claude_ai_Supabase__apply_migration",
+      "mcp__claude_ai_Supabase__get_project",
+      "Bash(npm install *)",
+      "Bash(pnpm add *)",
+      "Bash(API_PROJ_ID=prj_aitsttGsw82A1sDECRGscQppJCiA VERCEL_PROJECT_ID=prj_aitsttGsw82A1sDECRGscQppJCiA VERCEL_ORG_ID=team_z9nPKY0rpBS5AUzjuQljO0Zd vercel deploy --prod --yes --scope devlabapp)",
+      "Bash(VERCEL_PROJECT_ID=prj_aitsttGsw82A1sDECRGscQppJCiA VERCEL_ORG_ID=team_z9nPKY0rpBS5AUzjuQljO0Zd vercel deploy --prod --yes --scope devlabapp)",
+      "Bash(ls \"C:/Users/xb72/Desktop/personal/prumum/docs/\"*client*communication*)"
+    ]
+  }
+}

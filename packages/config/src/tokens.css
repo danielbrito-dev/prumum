@@ -1,0 +1,130 @@
+/*
+ * Prumum — Design Tokens
+ * Fonte de verdade: docs/ui/design-tokens.md
+ *
+ * Tailwind v4 lê via @theme no CSS consumidor.
+ * Sempre usar var(--token) em vez de valores hex soltos.
+ */
+
+@theme {
+  /* --- Color: Brand --- */
+  --color-brand-primary: #2f3a4a;
+  --color-brand-secondary: #6b7280;
+  --color-brand-accent: #c46a4a;
+
+  /* --- Color: Neutral --- */
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #f9fafb;
+  --color-neutral-100: #f7f6f2;
+  --color-neutral-200: #e5e7eb;
+  --color-neutral-300: #d0d5dd;
+  --color-neutral-400: #98a2b3;
+  --color-neutral-500: #667085;
+  --color-neutral-600: #475467;
+  --color-neutral-700: #344054;
+  --color-neutral-800: #1f2937;
+  --color-neutral-900: #101828;
+
+  /* --- Color: Semantic --- */
+  --color-success-100: #ecfdf3;
+  --color-success-500: #2e7d5b;
+  --color-success-700: #1f5d43;
+
+  --color-warning-100: #fff7e6;
+  --color-warning-500: #c58a1c;
+  --color-warning-700: #8a6112;
+
+  --color-error-100: #fef3f2;
+  --color-error-500: #b54747;
+  --color-error-700: #8f2d2d;
+
+  --color-info-100: #eff8ff;
+  --color-info-500: #3b82f6;
+  --color-info-700: #1d4ed8;
+
+  /* --- Color: Background / Surface --- */
+  --color-bg-canvas: #f7f6f2;
+  --color-bg-surface: #ffffff;
+  --color-bg-surface-subtle: #f9fafb;
+  --color-bg-brand: #2f3a4a;
+  --color-bg-disabled: #f2f4f7;
+
+  /* --- Color: Text --- */
+  --color-text-primary: #1f2937;
+  --color-text-secondary: #667085;
+  --color-text-tertiary: #98a2b3;
+  --color-text-inverse: #ffffff;
+  --color-text-brand: #2f3a4a;
+  --color-text-error: #b54747;
+  --color-text-success: #2e7d5b;
+
+  /* --- Color: Border --- */
+  --color-border-default: #e5e7eb;
+  --color-border-strong: #d0d5dd;
+  --color-border-brand: #2f3a4a;
+  --color-border-focus: #2f3a4a;
+  --color-border-error: #b54747;
+
+  /* --- Typography --- */
+  --font-sans:
+    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Manrope', 'Inter', system-ui, sans-serif;
+  --font-mono:
+    'Geist Mono', ui-monospace, 'SF Mono', Menlo, Monaco, 'Courier New', monospace;
+
+  /* --- Radius --- */
+  --radius-none: 0px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+
+  /* --- Shadow --- */
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-sm: 0 2px 8px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 20px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --shadow-xl: 0 20px 40px rgba(15, 23, 42, 0.1);
+
+  /* --- Layout --- */
+  --layout-sidebar-width: 264px;
+  --layout-sidebar-collapsed: 80px;
+  --layout-topbar-height: 72px;
+
+  /* --- Motion --- */
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-slow: 240ms;
+  --ease-standard: ease;
+  --ease-enter: ease-out;
+  --ease-exit: ease-in;
+}
+
+/*
+ * Base element defaults — calma visual, sofisticação silenciosa.
+ */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  *:focus-visible {
+    outline: 3px solid rgba(47, 58, 74, 0.18);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

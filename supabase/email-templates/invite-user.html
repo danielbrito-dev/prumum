@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
+  <title>Você foi convidado · Prumum</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:AllowPNG/>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
+  <style>
+    body, table, td, p, a, h1, h2 { margin: 0; padding: 0; }
+    body { background: #F7F6F2; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    table { border-collapse: collapse; }
+    img { display: block; border: 0; outline: none; text-decoration: none; }
+    a { color: inherit; text-decoration: none; }
+
+    @media only screen and (max-width: 600px) {
+      .container { width: 100% !important; }
+      .card { padding: 32px 24px !important; }
+      .heading { font-size: 26px !important; }
+      .px-pad { padding-left: 16px !important; padding-right: 16px !important; }
+      .meta-cell { display: block !important; width: 100% !important; padding: 8px 0 !important; }
+    }
+  </style>
+</head>
+<body style="margin:0; padding:0; background:#F7F6F2; font-family:'Inter','Helvetica Neue',Arial,sans-serif; color:#1F2937;">
+
+  <!-- Preheader -->
+  <div style="display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;">
+    {{ if eq .Data.kind "client" }}{{ .Data.company_name }} compartilhou o acompanhamento do seu projeto com você no Prumum.{{ else }}{{ .Data.invited_by }} convidou você para a equipe do {{ .Data.company_name }} no Prumum.{{ end }}
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F7F6F2; min-width:100%;">
+    <tr>
+      <td align="center" class="px-pad" style="padding:48px 24px;">
+
+        <table role="presentation" class="container" cellpadding="0" cellspacing="0" border="0" width="560" style="width:100%; max-width:560px;">
+
+          <!-- ─── Logo ─────────────────────────────────────────────────── -->
+          <tr>
+            <td style="padding-bottom:32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="vertical-align:middle; padding-right:10px; line-height:1;">
+                    <img src="https://www.prumum.com/icon.svg" width="20" height="20" alt="" style="width:20px; height:20px; display:block;" />
+                  </td>
+                  <td style="vertical-align:middle; font-family:'Manrope','Helvetica Neue',Arial,sans-serif; font-size:17px; font-weight:600; color:#1F2937; letter-spacing:-0.01em; line-height:1;">
+                    Prumum
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- ─── Card principal ───────────────────────────────────────── -->
+          <tr>
+            <td class="card" style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:12px; padding:40px;">
+
+              <!-- Eyebrow técnico — varia por kind -->
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+                <tr>
+                  <td style="padding-right:12px; vertical-align:middle; line-height:0;">
+                    <div style="width:32px; height:1px; background:#C46A4A; line-height:0; font-size:0;">&nbsp;</div>
+                  </td>
+                  <td style="vertical-align:middle; font-family:'JetBrains Mono','Geist Mono',ui-monospace,'SF Mono',Menlo,monospace; font-size:11px; font-weight:500; letter-spacing:0.16em; text-transform:uppercase; color:#C46A4A; line-height:1;">
+                    {{ if eq .Data.kind "client" }}Acesso · Cliente{{ else }}Convite · Equipe{{ end }}
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Headline -->
+              <h1 class="heading" style="margin:0 0 18px; font-family:'Manrope','Helvetica Neue',Arial,sans-serif; font-size:30px; font-weight:600; line-height:1.18; letter-spacing:-0.018em; color:#1F2937;">
+                {{ if eq .Data.kind "client" }}
+                  {{ .Data.company_name }} convidou você a acompanhar seu projeto.
+                {{ else }}
+                  Você foi convidado para a equipe do {{ .Data.company_name }}.
+                {{ end }}
+              </h1>
+
+              <!-- Body -->
+              <p style="margin:0 0 24px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:15.5px; line-height:1.65; color:#475467;">
+                {{ if eq .Data.kind "client" }}
+                  A equipe do <strong style="color:#1F2937; font-weight:600;">{{ .Data.company_name }}</strong> compartilhou com você o acompanhamento do projeto no Prumum. Aceitando o convite, você passa a ver as etapas, prazos e arquivos liberados pra você — em modo de leitura, sem precisar ligar pra saber como anda.
+                {{ else }}
+                  <strong style="color:#1F2937; font-weight:600;">{{ .Data.invited_by }}</strong> convidou você para fazer parte da equipe do <strong style="color:#1F2937; font-weight:600;">{{ .Data.company_name }}</strong> no Prumum, com o papel de <strong style="color:#1F2937; font-weight:600;">{{ .Data.role }}</strong>. Aceitando o convite, você ganha acesso ao painel da empresa e pode atuar na rotina do escritório.
+                {{ end }}
+              </p>
+
+              <!-- Card de detalhes do convite -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 32px; background:#F9FAFB; border:1px solid #E5E7EB; border-radius:10px;">
+                <tr>
+                  <td style="padding:18px 20px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td class="meta-cell" style="padding:6px 0; vertical-align:top; width:38%;">
+                          <p style="margin:0 0 4px; font-family:'JetBrains Mono','Geist Mono',ui-monospace,monospace; font-size:10.5px; font-weight:500; letter-spacing:0.14em; text-transform:uppercase; color:#98A2B3;">
+                            Empresa
+                          </p>
+                          <p style="margin:0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:14px; font-weight:500; color:#1F2937; line-height:1.4;">
+                            {{ .Data.company_name }}
+                          </p>
+                        </td>
+                        <td class="meta-cell" style="padding:6px 0; vertical-align:top;">
+                          <p style="margin:0 0 4px; font-family:'JetBrains Mono','Geist Mono',ui-monospace,monospace; font-size:10.5px; font-weight:500; letter-spacing:0.14em; text-transform:uppercase; color:#98A2B3;">
+                            {{ if eq .Data.kind "client" }}Cliente{{ else }}Papel{{ end }}
+                          </p>
+                          <p style="margin:0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:14px; font-weight:500; color:#1F2937; line-height:1.4;">
+                            {{ if eq .Data.kind "client" }}{{ .Data.client_name }}{{ else }}{{ .Data.role }}{{ end }}
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- CTA -->
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+                <tr>
+                  <td style="background:#2F3A4A; border-radius:10px; mso-padding-alt:14px 24px;">
+                    <!--[if mso]>
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block; padding:14px 24px; font-family:'Inter',Arial,sans-serif; font-size:14px; font-weight:500; color:#FFFFFF; text-decoration:none; line-height:1;">{{ if eq .Data.kind "client" }}Acessar meu projeto →{{ else }}Aceitar convite →{{ end }}</a>
+                    <![endif]-->
+                    <!--[if !mso]><!-- -->
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block; padding:14px 24px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:14px; font-weight:500; color:#FFFFFF; text-decoration:none; line-height:1;">
+                      {{ if eq .Data.kind "client" }}Acessar meu projeto&nbsp;&nbsp;→{{ else }}Aceitar convite&nbsp;&nbsp;→{{ end }}
+                    </a>
+                    <!--<![endif]-->
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Fallback URL -->
+              <p style="margin:0 0 6px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.55; color:#98A2B3;">
+                Se o botão não funcionar, copie e cole o endereço abaixo no navegador:
+              </p>
+              <p style="margin:0; font-family:'JetBrains Mono','Geist Mono',ui-monospace,'SF Mono',Menlo,monospace; font-size:12px; line-height:1.5; color:#475467; word-break:break-all;">
+                {{ .ConfirmationURL }}
+              </p>
+
+              <!-- Hairline + meta -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:32px;">
+                <tr>
+                  <td style="border-top:1px solid #E5E7EB; padding-top:20px;">
+                    <p style="margin:0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.55; color:#98A2B3;">
+                      Esse convite expira em 14 dias. Se você não esperava receber esse e-mail, pode ignorar com segurança — nada acontece sem você aceitar.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- ─── Footer ───────────────────────────────────────────────── -->
+          <tr>
+            <td style="padding:32px 8px 0; text-align:center;">
+              <p style="margin:0 0 6px; font-family:'JetBrains Mono','Geist Mono',ui-monospace,'SF Mono',Menlo,monospace; font-size:11px; font-weight:500; letter-spacing:0.16em; text-transform:uppercase; color:#98A2B3;">
+                Prumum · Gestão para escritórios de arquitetura
+              </p>
+              <p style="margin:0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:12px; line-height:1.5; color:#98A2B3;">
+                Recife, Pernambuco&nbsp;&nbsp;·&nbsp;&nbsp;<a href="mailto:contato@prumum.com" style="color:#475467; text-decoration:underline; text-underline-offset:2px;">contato@prumum.com</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

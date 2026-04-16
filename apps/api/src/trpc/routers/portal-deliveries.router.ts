@@ -1,0 +1,139 @@
+import { z } from 'zod';
+import { TRPCError } from '@trpc/server';
+import { router, authedProcedure } from '../trpc';
+import { requireCompanyRole } from '../authz';
+import type { DeliveryContentType, FileVisibility, PortalSectionType } from '@prumum/db';
+
+export const portalDeliveriesRouter = router({
+  list: authedProcedure
+    .input(
+      z.object({
+        projectId: z.string().uuid(),
+        companyId: z.string().uuid(),
+        visibility: z.enum(['internal', 'client']).optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      let query = ctx.supabase
+        .from('project_delivery_items')
+        .select(
+          'id, company_id, project_id, section_type, category, title, description, content_type, visibility, created_by_user_id, published_at, created_at, updated_at',
+        )
+        .eq('company_id', input.companyId)
+        .eq('project_id', input.projectId)
+        .order('created_at', { ascending: false });
+
+      if (input.visibility) {
+        query = query.eq('visibility', input.visibility);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      return data;
+    }),
+
+  create: authedProcedure
+    .input(
+      z.object({
+        companyId: z.string().uuid(),
+        projectId: z.string().uuid(),
+        title: z.string().trim().min(1),
+        description: z.string().optional(),
+        category: z.string().optional(),
+        contentType: z.enum(['file', 'image', 'pdf', 'spreadsheet', 'link', 'rich_text']),
+        visibility: z.enum(['internal', 'client']),
+        sectionType: z
+          .enum([
+            'deliveries',
+            'journal',
+            'images',
+            'shopping_list',
+            'client_manual',
+            'construction_manual',
+          ])
+          .optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      const { data, error } = await ctx.supabase
+        .from('project_delivery_items')
+        .insert({
+          company_id: input.companyId,
+          project_id: input.projectId,
+          title: input.title,
+          description: input.description ?? null,
+          category: input.category ?? null,
+          content_type: input.contentType as DeliveryContentType,
+          visibility: input.visibility as FileVisibility,
+          section_type: (input.sectionType ?? 'deliveries') as PortalSectionType,
+          created_by_user_id: ctx.user.id,
+        })
+        .select(
+          'id, company_id, project_id, section_type, category, title, description, content_type, visibility, created_by_user_id, published_at, created_at, updated_at',
+        )
+        .single();
+
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      return data;
+    }),
+
+  update: authedProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        companyId: z.string().uuid(),
+        title: z.string().trim().min(1).optional(),
+        description: z.string().nullable().optional(),
+        category: z.string().nullable().optional(),
+        visibility: z.enum(['internal', 'client']).optional(),
+        published_at: z.string().nullable().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      const { data, error } = await ctx.supabase
+        .from('project_delivery_items')
+        .update({
+          ...(input.title !== undefined && { title: input.title }),
+          ...(input.description !== undefined && { description: input.description }),
+          ...(input.category !== undefined && { category: input.category }),
+          ...(input.visibility !== undefined && { visibility: input.visibility as FileVisibility }),
+          ...(input.published_at !== undefined && { published_at: input.published_at }),
+        })
+        .eq('id', input.id)
+        .eq('company_id', input.companyId)
+        .select(
+          'id, company_id, project_id, section_type, category, title, description, content_type, visibility, created_by_user_id, published_at, created_at, updated_at',
+        )
+        .single();
+
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      return data;
+    }),
+
+  delete: authedProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        companyId: z.string().uuid(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      const { error } = await ctx.supabase
+        .from('project_delivery_items')
+        .delete()
+        .eq('id', input.id)
+        .eq('company_id', input.companyId);
+
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      return { success: true };
+    }),
+});

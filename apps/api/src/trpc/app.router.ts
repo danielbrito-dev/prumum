@@ -7,6 +7,9 @@ import { invitesRouter } from './routers/invites.router';
 import { clientsRouter } from './routers/clients.router';
 import { projectsRouter } from './routers/projects.router';
 import { clientPortalRouter } from './routers/client-portal.router';
+import { portalDeliveriesRouter } from './routers/portal-deliveries.router';
+import { portalJournalRouter } from './routers/portal-journal.router';
+import { portalGuidesRouter } from './routers/portal-guides.router';
 
 export const appRouter = router({
   health: healthRouter,
@@ -17,6 +20,9 @@ export const appRouter = router({
   clients: clientsRouter,
   projects: projectsRouter,
   clientPortal: clientPortalRouter,
+  portalDeliveries: portalDeliveriesRouter,
+  portalJournal: portalJournalRouter,
+  portalGuides: portalGuidesRouter,
 });
 
 export type AppRouter = typeof appRouter;

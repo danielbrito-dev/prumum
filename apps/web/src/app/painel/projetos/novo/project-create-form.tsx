@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Button, Input, Label } from '@prumum/ui';
+import { Button, Combobox, Input, Label } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 
 export function ProjectCreateForm({ companyId }: { companyId: string }) {
@@ -88,7 +88,7 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
 
       {/* Cliente */}
       <div className="flex flex-col gap-2">
-        <Label htmlFor="clientId">Cliente</Label>
+        <Label htmlFor="clientId">Cliente *</Label>
         {clientsQuery.isLoading ? (
           <div className="h-11 w-full animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface-subtle)]" />
         ) : noClients ? (
@@ -103,23 +103,18 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
             .
           </p>
         ) : (
-          <select
+          <Combobox
             id="clientId"
-            name="clientId"
-            required
+            options={clients.map((c) => ({
+              value: c.id,
+              label: c.name,
+              sublabel: c.email ?? undefined,
+            }))}
             value={clientId}
-            onChange={(e) => setClientId(e.target.value)}
-            className="h-11 w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-[15px] text-[var(--color-text-primary)] transition-colors focus:border-[var(--color-brand-primary)] focus:outline-none"
-          >
-            <option value="" disabled>
-              Selecione um cliente
-            </option>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.name}
-              </option>
-            ))}
-          </select>
+            onChange={setClientId}
+            placeholder="Digite o nome do cliente…"
+            emptyMessage="Nenhum cliente encontrado."
+          />
         )}
       </div>
 

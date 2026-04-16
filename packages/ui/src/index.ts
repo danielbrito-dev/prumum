@@ -4,3 +4,4 @@ export { Input, type InputProps } from './input';
 export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './card';
 export { Badge, type BadgeProps } from './badge';
 export { Label } from './label';
+export { Combobox, type ComboboxOption, type ComboboxProps } from './combobox';

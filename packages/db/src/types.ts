@@ -25,6 +25,9 @@ export type ClientAccessStatus = 'pending' | 'active' | 'revoked';
 export type ProjectStatus = 'draft' | 'active' | 'paused' | 'completed' | 'archived';
 export type StageStatus = 'pending' | 'in_progress' | 'done';
 export type FileVisibility = 'internal' | 'client';
+export type PortalSectionType = 'deliveries' | 'journal' | 'images' | 'shopping_list' | 'client_manual' | 'construction_manual';
+export type DeliveryContentType = 'file' | 'image' | 'pdf' | 'spreadsheet' | 'link' | 'rich_text';
+export type GuideType = 'client_manual' | 'construction_manual';
 
 export interface Database {
   public: {
@@ -305,6 +308,190 @@ export interface Database {
         Update: {
           label?: string;
           visibility?: FileVisibility;
+        };
+        Relationships: [];
+      };
+
+      project_client_portal_sections: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          type: PortalSectionType;
+          title: string;
+          description: string | null;
+          sort_order: number;
+          is_enabled: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          type: PortalSectionType;
+          title: string;
+          description?: string | null;
+          sort_order: number;
+          is_enabled?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          type?: PortalSectionType;
+          title?: string;
+          description?: string | null;
+          sort_order?: number;
+          is_enabled?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      project_delivery_items: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          section_type: PortalSectionType;
+          category: string | null;
+          title: string;
+          description: string | null;
+          content_type: DeliveryContentType;
+          visibility: FileVisibility;
+          created_by_user_id: string | null;
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          section_type: PortalSectionType;
+          category?: string | null;
+          title: string;
+          description?: string | null;
+          content_type: DeliveryContentType;
+          visibility?: FileVisibility;
+          created_by_user_id?: string | null;
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          section_type?: PortalSectionType;
+          category?: string | null;
+          title?: string;
+          description?: string | null;
+          content_type?: DeliveryContentType;
+          visibility?: FileVisibility;
+          created_by_user_id?: string | null;
+          published_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      project_delivery_assets: {
+        Row: {
+          id: string;
+          delivery_item_id: string;
+          asset_type: DeliveryContentType;
+          storage_path: string | null;
+          external_url: string | null;
+          text_content: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          delivery_item_id: string;
+          asset_type: DeliveryContentType;
+          storage_path?: string | null;
+          external_url?: string | null;
+          text_content?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          asset_type?: DeliveryContentType;
+          storage_path?: string | null;
+          external_url?: string | null;
+          text_content?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      project_journal_entries: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          title: string;
+          content: string | null;
+          visibility: FileVisibility;
+          created_by_user_id: string | null;
+          entry_date: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          title: string;
+          content?: string | null;
+          visibility?: FileVisibility;
+          created_by_user_id?: string | null;
+          entry_date: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          content?: string | null;
+          visibility?: FileVisibility;
+          created_by_user_id?: string | null;
+          entry_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      project_client_guides: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          guide_type: GuideType;
+          title: string;
+          content: string | null;
+          visibility: FileVisibility;
+          created_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          guide_type: GuideType;
+          title: string;
+          content?: string | null;
+          visibility?: FileVisibility;
+          created_by_user_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          guide_type?: GuideType;
+          title?: string;
+          content?: string | null;
+          visibility?: FileVisibility;
+          created_by_user_id?: string | null;
+          updated_at?: string;
         };
         Relationships: [];
       };

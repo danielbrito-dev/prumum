@@ -16,4 +16,7 @@ export type {
   ProjectStatus,
   StageStatus,
   FileVisibility,
+  PortalSectionType,
+  DeliveryContentType,
+  GuideType,
 } from './types.js';

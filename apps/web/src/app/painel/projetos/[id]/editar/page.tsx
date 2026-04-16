@@ -59,8 +59,11 @@ export default function EditarProjetoPage() {
     }
   }, [project, initialized]);
 
+  const utils = trpc.useUtils();
   const updateProject = trpc.projects.update.useMutation({
     onSuccess: () => {
+      utils.projects.get.invalidate({ id, companyId: companyId! });
+      utils.projects.list.invalidate({ companyId: companyId! });
       router.push(`/painel/projetos/${id}`);
       router.refresh();
     },

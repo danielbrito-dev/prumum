@@ -8,7 +8,7 @@ import type { Database } from '@prumum/db';
 
 type CookiesToSet = Array<{ name: string; value: string; options: CookieOptions }>;
 
-export async function proxy(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(

@@ -28,7 +28,17 @@
       "Bash(pnpm add *)",
       "Bash(API_PROJ_ID=prj_aitsttGsw82A1sDECRGscQppJCiA VERCEL_PROJECT_ID=prj_aitsttGsw82A1sDECRGscQppJCiA VERCEL_ORG_ID=team_z9nPKY0rpBS5AUzjuQljO0Zd vercel deploy --prod --yes --scope devlabapp)",
       "Bash(VERCEL_PROJECT_ID=prj_aitsttGsw82A1sDECRGscQppJCiA VERCEL_ORG_ID=team_z9nPKY0rpBS5AUzjuQljO0Zd vercel deploy --prod --yes --scope devlabapp)",
-      "Bash(ls \"C:/Users/xb72/Desktop/personal/prumum/docs/\"*client*communication*)"
+      "Bash(ls \"C:/Users/xb72/Desktop/personal/prumum/docs/\"*client*communication*)",
+      "Bash(ls *)",
+      "Bash(mkdir -p \"/c/Users/xb72/Desktop/personal/prumum/apps/web/src/app/painel/projetos/[id]/portal/imagens\")",
+      "Bash(mkdir -p \"/c/Users/xb72/Desktop/personal/prumum/apps/web/src/app/painel/projetos/[id]/portal/compras\")",
+      "Bash(mkdir -p \"C:/Users/xb72/Desktop/personal/prumum/apps/web/src/app/painel/projetos/[id]/portal/manual-cliente\")",
+      "Bash(mkdir -p \"C:/Users/xb72/Desktop/personal/prumum/apps/web/src/app/painel/projetos/[id]/portal/manual-obra\")",
+      "Bash(NEXT_PUBLIC_SUPABASE_URL=https://xipalybqshcnardztscs.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder NEXT_PUBLIC_API_URL=https://prumum-api.vercel.app NEXT_PUBLIC_SITE_URL=https://prumum.com pnpm --filter @prumum/web build)",
+      "Bash(pnpm --filter @prumum/api exec nest build)",
+      "Bash(npx nest *)",
+      "Bash(pnpm --filter @prumum/api add -D tsx)",
+      "Bash(find C:\\\\Users\\\\xb72\\\\Desktop\\\\personal\\\\Trato *)"
     ]
   }
 }

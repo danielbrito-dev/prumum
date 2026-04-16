@@ -5,6 +5,31 @@ import { requireCompanyRole } from '../authz';
 import type { DeliveryContentType, FileVisibility, PortalSectionType } from '@prumum/db';
 
 export const portalDeliveriesRouter = router({
+  /** Categorias distintas já usadas na company (para autocomplete). */
+  listCategories: authedProcedure
+    .input(z.object({ companyId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      const { data, error } = await ctx.supabase
+        .from('project_delivery_items')
+        .select('category')
+        .eq('company_id', input.companyId)
+        .not('category', 'is', null)
+        .order('category', { ascending: true });
+
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+
+      // Distinct client-side (supabase doesn't have SELECT DISTINCT easily)
+      const unique = [...new Set(
+        (data ?? [])
+          .map((d: { category: string | null }) => d.category)
+          .filter((c): c is string => Boolean(c))
+      )];
+
+      return unique;
+    }),
+
   list: authedProcedure
     .input(
       z.object({
@@ -67,7 +92,7 @@ export const portalDeliveriesRouter = router({
           project_id: input.projectId,
           title: input.title,
           description: input.description ?? null,
-          category: input.category ?? null,
+          category: input.category?.toUpperCase() ?? null,
           content_type: input.contentType as DeliveryContentType,
           visibility: input.visibility as FileVisibility,
           section_type: (input.sectionType ?? 'deliveries') as PortalSectionType,
@@ -90,6 +115,7 @@ export const portalDeliveriesRouter = router({
         title: z.string().trim().min(1).optional(),
         description: z.string().nullable().optional(),
         category: z.string().nullable().optional(),
+        contentType: z.enum(['file', 'image', 'pdf', 'spreadsheet', 'link', 'rich_text']).optional(),
         visibility: z.enum(['internal', 'client']).optional(),
         published_at: z.string().nullable().optional(),
       }),
@@ -102,7 +128,8 @@ export const portalDeliveriesRouter = router({
         .update({
           ...(input.title !== undefined && { title: input.title }),
           ...(input.description !== undefined && { description: input.description }),
-          ...(input.category !== undefined && { category: input.category }),
+          ...(input.category !== undefined && { category: input.category?.toUpperCase() ?? null }),
+          ...(input.contentType !== undefined && { content_type: input.contentType as DeliveryContentType }),
           ...(input.visibility !== undefined && { visibility: input.visibility as FileVisibility }),
           ...(input.published_at !== undefined && { published_at: input.published_at }),
         })

@@ -64,8 +64,14 @@ export default function ProjectDetailPage() {
     { enabled: !!companyId },
   );
 
+  const clientsQuery = trpc.clients.list.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
   const isLoading = companiesQuery.isLoading || (!!companyId && projectsQuery.isLoading);
   const project = projectsQuery.data?.find((p) => p.id === id);
+  const client = project ? clientsQuery.data?.find((c) => c.id === project.client_id) : null;
 
   if (isLoading) {
     return (
@@ -131,12 +137,52 @@ export default function ProjectDetailPage() {
 
       {/* Page header */}
       <Reveal delay={40}>
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
-              {project.name}
-            </h1>
-            <Badge tone={badge.tone}>{badge.label}</Badge>
+        <header className="flex items-start justify-between">
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
+                {project.name}
+              </h1>
+              <Badge tone={badge.tone}>{badge.label}</Badge>
+            </div>
+            {(project.address_street || project.address_city) && (
+              <div className="mt-2 flex items-center gap-2">
+                <svg viewBox="0 0 16 16" className="h-3 w-3 shrink-0 text-[var(--color-text-tertiary)]" fill="none" aria-hidden="true">
+                  <path d="M8 1.5a4.5 4.5 0 0 1 4.5 4.5c0 3.5-4.5 8.5-4.5 8.5S3.5 9.5 3.5 6A4.5 4.5 0 0 1 8 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                  <circle cx="8" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.2" />
+                </svg>
+                <span className="font-[var(--font-mono)] text-[9.5px] capitalize tracking-[0.04em] text-[var(--color-text-tertiary)]">
+                  {[
+                    project.address_street,
+                    project.address_number,
+                    project.address_neighborhood,
+                    project.address_city,
+                    project.address_zip,
+                  ].filter(Boolean).join(', ')}
+                  {project.address_state ? ` — ${project.address_state}` : ''}
+                </span>
+              </div>
+            )}
+            {client && (
+              <div className="mt-1.5 flex items-center gap-2">
+                <svg viewBox="0 0 16 16" className="h-3 w-3 shrink-0 text-[var(--color-text-tertiary)]" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.2" />
+                  <path d="M3 14c0-2.8 2.2-5 5-5s5 2.2 5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                </svg>
+                <span className="font-[var(--font-mono)] text-[9.5px] capitalize tracking-[0.04em] text-[var(--color-text-tertiary)]">
+                  {client.name}
+                  {client.phone && (
+                    <>
+                      {' · '}
+                      <svg viewBox="0 0 16 16" className="mb-px inline h-2.5 w-2.5 text-[var(--color-text-tertiary)]" fill="none" aria-hidden="true">
+                        <path d="M6.5 3.5l-2-1.5a1 1 0 0 0-1.3.1L2 3.5C2 9 7 14 12.5 14l1.4-1.2a1 1 0 0 0 .1-1.3l-1.5-2a1 1 0 0 0-1.1-.3l-1.9.7a8 8 0 0 1-3.7-3.7l.7-1.9a1 1 0 0 0-.3-1.1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                      </svg>
+                      {' '}{client.phone}
+                    </>
+                  )}
+                </span>
+              </div>
+            )}
           </div>
           <Link
             href={`/painel/projetos/${id}/editar`}

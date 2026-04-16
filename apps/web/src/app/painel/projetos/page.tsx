@@ -112,19 +112,19 @@ export default function ProjetosPage() {
       {!isLoading && projects && projects.length > 0 && (
         <Reveal delay={40}>
           <div className="flex flex-wrap gap-3">
-            <div className="flex-1" style={{ minWidth: '200px', maxWidth: '320px' }}>
-              <Input
-                placeholder="Buscar por projeto ou cliente…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
             <div style={{ width: '180px' }}>
               <Select
                 value={statusFilter}
                 onChange={setStatusFilter}
                 options={STATUS_FILTER_OPTIONS}
                 placeholder="Todos"
+              />
+            </div>
+            <div className="flex-1" style={{ minWidth: '200px', maxWidth: '320px' }}>
+              <Input
+                placeholder="Buscar por projeto ou cliente…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </div>
           </div>

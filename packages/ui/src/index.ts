@@ -7,3 +7,4 @@ export { Label } from './label';
 export { Combobox, type ComboboxOption, type ComboboxProps } from './combobox';
 export { Select, type SelectOption, type SelectProps } from './select';
 export { DateInput, type DateInputProps } from './date-input';
+export { ComboboxCreatable, type ComboboxCreatableProps } from './combobox-creatable';

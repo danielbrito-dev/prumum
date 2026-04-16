@@ -53,8 +53,11 @@ export default function EditarClientePage() {
     }
   }, [client, initialized]);
 
+  const utils = trpc.useUtils();
   const updateClient = trpc.clients.update.useMutation({
     onSuccess: () => {
+      utils.clients.get.invalidate({ id, companyId: companyId! });
+      utils.clients.list.invalidate({ companyId: companyId! });
       router.push('/painel/clientes');
       router.refresh();
     },

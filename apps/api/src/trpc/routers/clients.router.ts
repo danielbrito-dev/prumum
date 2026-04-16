@@ -5,10 +5,11 @@ import { requireCompanyRole } from '../authz';
 
 const createClientInput = z.object({
   companyId: z.string().uuid(),
-  name: z.string().trim().min(1),
-  email: z.string().email().optional().or(z.literal('')),
+  name: z.string().trim().min(2, 'Informe o nome completo.'),
+  email: z.string().trim().email('E-mail inválido.'),
+  document: z.string().trim().min(11, 'Informe o CPF.'),
+  birthday: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida.'),
   phone: z.string().trim().optional(),
-  document: z.string().trim().optional(),
 });
 
 export const clientsRouter = router({
@@ -19,7 +20,7 @@ export const clientsRouter = router({
 
       const { data, error } = await ctx.supabase
         .from('clients')
-        .select('id, name, email, phone, status, created_at')
+        .select('id, name, email, phone, document, birthday, status, created_at')
         .eq('company_id', input.companyId)
         .order('created_at', { ascending: false });
 
@@ -35,11 +36,12 @@ export const clientsRouter = router({
       .insert({
         company_id: input.companyId,
         name: input.name,
-        email: input.email || null,
+        email: input.email,
+        document: input.document,
+        birthday: input.birthday,
         phone: input.phone || null,
-        document: input.document || null,
       })
-      .select('id, name, email, phone, status, created_at')
+      .select('id, name, email, phone, document, birthday, status, created_at')
       .single();
 
     if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });

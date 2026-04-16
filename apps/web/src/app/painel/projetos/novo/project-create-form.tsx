@@ -8,6 +8,7 @@ import { trpc } from '@/lib/trpc/client';
 export function ProjectCreateForm({ companyId }: { companyId: string }) {
   const router = useRouter();
   const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
   const [clientId, setClientId] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -33,6 +34,11 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
       return;
     }
 
+    if (address.trim().length < 3) {
+      setError('Informe o endereço da obra.');
+      return;
+    }
+
     if (!clientId) {
       setError('Selecione um cliente para o projeto.');
       return;
@@ -42,6 +48,7 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
       companyId,
       clientId,
       name: name.trim(),
+      address: address.trim(),
     });
   }
 
@@ -62,6 +69,20 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
+        />
+      </div>
+
+      {/* Endereço da obra */}
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="address">Endereço da obra *</Label>
+        <Input
+          id="address"
+          name="address"
+          type="text"
+          placeholder="Rua, número, bairro — cidade/UF"
+          required
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
         />
       </div>
 

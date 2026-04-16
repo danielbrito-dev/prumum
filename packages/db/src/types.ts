@@ -171,6 +171,7 @@ export interface Database {
           email: string | null;
           phone: string | null;
           document: string | null;
+          birthday: string | null;
           status: ClientStatus;
           created_at: string;
           updated_at: string;
@@ -182,6 +183,7 @@ export interface Database {
           email?: string | null;
           phone?: string | null;
           document?: string | null;
+          birthday?: string | null;
           status?: ClientStatus;
           created_at?: string;
           updated_at?: string;
@@ -191,6 +193,7 @@ export interface Database {
           email?: string | null;
           phone?: string | null;
           document?: string | null;
+          birthday?: string | null;
           status?: ClientStatus;
           updated_at?: string;
         };
@@ -232,6 +235,7 @@ export interface Database {
           company_id: string;
           client_id: string;
           name: string;
+          address: string | null;
           status: ProjectStatus;
           started_at: string | null;
           due_at: string | null;
@@ -243,6 +247,7 @@ export interface Database {
           company_id: string;
           client_id: string;
           name: string;
+          address?: string | null;
           status?: ProjectStatus;
           started_at?: string | null;
           due_at?: string | null;
@@ -251,6 +256,7 @@ export interface Database {
         };
         Update: {
           name?: string;
+          address?: string | null;
           status?: ProjectStatus;
           started_at?: string | null;
           due_at?: string | null;

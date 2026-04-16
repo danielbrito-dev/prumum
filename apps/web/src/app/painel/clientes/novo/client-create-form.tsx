@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Button, Input, Label } from '@prumum/ui';
+import { Button, DateInput, Input, Label } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import {
   AddressFields,
@@ -102,12 +102,11 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="birthday">Data de aniversário *</Label>
-          <Input
+          <DateInput
             id="birthday"
-            type="date"
             required
             value={birthday}
-            onChange={(e) => setBirthday(e.target.value)}
+            onChange={setBirthday}
           />
         </div>
       </div>

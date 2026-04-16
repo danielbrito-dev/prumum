@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Button, Input, Label } from '@prumum/ui';
+import { Button, DateInput, Input, Label, Select } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import {
   AddressFields,
@@ -128,7 +128,7 @@ export default function EditarClientePage() {
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="birthday">Data de aniversário *</Label>
-            <Input id="birthday" type="date" required value={birthday} onChange={(e) => setBirthday(e.target.value)} />
+            <DateInput id="birthday" required value={birthday} onChange={setBirthday} />
           </div>
         </div>
 
@@ -145,15 +145,15 @@ export default function EditarClientePage() {
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="status">Status</Label>
-          <select
+          <Select
             id="status"
             value={status}
-            onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}
-            className="h-11 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-[14.5px] text-[var(--color-text-primary)] focus:border-[var(--color-border-focus)] focus:outline-none"
-          >
-            <option value="active">Ativo</option>
-            <option value="inactive">Inativo</option>
-          </select>
+            onChange={(v) => setStatus(v as 'active' | 'inactive')}
+            options={[
+              { value: 'active', label: 'Ativo' },
+              { value: 'inactive', label: 'Inativo' },
+            ]}
+          />
         </div>
 
         <div className="border-t border-[var(--color-border-default)] pt-5">

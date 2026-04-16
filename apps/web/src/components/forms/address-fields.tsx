@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Input, Label } from '@prumum/ui';
+import { Input, Label, Select } from '@prumum/ui';
 
 export interface AddressData {
   zip: string;
@@ -154,18 +154,13 @@ export function AddressFields({
 
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${prefix}-state`}>UF</Label>
-          <select
+          <Select
             id={`${prefix}-state`}
-            required
             value={value.state}
-            onChange={(e) => update('state', e.target.value)}
-            className="h-11 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-[14.5px] text-[var(--color-text-primary)] transition-colors focus:border-[var(--color-border-focus)] focus:outline-none"
-          >
-            <option value="">UF</option>
-            {UF_OPTIONS.map((uf) => (
-              <option key={uf} value={uf}>{uf}</option>
-            ))}
-          </select>
+            onChange={(v) => update('state', v)}
+            placeholder="UF"
+            options={UF_OPTIONS.map((uf) => ({ value: uf, label: uf }))}
+          />
         </div>
       </div>
 

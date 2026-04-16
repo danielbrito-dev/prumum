@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Button, Input, Label } from '@prumum/ui';
+import { Button, DateInput, Input, Label, Select } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import {
   AddressFields,
@@ -121,24 +121,20 @@ export default function EditarProjetoPage() {
         <div className="grid gap-5 md:grid-cols-3">
           <div className="flex flex-col gap-2">
             <Label htmlFor="status">Status</Label>
-            <select
+            <Select
               id="status"
               value={status}
-              onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-              className="h-11 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-[14.5px] text-[var(--color-text-primary)] focus:border-[var(--color-border-focus)] focus:outline-none"
-            >
-              {statusOptions.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
+              onChange={(v) => setStatus(v as ProjectStatus)}
+              options={statusOptions}
+            />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="startedAt">Início</Label>
-            <Input id="startedAt" type="date" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
+            <DateInput id="startedAt" value={startedAt} onChange={setStartedAt} />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="dueAt">Prazo</Label>
-            <Input id="dueAt" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+            <DateInput id="dueAt" value={dueAt} onChange={setDueAt} />
           </div>
         </div>
 

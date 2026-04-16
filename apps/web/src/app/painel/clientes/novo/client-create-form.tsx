@@ -11,6 +11,7 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
   const [cpf, setCpf] = useState('');
   const [email, setEmail] = useState('');
   const [birthday, setBirthday] = useState('');
+  const [billingAddress, setBillingAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -49,12 +50,18 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
       return;
     }
 
+    if (billingAddress.trim().length < 3) {
+      setError('Informe o endereço de cobrança.');
+      return;
+    }
+
     createClient.mutate({
       companyId,
       name: name.trim(),
       document: formatCpf(cleanCpf),
       email: email.trim(),
       birthday,
+      billingAddress: billingAddress.trim(),
       phone: phone.replace(/\D/g, '').length >= 10 ? maskPhone(phone) : undefined,
     });
   }
@@ -97,6 +104,17 @@ export function ClientCreateForm({ companyId }: { companyId: string }) {
             onChange={(e) => setBirthday(e.target.value)}
           />
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="billingAddress">Endereço de cobrança *</Label>
+        <Input
+          id="billingAddress"
+          placeholder="Rua, número, bairro — cidade/UF, CEP"
+          required
+          value={billingAddress}
+          onChange={(e) => setBillingAddress(e.target.value)}
+        />
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">

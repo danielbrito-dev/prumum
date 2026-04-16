@@ -172,6 +172,7 @@ export interface Database {
           phone: string | null;
           document: string | null;
           birthday: string | null;
+          billing_address: string | null;
           status: ClientStatus;
           created_at: string;
           updated_at: string;
@@ -184,6 +185,7 @@ export interface Database {
           phone?: string | null;
           document?: string | null;
           birthday?: string | null;
+          billing_address?: string | null;
           status?: ClientStatus;
           created_at?: string;
           updated_at?: string;
@@ -194,6 +196,7 @@ export interface Database {
           phone?: string | null;
           document?: string | null;
           birthday?: string | null;
+          billing_address?: string | null;
           status?: ClientStatus;
           updated_at?: string;
         };

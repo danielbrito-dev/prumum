@@ -108,7 +108,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
           'transition-colors duration-[var(--duration-fast)]',
           'focus:border-[var(--color-border-focus)] focus:outline-none',
           'disabled:bg-[var(--color-bg-disabled)] disabled:text-[var(--color-text-tertiary)]',
-          selected ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-tertiary)]',
+          selected && value ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-tertiary)]',
         )}
       >
         <span className="truncate">{selected?.label ?? placeholder}</span>

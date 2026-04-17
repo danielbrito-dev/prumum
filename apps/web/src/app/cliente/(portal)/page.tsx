@@ -123,7 +123,7 @@ export default function ClienteHome() {
 
         {/* Loading */}
         {isLoading && (
-          <div className="grid gap-5 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+          <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2].map((i) => (
               <div key={i} className="animate-pulse rounded-[var(--radius-xl)] border border-[var(--color-border-default)] p-6">
                 <div className="flex items-center gap-3 mb-4">
@@ -158,7 +158,7 @@ export default function ClienteHome() {
 
         {/* Project cards */}
         {!isLoading && projects.length > 0 && (
-          <div className="grid gap-5 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+          <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((project, idx) => {
               const cfg = STATUS_CONFIG[project.status as ProjectStatus] ?? STATUS_CONFIG.draft;
               const accent = CARD_ACCENTS[idx % CARD_ACCENTS.length]!;

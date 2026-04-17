@@ -139,7 +139,7 @@ export default function ProjectDetailPage() {
           <div className="h-3.5 w-32 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
           <div className="h-8 w-64 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
         </div>
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="animate-pulse rounded-[var(--radius-xl)] border border-[var(--color-border-default)] p-6">
               <div className="h-12 w-12 rounded-[var(--radius-lg)] bg-[var(--color-bg-surface-subtle)]" />
@@ -287,7 +287,7 @@ export default function ProjectDetailPage() {
             <span className="h-px flex-1 bg-[var(--color-border-default)]" />
           </div>
 
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {portalSections.map((section, index) => (
               <Reveal key={section.href} delay={100 + index * 30}>
                 <Link href={`/painel/projetos/${id}/${section.href}`}>

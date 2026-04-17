@@ -110,7 +110,7 @@ export default function ClienteProjectOverviewPage() {
         </p>
       </header>
 
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {portalSections.map((section) => (
           <Link key={section.href} href={`/cliente/${projectId}/${section.href}`}>
             <div

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
 import { PrumumMark } from '@/components/site/prumum-mark';
+import { SidebarNav } from '@/components/layout/sidebar-nav';
+import { MobileDrawer } from '@/components/layout/mobile-drawer';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { UserMenu } from '@/components/layout/user-menu';
 
@@ -81,18 +82,17 @@ export default async function PainelLayout({ children }: { children: React.React
             Prumum
           </span>
         </div>
-        <nav className="flex flex-col gap-1 p-4">
-          <SidebarLink href="/painel">Visão geral</SidebarLink>
-          <SidebarLink href="/painel/projetos">Projetos</SidebarLink>
-          <SidebarLink href="/painel/clientes">Clientes</SidebarLink>
-          <SidebarLink href="/painel/equipe">Equipe</SidebarLink>
-          <SidebarLink href="/painel/configuracoes">Configurações</SidebarLink>
-        </nav>
+        <div className="flex-1 p-4">
+          <SidebarNav />
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[var(--layout-topbar-height)] items-center justify-between border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-8">
-          <span className="technical-label">{activeCompanyName ?? 'Painel'}</span>
+        <header className="flex h-[var(--layout-topbar-height)] items-center justify-between border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 md:px-8">
+          <div className="flex items-center gap-3">
+            <MobileDrawer />
+            <span className="technical-label">{activeCompanyName ?? 'Painel'}</span>
+          </div>
           <UserMenu />
         </header>
         <main className="flex-1 px-8 py-10">{children}</main>
@@ -101,13 +101,3 @@ export default async function PainelLayout({ children }: { children: React.React
   );
 }
 
-function SidebarLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]"
-    >
-      {children}
-    </Link>
-  );
-}

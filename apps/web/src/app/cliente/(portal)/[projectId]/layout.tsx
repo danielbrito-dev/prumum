@@ -39,11 +39,41 @@ export default function ClienteProjectLayout({ children }: { children: React.Rea
               Prumum
             </span>
           </Link>
-          <span className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-text-tertiary)]">
+          <span className="hidden text-[11px] uppercase tracking-[0.14em] text-[var(--color-text-tertiary)] sm:block">
             Acompanhamento de projeto
           </span>
         </div>
       </header>
+
+      {/* Mobile section tabs — visible only on mobile */}
+      <div
+        className="overflow-x-auto border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface)] md:hidden"
+        style={{ scrollbarWidth: 'none' }}
+      >
+        <nav className="flex min-w-max gap-1 px-4" aria-label="Seções">
+          {sectionLinks.map((section) => {
+            const active = isActiveSection(pathname, section.href, baseHref);
+            return (
+              <Link
+                key={section.href}
+                href={`${baseHref}${section.href}`}
+                aria-current={active ? 'page' : undefined}
+                className="whitespace-nowrap px-3 py-2.5 text-[13px] font-medium transition-colors"
+                style={{
+                  color: active
+                    ? 'var(--color-text-primary)'
+                    : 'var(--color-text-secondary)',
+                  boxShadow: active
+                    ? 'inset 0 -2px 0 var(--color-brand-accent)'
+                    : 'none',
+                }}
+              >
+                {section.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
 
       <div className="mx-auto flex w-full max-w-[1200px] gap-0 px-6">
         {/* Sidebar — hidden on mobile */}

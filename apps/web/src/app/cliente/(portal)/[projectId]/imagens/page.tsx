@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { trpc } from '@/lib/trpc/client';
+import { AssetPanel } from '@/components/portal/asset-panel';
 
 /* ── constants ──────────────────────────────────────────── */
 
@@ -36,6 +38,7 @@ type ImageItem = {
 
 export default function ClienteImagensPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const { data, isLoading } = trpc.clientPortal.clientImages.useQuery(
     { projectId },
@@ -111,52 +114,88 @@ export default function ClienteImagensPage() {
             </span>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item, idx) => {
-              const topColor = cardTopColors[idx % cardTopColors.length]!;
-              return (
-                <div
-                  key={item.id}
-                  className="group overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]"
-                  style={{ borderTopWidth: '3px', borderTopColor: topColor }}
-                >
-                  {/* Placeholder visual */}
-                  <div className="flex aspect-[4/3] items-center justify-center bg-[var(--color-bg-surface-subtle)]">
-                    <div
-                      className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
-                      style={{ backgroundColor: SECTION_TINT, color: SECTION_COLOR }}
-                    >
-                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-                        <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                        <circle cx="8.5" cy="8.5" r="2" stroke="currentColor" strokeWidth="1.5" />
-                        <path d="M3 16l5-5 4 4 3-3 6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
+          <div className="mt-4 flex flex-col gap-4">
+            {/* Grid de cards */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((item, idx) => {
+                const topColor = cardTopColors[idx % cardTopColors.length]!;
+                const isExpanded = expandedId === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className="group cursor-pointer overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]"
+                    style={{
+                      borderTopWidth: '3px',
+                      borderTopColor: topColor,
+                      outline: isExpanded ? `2px solid ${SECTION_COLOR}` : 'none',
+                      outlineOffset: '-2px',
+                    }}
+                    onClick={() => setExpandedId(isExpanded ? null : item.id)}
+                  >
+                    {/* Placeholder visual */}
+                    <div className="flex aspect-[4/3] items-center justify-center bg-[var(--color-bg-surface-subtle)]">
+                      <div
+                        className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
+                        style={{ backgroundColor: SECTION_TINT, color: SECTION_COLOR }}
+                      >
+                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
+                          <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
+                          <circle cx="8.5" cy="8.5" r="2" stroke="currentColor" strokeWidth="1.5" />
+                          <path d="M3 16l5-5 4 4 3-3 6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Info */}
-                  <div className="flex flex-col gap-1.5 p-4">
-                    <h3 className="truncate text-[14px] font-medium text-[var(--color-text-primary)] transition-colors duration-200 group-hover:text-[var(--color-brand-accent)]">
-                      {item.title}
-                    </h3>
-                    <div className="flex items-center gap-2 text-[11.5px] text-[var(--color-text-tertiary)]">
-                      {item.category && (
-                        <>
-                          <span
-                            className="inline-flex items-center rounded-[var(--radius-full)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em]"
-                            style={{ color: SECTION_COLOR, backgroundColor: SECTION_TINT }}
-                          >
-                            {item.category}
-                          </span>
-                          <span>·</span>
-                        </>
-                      )}
-                      <span>{formatDate(item.created_at)}</span>
+                    {/* Info */}
+                    <div className="flex flex-col gap-1.5 p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="truncate text-[14px] font-medium text-[var(--color-text-primary)] transition-colors duration-200 group-hover:text-[var(--color-brand-accent)]">
+                          {item.title}
+                        </h3>
+                        <svg
+                          className={`h-3.5 w-3.5 shrink-0 text-[var(--color-text-tertiary)] transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M6 4l4 4-4 4" />
+                        </svg>
+                      </div>
+                      <div className="flex items-center gap-2 text-[11.5px] text-[var(--color-text-tertiary)]">
+                        {item.category && (
+                          <>
+                            <span
+                              className="inline-flex items-center rounded-[var(--radius-full)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em]"
+                              style={{ color: SECTION_COLOR, backgroundColor: SECTION_TINT }}
+                            >
+                              {item.category}
+                            </span>
+                            <span>·</span>
+                          </>
+                        )}
+                        <span>{formatDate(item.created_at)}</span>
+                      </div>
                     </div>
                   </div>
+                );
+              })}
+            </div>
+
+            {/* Painel de assets expandido (abaixo do grid) */}
+            {expandedId && (
+              <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)]">
+                <div className="flex items-center gap-2 border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-2.5">
+                  <span className="text-[13px] font-medium text-[var(--color-text-primary)]">
+                    {items.find((i) => i.id === expandedId)?.title}
+                  </span>
+                  <span className="text-[12px] text-[var(--color-text-tertiary)]">— arquivos</span>
                 </div>
-              );
-            })}
+                <AssetPanel type="image" itemId={expandedId} projectId={projectId} />
+              </div>
+            )}
           </div>
         </>
       )}

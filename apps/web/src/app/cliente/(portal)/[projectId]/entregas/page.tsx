@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { trpc } from '@/lib/trpc/client';
+import { AssetPanel } from '@/components/portal/asset-panel';
 
 /* ── constants ──────────────────────────────────────────── */
 
@@ -102,6 +104,7 @@ type DeliveryItem = {
 
 export default function ClienteEntregasPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const { data, isLoading } = trpc.clientPortal.clientDeliveries.useQuery(
     { projectId },
@@ -182,41 +185,65 @@ export default function ClienteEntregasPage() {
           <div role="list" className="mt-4 flex flex-col gap-2">
             {items.map((item) => {
               const meta = contentTypeMeta[item.content_type] ?? contentTypeMeta.file!;
+              const isExpanded = expandedId === item.id;
               return (
                 <div
                   key={item.id}
                   role="listitem"
-                  className="group flex items-center gap-4 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
-                  style={{ borderLeftWidth: '2px', borderLeftColor: 'transparent' }}
-                  onMouseEnter={(e) => { e.currentTarget.style.borderLeftColor = SECTION_COLOR; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderLeftColor = 'transparent'; }}
+                  className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] mb-2 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
+                  style={{ borderLeftWidth: '2px', borderLeftColor: isExpanded ? SECTION_COLOR : 'transparent' }}
+                  onMouseEnter={(e) => { if (!isExpanded) e.currentTarget.style.borderLeftColor = SECTION_COLOR; }}
+                  onMouseLeave={(e) => { if (!isExpanded) e.currentTarget.style.borderLeftColor = 'transparent'; }}
                 >
-                  {/* Icone do tipo */}
                   <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-lg)]"
-                    style={{ backgroundColor: meta.bg, color: meta.text }}
+                    className="group flex cursor-pointer items-center gap-4 px-4 py-4"
+                    onClick={() => setExpandedId(isExpanded ? null : item.id)}
                   >
-                    {meta.icon}
+                    {/* Icone do tipo */}
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-lg)]"
+                      style={{ backgroundColor: meta.bg, color: meta.text }}
+                    >
+                      {meta.icon}
+                    </div>
+
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-[15px] font-medium text-[var(--color-text-primary)] transition-colors duration-200 group-hover:text-[var(--color-brand-accent)]">
+                          {item.title}
+                        </span>
+                        {item.category && (
+                          <span
+                            className="inline-flex shrink-0 items-center rounded-[var(--radius-full)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em]"
+                            style={{ color: SECTION_COLOR, backgroundColor: SECTION_TINT }}
+                          >
+                            {item.category}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
+                        {meta.label} · {formatDate(item.created_at)}
+                      </span>
+                    </div>
+
+                    {/* Chevron */}
+                    <svg
+                      className={`h-4 w-4 shrink-0 text-[var(--color-text-tertiary)] transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M6 4l4 4-4 4" />
+                    </svg>
                   </div>
 
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-[15px] font-medium text-[var(--color-text-primary)] transition-colors duration-200 group-hover:text-[var(--color-brand-accent)]">
-                        {item.title}
-                      </span>
-                      {item.category && (
-                        <span
-                          className="inline-flex shrink-0 items-center rounded-[var(--radius-full)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em]"
-                          style={{ color: SECTION_COLOR, backgroundColor: SECTION_TINT }}
-                        >
-                          {item.category}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
-                      {meta.label} · {formatDate(item.created_at)}
-                    </span>
-                  </div>
+                  {/* Painel de assets expandido */}
+                  {isExpanded && (
+                    <AssetPanel type="delivery" itemId={item.id} projectId={projectId} />
+                  )}
                 </div>
               );
             })}

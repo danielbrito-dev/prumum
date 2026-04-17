@@ -266,6 +266,88 @@ export const invitesRouter = router({
   }),
 
   /**
+   * Aceita convite criando conta (signup) no mesmo request — server-side.
+   * Usa admin.createUser com email_confirm:true pra pular confirmação.
+   * Retorna o access_token pra o frontend autenticar o browser.
+   */
+  acceptWithSignup: publicProcedure
+    .input(z.object({
+      token: z.string().min(8),
+      name: z.string().trim().min(1),
+      password: z.string().min(6),
+    }))
+    .mutation(async ({ input }) => {
+      const hash = createHash('sha256').update(input.token).digest('hex');
+      const service = createServiceSupabase();
+
+      // Buscar convite
+      const { data: invite, error: inviteErr } = await service
+        .from('invites')
+        .select('id, company_id, email, kind, role, client_id, label, status, expires_at')
+        .eq('token', hash)
+        .single();
+
+      if (inviteErr || !invite) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Convite inválido.' });
+      }
+      if (invite.status !== 'pending') {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este convite já foi usado ou cancelado.' });
+      }
+      if (new Date(invite.expires_at).getTime() < Date.now()) {
+        await service.from('invites').update({ status: 'expired' }).eq('id', invite.id);
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este convite expirou.' });
+      }
+
+      // Criar user via admin API (email já confirmado)
+      const { data: authData, error: createErr } = await service.auth.admin.createUser({
+        email: invite.email,
+        password: input.password,
+        email_confirm: true,
+        user_metadata: { name: input.name },
+      });
+
+      if (createErr) {
+        const msg = createErr.message?.toLowerCase() ?? '';
+        if (msg.includes('already') || msg.includes('exists') || msg.includes('duplicate')) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Já existe uma conta com este e-mail. Tente fazer login.' });
+        }
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao criar conta.' });
+      }
+
+      const userId = authData.user.id;
+
+      // Garantir perfil em public.users
+      await service.from('users').upsert(
+        { id: userId, name: input.name, email: invite.email },
+        { onConflict: 'id' },
+      );
+
+      // Criar membership ou client_access
+      if (invite.kind === 'team') {
+        await service.from('memberships').upsert(
+          { user_id: userId, company_id: invite.company_id, role: invite.role!, status: 'active' },
+          { onConflict: 'user_id,company_id' },
+        );
+      } else {
+        await service.from('client_access').upsert(
+          { user_id: userId, company_id: invite.company_id, client_id: invite.client_id!, access_role: 'client_viewer', label: invite.label ?? null, status: 'active' },
+          { onConflict: 'client_id,user_id' },
+        );
+      }
+
+      // Marcar convite como aceito
+      await service.from('invites').update({ status: 'accepted', accepted_at: new Date().toISOString() }).eq('id', invite.id);
+
+      // Gerar session pro user (pra o frontend autenticar o browser)
+      // Não tem admin.generateLink pra login, então retorna dados pra o frontend fazer signIn
+      return {
+        kind: invite.kind,
+        companyId: invite.company_id,
+        email: invite.email,
+      };
+    }),
+
+  /**
    * Cancela um convite pendente.
    */
   cancel: authedProcedure

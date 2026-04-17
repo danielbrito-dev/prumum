@@ -152,84 +152,85 @@ export function AcceptForm({ token }: { token: string }) {
     }
 
     setLoading(true);
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+    const isSignup = Boolean(name.trim() && confirmPassword);
+
     try {
       const supabase = createBrowserSupabase();
       const email = invite!.email;
 
-      // Tenta login primeiro (conta pode já existir)
-      const { error: signInError } =
-        await supabase.auth.signInWithPassword({ email, password });
+      if (isSignup) {
+        // FLUXO 1: Criar conta + aceitar — tudo server-side
+        const res = await fetch(`${apiUrl}/trpc/invites.acceptWithSignup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ json: { token, name: name.trim(), password } }),
+        });
 
-      if (signInError) {
-        // Credenciais inválidas — tenta criar conta se tem nome + confirmação
-        if (name.trim() && confirmPassword) {
-          const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-            email,
-            password,
-            options: { data: { name: name.trim() } },
-          });
-          if (signUpError) {
-            setError(translateAuthError(signUpError.message));
-            setLoading(false);
-            return;
-          }
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          const msg = body?.error?.json?.message ?? 'Erro ao criar conta.';
+          setError(msg);
+          setLoading(false);
+          return;
+        }
 
-          // Se o signup não retornou session, faz login
-          if (!signUpData.session) {
-            const { error: postLogin } = await supabase.auth.signInWithPassword({ email, password });
-            if (postLogin) {
-              setError('Não foi possível autenticar. Tente novamente.');
-              setLoading(false);
-              return;
-            }
-          }
+        const body = await res.json();
+        const result = body?.result?.data?.json;
+
+        // Conta criada + convite aceito. Fazer login no browser.
+        const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+        if (loginErr) {
+          setError('Conta criada com sucesso! Faça login para acessar.');
+          setLoading(false);
+          return;
+        }
+
+        if (result?.kind === 'team') {
+          window.location.href = '/painel';
         } else {
+          window.location.href = '/cliente';
+        }
+      } else {
+        // FLUXO 2: Já tem conta — login + aceitar
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+        if (signInError) {
           setError('E-mail ou senha incorretos. Se ainda não tem conta, preencha o nome e a confirmação de senha.');
           setLoading(false);
           return;
         }
-      }
 
-      // Garantir que a session está disponível antes de chamar accept
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setError('Sessão não encontrada após login. Tente novamente.');
-        setLoading(false);
-        return;
-      }
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          setError('Erro de autenticação. Tente novamente.');
+          setLoading(false);
+          return;
+        }
 
-      // Aceitar convite via fetch direto com token explícito
-      // (evita timing issues do tRPC client pegar a session)
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-      const res = await fetch(`${apiUrl}/trpc/invites.accept`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ json: { token } }),
-      });
+        const res = await fetch(`${apiUrl}/trpc/invites.accept`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ json: { token } }),
+        });
 
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        const msg = body?.error?.json?.message ?? 'Erro ao aceitar convite.';
-        setError(msg);
-        setLoading(false);
-        return;
-      }
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          setError(body?.error?.json?.message ?? 'Erro ao aceitar convite.');
+          setLoading(false);
+          return;
+        }
 
-      const body = await res.json();
-      const kind = body?.result?.data?.json?.kind;
+        const body = await res.json();
+        const kind = body?.result?.data?.json?.kind;
 
-      if (kind === 'team') {
-        window.location.href = '/painel';
-      } else {
-        window.location.href = '/cliente';
+        if (kind === 'team') {
+          window.location.href = '/painel';
+        } else {
+          window.location.href = '/cliente';
+        }
       }
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro inesperado.';
-      setError(translateAuthError(message));
+      setError(err instanceof Error ? translateAuthError(err.message) : 'Erro inesperado.');
       setLoading(false);
     }
   }

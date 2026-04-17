@@ -109,6 +109,11 @@ export default function EntregasPage() {
   const companyId = companies?.[0]?.id ?? null;
 
   const { data: deliveries, isLoading: loadingDeliveries } = trpc.portalDeliveries.list.useQuery(
+    { projectId: id, companyId: companyId!, sectionType: 'deliveries' },
+    { enabled: !!companyId },
+  );
+
+  const { data: assetCounts } = trpc.portalDeliveryAssets.countByDelivery.useQuery(
     { projectId: id, companyId: companyId! },
     { enabled: !!companyId },
   );
@@ -254,7 +259,7 @@ export default function EntregasPage() {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="flex items-center justify-between border-b border-[var(--color-border-default)] py-4"
+              className="flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2"
             >
               <div className="flex flex-col gap-1.5">
                 <div className="h-4 w-48 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
@@ -285,12 +290,12 @@ export default function EntregasPage() {
 
       {/* Lista */}
       {!isLoading && filtered.length > 0 && (
-        <div role="list" className="border-t border-[var(--color-border-default)]">
+        <div role="list" className="flex flex-col gap-2">
           {paginated.map((item) => (
             <div
               key={item.id}
               role="listitem"
-              className="flex items-center justify-between gap-3 border-b border-[var(--color-border-default)] py-4 pl-0 transition-all duration-150 hover:pl-1"
+              className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 {/* Ícone do tipo de conteúdo */}
@@ -320,8 +325,17 @@ export default function EntregasPage() {
                       </span>
                     )}
                   </div>
-                  <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
+                  <span className="flex items-center gap-1.5 text-[12.5px] text-[var(--color-text-tertiary)]">
                     {(contentTypeMeta[item.content_type] ?? contentTypeMeta.file!).label} · {formatDate(item.created_at)}
+                    {(assetCounts?.[item.id] ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[var(--color-text-secondary)]">
+                        ·
+                        <svg viewBox="0 0 14 14" className="h-3 w-3" fill="none">
+                          <path d="M7.5 2L4 5.5a2.1 2.1 0 0 0 3 3L11 4.5a1.4 1.4 0 0 0-2-2L5 6.5a.7.7 0 0 0 1 1L9.5 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        {assetCounts![item.id]}
+                      </span>
+                    )}
                   </span>
                 </div>
               </div>

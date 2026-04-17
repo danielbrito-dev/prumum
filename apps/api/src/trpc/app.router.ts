@@ -10,6 +10,12 @@ import { clientPortalRouter } from './routers/client-portal.router';
 import { portalDeliveriesRouter } from './routers/portal-deliveries.router';
 import { portalJournalRouter } from './routers/portal-journal.router';
 import { portalGuidesRouter } from './routers/portal-guides.router';
+import { portalDeliveryAssetsRouter } from './routers/portal-delivery-assets.router';
+import { portalImagesRouter } from './routers/portal-images.router';
+import { portalImageAssetsRouter } from './routers/portal-image-assets.router';
+import { portalShoppingRouter } from './routers/portal-shopping.router';
+import { portalShoppingAssetsRouter } from './routers/portal-shopping-assets.router';
+import { profileRouter } from './routers/profile.router';
 
 export const appRouter = router({
   health: healthRouter,
@@ -23,6 +29,12 @@ export const appRouter = router({
   portalDeliveries: portalDeliveriesRouter,
   portalJournal: portalJournalRouter,
   portalGuides: portalGuidesRouter,
+  portalDeliveryAssets: portalDeliveryAssetsRouter,
+  portalImages: portalImagesRouter,
+  portalImageAssets: portalImageAssetsRouter,
+  portalShopping: portalShoppingRouter,
+  portalShoppingAssets: portalShoppingAssetsRouter,
+  profile: profileRouter,
 });
 
 export type AppRouter = typeof appRouter;

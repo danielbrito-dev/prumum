@@ -15,7 +15,7 @@ export type Json = string | number | boolean | null | { [k: string]: Json } | Js
 export type UserStatus = 'active' | 'inactive' | 'blocked';
 export type CompanyStatus = 'trial' | 'active' | 'inactive' | 'suspended' | 'cancelled';
 export type CompanyPlan = 'pilot' | 'starter' | 'pro' | 'enterprise';
-export type MembershipRole = 'owner' | 'admin' | 'member';
+export type MembershipRole = 'owner' | 'admin' | 'manager' | 'member';
 export type MembershipStatus = 'pending' | 'active' | 'revoked';
 export type InviteKind = 'team' | 'client';
 export type InviteStatus = 'pending' | 'accepted' | 'expired' | 'cancelled';
@@ -38,6 +38,17 @@ export interface Database {
           name: string;
           email: string;
           email_verified_at: string | null;
+          avatar_url: string | null;
+          phone: string | null;
+          birthday: string | null;
+          bio: string | null;
+          title: string | null;
+          address_zip: string | null;
+          address_street: string | null;
+          address_number: string | null;
+          address_neighborhood: string | null;
+          address_city: string | null;
+          address_state: string | null;
           status: UserStatus;
           created_at: string;
           updated_at: string;
@@ -47,6 +58,17 @@ export interface Database {
           name: string;
           email: string;
           email_verified_at?: string | null;
+          avatar_url?: string | null;
+          phone?: string | null;
+          birthday?: string | null;
+          bio?: string | null;
+          title?: string | null;
+          address_zip?: string | null;
+          address_street?: string | null;
+          address_number?: string | null;
+          address_neighborhood?: string | null;
+          address_city?: string | null;
+          address_state?: string | null;
           status?: UserStatus;
           created_at?: string;
           updated_at?: string;
@@ -56,6 +78,17 @@ export interface Database {
           name?: string;
           email?: string;
           email_verified_at?: string | null;
+          avatar_url?: string | null;
+          phone?: string | null;
+          birthday?: string | null;
+          bio?: string | null;
+          title?: string | null;
+          address_zip?: string | null;
+          address_street?: string | null;
+          address_number?: string | null;
+          address_neighborhood?: string | null;
+          address_city?: string | null;
+          address_state?: string | null;
           status?: UserStatus;
           updated_at?: string;
         };
@@ -132,6 +165,7 @@ export interface Database {
           kind: InviteKind;
           role: MembershipRole | null;
           client_id: string | null;
+          label: string | null;
           token: string;
           status: InviteStatus;
           expires_at: string;
@@ -147,6 +181,7 @@ export interface Database {
           kind: InviteKind;
           role?: MembershipRole | null;
           client_id?: string | null;
+          label?: string | null;
           token: string;
           status?: InviteStatus;
           expires_at?: string;
@@ -158,6 +193,7 @@ export interface Database {
         Update: {
           status?: InviteStatus;
           accepted_at?: string | null;
+          label?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -225,6 +261,7 @@ export interface Database {
           client_id: string;
           user_id: string;
           access_role: ClientAccessRole;
+          label: string | null;
           status: ClientAccessStatus;
           created_at: string;
           updated_at: string;
@@ -235,6 +272,7 @@ export interface Database {
           client_id: string;
           user_id: string;
           access_role?: ClientAccessRole;
+          label?: string | null;
           status?: ClientAccessStatus;
           created_at?: string;
           updated_at?: string;
@@ -459,6 +497,132 @@ export interface Database {
           external_url?: string | null;
           text_content?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      project_image_items: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          category: string | null;
+          title: string;
+          description: string | null;
+          content_type: DeliveryContentType;
+          visibility: FileVisibility;
+          created_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          category?: string | null;
+          title: string;
+          description?: string | null;
+          content_type?: DeliveryContentType;
+          visibility?: FileVisibility;
+          created_by_user_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string | null;
+          title?: string;
+          description?: string | null;
+          content_type?: DeliveryContentType;
+          visibility?: FileVisibility;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      project_image_assets: {
+        Row: {
+          id: string;
+          image_item_id: string;
+          asset_type: DeliveryContentType;
+          storage_path: string | null;
+          external_url: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          image_item_id: string;
+          asset_type?: DeliveryContentType;
+          storage_path?: string | null;
+          external_url?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          asset_type?: DeliveryContentType;
+          storage_path?: string | null;
+          external_url?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      project_shopping_items: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          category: string | null;
+          title: string;
+          description: string | null;
+          content_type: DeliveryContentType;
+          visibility: FileVisibility;
+          created_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          category?: string | null;
+          title: string;
+          description?: string | null;
+          content_type?: DeliveryContentType;
+          visibility?: FileVisibility;
+          created_by_user_id?: string | null;
+        };
+        Update: {
+          category?: string | null;
+          title?: string;
+          description?: string | null;
+          content_type?: DeliveryContentType;
+          visibility?: FileVisibility;
+        };
+        Relationships: [];
+      };
+
+      project_shopping_assets: {
+        Row: {
+          id: string;
+          shopping_item_id: string;
+          asset_type: DeliveryContentType;
+          storage_path: string | null;
+          external_url: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          shopping_item_id: string;
+          asset_type?: DeliveryContentType;
+          storage_path?: string | null;
+          external_url?: string | null;
+        };
+        Update: {
+          asset_type?: DeliveryContentType;
+          storage_path?: string | null;
+          external_url?: string | null;
         };
         Relationships: [];
       };

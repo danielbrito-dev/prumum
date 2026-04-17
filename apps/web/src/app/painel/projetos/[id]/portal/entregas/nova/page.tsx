@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { trpc } from '@/lib/trpc/client';
-import { DeliveryForm } from './delivery-form';
+import { DeliveryEditor } from '@/components/portal/delivery-editor';
 
 export default function NovaEntregaPage() {
   const { id } = useParams<{ id: string }>();
@@ -11,7 +11,7 @@ export default function NovaEntregaPage() {
   const companyId = companies?.[0]?.id ?? null;
 
   return (
-    <div className="mx-auto max-w-[560px]">
+    <div className="mx-auto max-w-[640px]">
       <nav className="flex items-center gap-2 text-[13px] text-[var(--color-text-tertiary)]">
         <Link href="/painel/projetos" className="hover:text-[var(--color-text-primary)]">Projetos</Link>
         <span>/</span>
@@ -37,15 +37,11 @@ export default function NovaEntregaPage() {
             ))}
           </div>
         )}
-
         {!isLoading && !companyId && (
-          <p className="text-[13px] text-[var(--color-text-error)]">
-            Nenhuma empresa encontrada.
-          </p>
+          <p className="text-[13px] text-[var(--color-text-error)]">Nenhuma empresa encontrada.</p>
         )}
-
         {!isLoading && companyId && (
-          <DeliveryForm companyId={companyId} projectId={id} />
+          <DeliveryEditor companyId={companyId} projectId={id} itemId={null} />
         )}
       </div>
     </div>

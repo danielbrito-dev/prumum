@@ -49,7 +49,10 @@ export const portalJournalRouter = router({
     .mutation(async ({ ctx, input }) => {
       await requireCompanyRole(ctx.supabase, input.companyId);
 
-      const today = new Date().toISOString().split('T')[0] as string;
+      // Data local BR (UTC-3) — evita virar dia anterior/seguinte via UTC
+      const now = new Date();
+      const brOffset = now.getTime() - 3 * 60 * 60 * 1000;
+      const today = new Date(brOffset).toISOString().split('T')[0] as string;
 
       const { data, error } = await ctx.supabase
         .from('project_journal_entries')
@@ -67,7 +70,9 @@ export const portalJournalRouter = router({
         )
         .single();
 
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      if (error) {
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao criar registro. Tente novamente.' });
+      }
       return data;
     }),
 
@@ -100,7 +105,9 @@ export const portalJournalRouter = router({
         )
         .single();
 
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      if (error) {
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao atualizar registro. Tente novamente.' });
+      }
       return data;
     }),
 

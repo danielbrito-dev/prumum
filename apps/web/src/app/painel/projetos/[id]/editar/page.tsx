@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, DateInput, Input, Label, Select } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
+import { Reveal } from '@/components/site/reveal';
 import {
   AddressFields,
   EMPTY_ADDRESS,
@@ -103,17 +104,37 @@ export default function EditarProjetoPage() {
 
   return (
     <div className="mx-auto max-w-[560px]">
-      <nav className="flex items-center gap-2 text-[13px] text-[var(--color-text-tertiary)]">
-        <Link href="/painel/projetos" className="hover:text-[var(--color-text-primary)]">Projetos</Link>
-        <span>/</span>
-        <Link href={`/painel/projetos/${id}`} className="hover:text-[var(--color-text-primary)]">{project.name}</Link>
-        <span>/</span>
-        <span className="text-[var(--color-text-secondary)]">Editar</span>
-      </nav>
+      <Reveal>
+        <div className="flex items-center justify-between">
+          <nav className="flex items-center gap-2 text-[13px] text-[var(--color-text-tertiary)]">
+            <Link href="/painel/projetos" className="hover:text-[var(--color-text-primary)]">Projetos</Link>
+            <span>/</span>
+            <Link href={`/painel/projetos/${id}`} className="hover:text-[var(--color-text-primary)]">{project.name}</Link>
+            <span>/</span>
+            <span className="text-[var(--color-text-secondary)]">Editar</span>
+          </nav>
+          <Link
+            href={`/painel/projetos/${id}`}
+            className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+          >
+            <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true">
+              <path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Voltar ao projeto
+          </Link>
+        </div>
+      </Reveal>
 
-      <h1 className="mt-4 font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
-        Editar projeto
-      </h1>
+      <Reveal delay={40}>
+        <div className="mt-4">
+          <div className="flex items-center gap-3 mb-1">
+            <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
+          </div>
+          <h1 className="font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
+            Editar projeto
+          </h1>
+        </div>
+      </Reveal>
 
       <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-6" noValidate>
         <div className="flex flex-col gap-2">
@@ -146,7 +167,13 @@ export default function EditarProjetoPage() {
         </div>
 
         {error && (
-          <p role="alert" className="text-[13px] text-[var(--color-text-error)]">{error}</p>
+          <div role="alert" className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-error-500)]/30 bg-[var(--color-error-100)] px-4 py-3 text-[13.5px] leading-[1.5] text-[var(--color-error-700)]">
+            <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0" fill="none">
+              <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2" />
+              <path d="M8 4.5v4M8 11v.01" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+            <span>{error}</span>
+          </div>
         )}
 
         <div className="flex items-center gap-3 border-t border-[var(--color-border-default)] pt-5">

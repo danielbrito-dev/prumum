@@ -123,4 +123,51 @@ export const clientsRouter = router({
     if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
     return data;
   }),
+
+  listAccess: authedProcedure
+    .input(z.object({ clientId: z.string().uuid(), companyId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      // Client accesses (sem join — tipos manuais não suportam Relationships)
+      const { data: rawAccesses } = await ctx.supabase
+        .from('client_access')
+        .select('id, user_id, label, status, created_at')
+        .eq('client_id', input.clientId)
+        .eq('company_id', input.companyId)
+        .order('created_at', { ascending: false });
+
+      // Buscar dados dos users separado
+      const userIds = [...new Set((rawAccesses ?? []).map((a) => a.user_id))];
+      let usersMap: Record<string, { id: string; name: string; email: string }> = {};
+      if (userIds.length > 0) {
+        const { data: users } = await ctx.supabase
+          .from('users')
+          .select('id, name, email')
+          .in('id', userIds);
+        usersMap = Object.fromEntries((users ?? []).map((u) => [u.id, u]));
+      }
+
+      const accesses = (rawAccesses ?? []).map((a) => ({
+        id: a.id,
+        label: a.label,
+        status: a.status,
+        created_at: a.created_at,
+        user: usersMap[a.user_id] ?? null,
+      }));
+
+      // Pending/recent invites for this client
+      const { data: invites } = await ctx.supabase
+        .from('invites')
+        .select('id, email, label, status, created_at, expires_at')
+        .eq('company_id', input.companyId)
+        .eq('client_id', input.clientId)
+        .eq('kind', 'client')
+        .order('created_at', { ascending: false });
+
+      return {
+        accesses,
+        invites: invites ?? [],
+      };
+    }),
 });

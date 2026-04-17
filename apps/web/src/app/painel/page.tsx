@@ -1,49 +1,364 @@
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@prumum/ui';
+'use client';
+
+import Link from 'next/link';
+import { useMemo } from 'react';
+import { Badge } from '@prumum/ui';
+import { trpc } from '@/lib/trpc/client';
+import { Reveal } from '@/components/site/reveal';
+
+/* ── helpers ─────────────────────────────────────────────── */
+
+type ProjectStatus = 'draft' | 'active' | 'paused' | 'completed' | 'archived';
+
+const STATUS_CONFIG: Record<ProjectStatus, { tone: 'neutral' | 'success' | 'warning' | 'info'; label: string }> = {
+  draft: { tone: 'neutral', label: 'Rascunho' },
+  active: { tone: 'success', label: 'Ativo' },
+  paused: { tone: 'warning', label: 'Pausado' },
+  completed: { tone: 'info', label: 'Concluído' },
+  archived: { tone: 'neutral', label: 'Arquivado' },
+};
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Bom dia';
+  if (hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
+function formatDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+type Member = {
+  id: string;
+  role: string;
+  status: string;
+  created_at: string;
+  user: { id: string; name: string; email: string; status: string } | null;
+};
+
+/* ── icons ───────────────────────────────────────────────── */
+
+function CubeIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none">
+      <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M12 22V12M12 12L3 7M12 12l9-5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function PeopleIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none">
+      <circle cx="9" cy="7" r="3" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="17" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M17 15c2.5 0 4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function UsersIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none">
+      <circle cx="12" cy="7" r="3.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M4 21c0-3.9 3.6-7 8-7s8 3.1 8 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PlusIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="none">
+      <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 12 12" className={className} fill="none" aria-hidden="true">
+      <path d="M4 2.5l3.5 3.5-3.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/* ── page ────────────────────────────────────────────────── */
 
 export default function PainelHome() {
+  const { data: me } = trpc.auth.me.useQuery();
+  const { data: companies } = trpc.companies.listMine.useQuery();
+  const companyId = companies?.[0]?.id ?? null;
+
+  const { data: projects, isLoading: loadingProjects } = trpc.projects.list.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const { data: clients, isLoading: loadingClients } = trpc.clients.list.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const { data: members, isLoading: loadingMembers } = trpc.memberships.list.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const clientMap = useMemo(() => {
+    const map = new Map<string, string>();
+    clients?.forEach((c) => map.set(c.id, c.name));
+    return map;
+  }, [clients]);
+
+  const activeMembers = useMemo(() => {
+    if (!members) return [];
+    return (members as unknown as Member[]).filter((m) => m.status === 'active');
+  }, [members]);
+
+  const recentProjects = useMemo(() => {
+    if (!projects) return [];
+    return [...projects]
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 3);
+  }, [projects]);
+
+  const userName = me?.user?.name?.split(' ')[0] ?? 'Usuário';
+  const isLoading = !companyId || loadingProjects || loadingClients || loadingMembers;
+
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium uppercase tracking-[0.14em] text-[var(--color-text-secondary)]">
-          Visão geral
-        </p>
-        <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
-          Bom dia. Seu escritório está em prumo hoje.
-        </h1>
-        <p className="text-[var(--color-text-secondary)]">
-          Dashboard real entra no próximo sprint — este é o placeholder da estrutura.
-        </p>
-      </header>
+      {/* Header */}
+      <Reveal>
+        <header className="flex flex-col gap-2">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
+            <p className="technical-label" style={{ color: 'var(--color-brand-accent)' }}>
+              Visão geral
+            </p>
+          </div>
+          <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
+            {getGreeting()}, {userName}.
+          </h1>
+          <p className="text-[14px] text-[var(--color-text-secondary)]">
+            Aqui está um resumo do seu escritório.
+          </p>
+        </header>
+      </Reveal>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardDescription>Projetos ativos</CardDescription>
-            <CardTitle className="text-[28px]">—</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Badge tone="neutral">em breve</Badge>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Entregas da semana</CardDescription>
-            <CardTitle className="text-[28px]">—</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Badge tone="neutral">em breve</Badge>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Pendências do cliente</CardDescription>
-            <CardTitle className="text-[28px]">—</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Badge tone="neutral">em breve</Badge>
-          </CardContent>
-        </Card>
-      </section>
+      {/* Stats Cards */}
+      {isLoading ? (
+        <div className="grid gap-4 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={i}
+              className="flex items-center gap-4 rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5"
+            >
+              <div className="h-12 w-12 animate-pulse rounded-[var(--radius-lg)] bg-[var(--color-bg-surface-subtle)]" />
+              <div className="flex flex-col gap-1.5">
+                <div className="h-7 w-12 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
+                <div className="h-3 w-16 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-3">
+          <Reveal delay={40}>
+            <StatCard
+              href="/painel/projetos"
+              count={projects?.length ?? 0}
+              label="Projetos"
+              icon={<CubeIcon className="h-6 w-6" />}
+              iconColor="#3b82f6"
+              iconBg="#eff8ff"
+            />
+          </Reveal>
+          <Reveal delay={70}>
+            <StatCard
+              href="/painel/clientes"
+              count={clients?.length ?? 0}
+              label="Clientes"
+              icon={<PeopleIcon className="h-6 w-6" />}
+              iconColor="#2e7d5b"
+              iconBg="#ecfdf3"
+            />
+          </Reveal>
+          <Reveal delay={100}>
+            <StatCard
+              href="/painel/equipe"
+              count={activeMembers.length}
+              label="Membros ativos"
+              icon={<UsersIcon className="h-6 w-6" />}
+              iconColor="#c58a1c"
+              iconBg="#fff7e6"
+            />
+          </Reveal>
+        </div>
+      )}
+
+      {/* Quick Actions */}
+      <Reveal delay={130}>
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--color-brand-accent)' }}>
+              Ações rápidas
+            </p>
+            <span className="h-px flex-1 bg-[var(--color-border-default)]" />
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <QuickAction href="/painel/projetos/novo" label="Novo projeto" icon={<CubeIcon className="h-4 w-4" />} />
+            <QuickAction href="/painel/clientes/novo" label="Novo cliente" icon={<PeopleIcon className="h-4 w-4" />} />
+            <QuickAction href="/painel/equipe/convites/novo" label="Convidar membro" icon={<PlusIcon className="h-4 w-4" />} />
+          </div>
+        </div>
+      </Reveal>
+
+      {/* Recent Projects */}
+      {!isLoading && recentProjects.length > 0 && (
+        <Reveal delay={160}>
+          <div className="flex flex-col gap-5">
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--color-brand-accent)' }}>
+                Projetos recentes
+              </p>
+              <span className="h-px flex-1 bg-[var(--color-border-default)]" />
+            </div>
+
+            <div role="list" className="flex flex-col gap-2">
+              {recentProjects.map((project) => {
+                const badge = STATUS_CONFIG[project.status as ProjectStatus] ?? STATUS_CONFIG.draft;
+                const clientName = clientMap.get(project.client_id) ?? '—';
+                return (
+                  <Link
+                    key={project.id}
+                    href={`/painel/projetos/${project.id}`}
+                    role="listitem"
+                    className="flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
+                  >
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[15px] font-medium text-[var(--color-text-primary)]">
+                        {project.name}
+                      </span>
+                      <span className="text-[13px] text-[var(--color-text-secondary)]">
+                        {clientName}
+                        {project.due_at ? ` · Prazo: ${formatDate(project.due_at)}` : ''}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Badge tone={badge.tone}>{badge.label}</Badge>
+                      <ArrowRightIcon className="h-3 w-3 text-[var(--color-text-tertiary)]" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {projects && projects.length > 3 && (
+              <Link
+                href="/painel/projetos"
+                className="group inline-flex items-center gap-1.5 self-start text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+              >
+                Ver todos os projetos
+                <ArrowRightIcon className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
+            )}
+          </div>
+        </Reveal>
+      )}
+
+      {/* Empty state when no projects */}
+      {!isLoading && projects && projects.length === 0 && (
+        <Reveal delay={160}>
+          <div className="flex flex-col items-center gap-4 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-border-default)] py-16 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: '#eff8ff' }}>
+              <CubeIcon className="h-6 w-6 text-[#3b82f6]" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <p className="text-[15px] font-medium text-[var(--color-text-primary)]">
+                Nenhum projeto ainda
+              </p>
+              <p className="text-[13px] text-[var(--color-text-secondary)]">
+                Crie seu primeiro projeto para começar.
+              </p>
+            </div>
+            <Link
+              href="/painel/projetos/novo"
+              className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 text-sm font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)]"
+            >
+              Criar primeiro projeto
+            </Link>
+          </div>
+        </Reveal>
+      )}
     </div>
+  );
+}
+
+/* ── sub-components ──────────────────────────────────────── */
+
+function StatCard({
+  href,
+  count,
+  label,
+  icon,
+  iconColor,
+  iconBg,
+}: {
+  href: string;
+  count: number;
+  label: string;
+  icon: React.ReactNode;
+  iconColor: string;
+  iconBg: string;
+}) {
+  return (
+    <Link href={href} className="group block">
+      <div className="flex items-center gap-4 rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5 transition-all duration-200 group-hover:-translate-y-px group-hover:border-[var(--color-border-strong)] group-hover:shadow-[var(--shadow-md)]">
+        <div
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-lg)]"
+          style={{ backgroundColor: iconBg, color: iconColor }}
+        >
+          {icon}
+        </div>
+        <div className="flex flex-col">
+          <span className="font-[var(--font-display)] text-[28px] font-semibold leading-tight text-[var(--color-text-primary)]">
+            {count}
+          </span>
+          <span className="text-[13px] text-[var(--color-text-secondary)]">
+            {label}
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function QuickAction({
+  href,
+  label,
+  icon,
+}: {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 text-[13px] font-medium text-[var(--color-text-secondary)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] hover:shadow-[var(--shadow-md)]"
+    >
+      {icon}
+      {label}
+    </Link>
   );
 }

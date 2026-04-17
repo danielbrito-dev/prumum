@@ -36,6 +36,9 @@ export const portalDeliveriesRouter = router({
         projectId: z.string().uuid(),
         companyId: z.string().uuid(),
         visibility: z.enum(['internal', 'client']).optional(),
+        sectionType: z
+          .enum(['deliveries', 'journal', 'images', 'shopping_list', 'client_manual', 'construction_manual'])
+          .optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -49,6 +52,10 @@ export const portalDeliveriesRouter = router({
         .eq('company_id', input.companyId)
         .eq('project_id', input.projectId)
         .order('created_at', { ascending: false });
+
+      if (input.sectionType) {
+        query = query.eq('section_type', input.sectionType);
+      }
 
       if (input.visibility) {
         query = query.eq('visibility', input.visibility);
@@ -103,7 +110,14 @@ export const portalDeliveriesRouter = router({
         )
         .single();
 
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      if (error) {
+        const msg = error.message ?? '';
+        const code = error.code ?? '';
+        if (msg.includes('unique') || msg.includes('duplicate') || code === '23505') {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Já existe uma entrega com esse título neste projeto.' });
+        }
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao criar entrega. Tente novamente.' });
+      }
       return data;
     }),
 
@@ -140,7 +154,14 @@ export const portalDeliveriesRouter = router({
         )
         .single();
 
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      if (error) {
+        const msg = error.message ?? '';
+        const code = error.code ?? '';
+        if (msg.includes('unique') || msg.includes('duplicate') || code === '23505') {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Já existe uma entrega com esse título neste projeto.' });
+        }
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao atualizar entrega. Tente novamente.' });
+      }
       return data;
     }),
 
@@ -154,6 +175,21 @@ export const portalDeliveriesRouter = router({
     .mutation(async ({ ctx, input }) => {
       await requireCompanyRole(ctx.supabase, input.companyId);
 
+      // Buscar assets com storage_path pra limpar do Storage antes do cascade
+      const { data: assets } = await ctx.supabase
+        .from('project_delivery_assets')
+        .select('storage_path')
+        .eq('delivery_item_id', input.id);
+
+      const storagePaths = (assets ?? [])
+        .map((a: { storage_path: string | null }) => a.storage_path)
+        .filter((p): p is string => Boolean(p));
+
+      if (storagePaths.length > 0) {
+        await ctx.supabase.storage.from('project-files').remove(storagePaths);
+      }
+
+      // Delete do item — cascade remove os assets do banco
       const { error } = await ctx.supabase
         .from('project_delivery_items')
         .delete()

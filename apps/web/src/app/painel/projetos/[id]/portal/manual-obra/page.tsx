@@ -3,80 +3,72 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { trpc } from '@/lib/trpc/client';
+import { Reveal } from '@/components/site/reveal';
 import { GuideEditor } from '../manual-cliente/guide-editor';
 
 export default function ManualObraPage() {
   const { id } = useParams<{ id: string }>();
-
-  const companiesQuery = trpc.companies.listMine.useQuery();
-  const companyId = companiesQuery.data?.[0]?.id ?? null;
+  const { data: companies, isLoading } = trpc.companies.listMine.useQuery();
+  const companyId = companies?.[0]?.id ?? null;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-8">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb">
-        <ol className="flex items-center gap-2 text-[13px] text-[var(--color-text-tertiary)]">
-          <li>
-            <Link
-              href="/painel/projetos"
-              className="transition-colors hover:text-[var(--color-text-primary)]"
-            >
-              Projetos
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link
-              href={`/painel/projetos/${id}`}
-              className="transition-colors hover:text-[var(--color-text-primary)]"
-            >
-              {id.slice(0, 8)}…
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li className="text-[var(--color-text-secondary)]">Manual de obra</li>
-        </ol>
-      </nav>
+    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-6">
+      <Reveal>
+        <div className="flex items-center justify-between">
+          <nav className="flex items-center gap-2 text-[13px] text-[var(--color-text-tertiary)]">
+            <Link href="/painel/projetos" className="hover:text-[var(--color-text-primary)]">Projetos</Link>
+            <span>/</span>
+            <Link href={`/painel/projetos/${id}`} className="hover:text-[var(--color-text-primary)]">{id.slice(0, 8)}</Link>
+            <span>/</span>
+            <span className="text-[var(--color-text-secondary)]">Manual de obra</span>
+          </nav>
+          <Link href={`/painel/projetos/${id}`} className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]">
+            <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true"><path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            Voltar ao projeto
+          </Link>
+        </div>
+      </Reveal>
 
-      {/* Page header */}
-      <header className="flex flex-col gap-1.5">
-        <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
-          Manual de obra
-        </h1>
-        <p className="text-[var(--color-text-secondary)]">
-          Orientações para o cliente entender o processo, as etapas e o andamento da obra.
-        </p>
-      </header>
-
-      {/* Editor area */}
-      <div className="max-w-[520px]">
-        {companiesQuery.isLoading && (
-          <div className="flex flex-col gap-5">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="flex flex-col gap-2">
-                <div className="h-4 w-28 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
-                <div className="h-11 w-full animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface-subtle)]" />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {!companiesQuery.isLoading && !companyId && (
-          <p className="text-[13px] text-[var(--color-text-error)]">
-            Nenhuma empresa encontrada. Certifique-se de ter completado o onboarding.
+      <Reveal delay={40}>
+        <header className="flex flex-col gap-1.5">
+          <p className="technical-label">Manual de obra</p>
+          <h1 className="font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
+            Manual de obra
+          </h1>
+          <p className="text-[14px] text-[var(--color-text-secondary)]">
+            Orientações para o cliente entender o processo, as etapas e o andamento da obra.
           </p>
-        )}
+        </header>
+      </Reveal>
 
-        {!companiesQuery.isLoading && companyId && (
-          <GuideEditor
-            companyId={companyId}
-            projectId={id}
-            guideType="construction_manual"
-            title="Manual de obra"
-            description="Escreva as orientações para o cliente entender o processo, as etapas e o andamento da obra."
-          />
-        )}
-      </div>
+      <Reveal delay={60}>
+        <div className="max-w-[640px]">
+          {isLoading && (
+            <div className="flex flex-col gap-5">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex flex-col gap-2">
+                  <div className="h-4 w-28 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
+                  <div className="h-11 w-full animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface-subtle)]" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!isLoading && !companyId && (
+            <p className="text-[13px] text-[var(--color-text-error)]">Nenhuma empresa encontrada.</p>
+          )}
+
+          {!isLoading && companyId && (
+            <GuideEditor
+              companyId={companyId}
+              projectId={id}
+              guideType="construction_manual"
+              placeholderTitle="Manual de obra"
+              placeholderContent="Escreva aqui as orientações para o cliente entender o processo, as etapas e o andamento da obra…"
+            />
+          )}
+        </div>
+      </Reveal>
     </div>
   );
 }

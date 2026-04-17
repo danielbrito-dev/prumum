@@ -26,7 +26,7 @@ export const authRouter = router({
     const userId = ctx.user.id;
 
     const [profileRes, membershipsRes, clientAccessRes] = await Promise.all([
-      ctx.supabase.from('users').select('id, name, email, status').eq('id', userId).single(),
+      ctx.supabase.from('users').select('id, name, email, avatar_url, status').eq('id', userId).single(),
       ctx.supabase
         .from('memberships')
         .select('id, role, status, company:companies(id, name, slug, status, plan)')

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { PrumumMark } from '@/components/site/prumum-mark';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { UserMenu } from '@/components/layout/user-menu';
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createServerSupabase();
@@ -34,6 +35,24 @@ export default async function PainelLayout({ children }: { children: React.React
   }
 
   if (!hasMembership) {
+    // Checar se é um cliente tentando acessar a área do escritório
+    try {
+      const { data: clientAccess } = await supabase
+        .from('client_access')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .limit(1)
+        .returns<Array<{ id: string }>>();
+
+      if (clientAccess && clientAccess.length > 0) {
+        // É um cliente — redireciona pro portal do cliente, não pro onboarding
+        redirect('/cliente');
+      }
+    } catch {
+      // tabela pode não existir
+    }
+
     redirect('/onboarding/empresa');
   }
 
@@ -73,17 +92,8 @@ export default async function PainelLayout({ children }: { children: React.React
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-[var(--layout-topbar-height)] items-center justify-between border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-8">
-          {activeCompanyName ? (
-            <div className="flex items-center gap-3">
-              <span className="technical-label">Empresa atual</span>
-              <span className="text-[14px] font-medium text-[var(--color-text-primary)]">
-                {activeCompanyName}
-              </span>
-            </div>
-          ) : (
-            <span className="text-sm text-[var(--color-text-secondary)]">Painel</span>
-          )}
-          <span className="text-sm text-[var(--color-text-secondary)]">{user.email}</span>
+          <span className="technical-label">{activeCompanyName ?? 'Painel'}</span>
+          <UserMenu />
         </header>
         <main className="flex-1 px-8 py-10">{children}</main>
       </div>

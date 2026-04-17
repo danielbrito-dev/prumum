@@ -1,0 +1,115 @@
+import { z } from 'zod';
+import { TRPCError } from '@trpc/server';
+import { router, authedProcedure } from '../trpc';
+import { requireCompanyRole } from '../authz';
+import type { DeliveryContentType, FileVisibility } from '@prumum/db';
+
+export const portalShoppingRouter = router({
+  listCategories: authedProcedure
+    .input(z.object({ companyId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+      const { data, error } = await ctx.supabase
+        .from('project_shopping_items')
+        .select('category')
+        .eq('company_id', input.companyId)
+        .not('category', 'is', null)
+        .order('category', { ascending: true });
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      return [...new Set((data ?? []).map((d: { category: string | null }) => d.category).filter((c): c is string => Boolean(c)))];
+    }),
+
+  list: authedProcedure
+    .input(z.object({
+      projectId: z.string().uuid(),
+      companyId: z.string().uuid(),
+      visibility: z.enum(['internal', 'client']).optional(),
+    }))
+    .query(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+      let query = ctx.supabase
+        .from('project_shopping_items')
+        .select('id, company_id, project_id, category, title, description, content_type, visibility, created_by_user_id, created_at, updated_at')
+        .eq('company_id', input.companyId)
+        .eq('project_id', input.projectId)
+        .order('created_at', { ascending: false });
+      if (input.visibility) query = query.eq('visibility', input.visibility);
+      const { data, error } = await query;
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      return data;
+    }),
+
+  create: authedProcedure
+    .input(z.object({
+      companyId: z.string().uuid(),
+      projectId: z.string().uuid(),
+      title: z.string().trim().min(1),
+      description: z.string().optional(),
+      category: z.string().optional(),
+      contentType: z.enum(['file', 'image', 'pdf', 'spreadsheet', 'link', 'rich_text']),
+      visibility: z.enum(['internal', 'client']),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+      const { data, error } = await ctx.supabase
+        .from('project_shopping_items')
+        .insert({
+          company_id: input.companyId,
+          project_id: input.projectId,
+          title: input.title,
+          description: input.description ?? null,
+          category: input.category?.toUpperCase() ?? null,
+          content_type: input.contentType as DeliveryContentType,
+          visibility: input.visibility as FileVisibility,
+          created_by_user_id: ctx.user.id,
+        })
+        .select('id, company_id, project_id, category, title, description, content_type, visibility, created_by_user_id, created_at, updated_at')
+        .single();
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao criar lista. Tente novamente.' });
+      return data;
+    }),
+
+  update: authedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      companyId: z.string().uuid(),
+      title: z.string().trim().min(1).optional(),
+      description: z.string().nullable().optional(),
+      category: z.string().nullable().optional(),
+      contentType: z.enum(['file', 'image', 'pdf', 'spreadsheet', 'link', 'rich_text']).optional(),
+      visibility: z.enum(['internal', 'client']).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+      const { data, error } = await ctx.supabase
+        .from('project_shopping_items')
+        .update({
+          ...(input.title !== undefined && { title: input.title }),
+          ...(input.description !== undefined && { description: input.description }),
+          ...(input.category !== undefined && { category: input.category?.toUpperCase() ?? null }),
+          ...(input.contentType !== undefined && { content_type: input.contentType as DeliveryContentType }),
+          ...(input.visibility !== undefined && { visibility: input.visibility as FileVisibility }),
+        })
+        .eq('id', input.id)
+        .eq('company_id', input.companyId)
+        .select('id, company_id, project_id, category, title, description, content_type, visibility, created_by_user_id, created_at, updated_at')
+        .single();
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao atualizar lista. Tente novamente.' });
+      return data;
+    }),
+
+  delete: authedProcedure
+    .input(z.object({ id: z.string().uuid(), companyId: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+      const { data: assets } = await ctx.supabase
+        .from('project_shopping_assets')
+        .select('storage_path')
+        .eq('shopping_item_id', input.id);
+      const paths = (assets ?? []).map((a: { storage_path: string | null }) => a.storage_path).filter((p): p is string => Boolean(p));
+      if (paths.length > 0) await ctx.supabase.storage.from('project-files').remove(paths);
+      const { error } = await ctx.supabase.from('project_shopping_items').delete().eq('id', input.id).eq('company_id', input.companyId);
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      return { success: true };
+    }),
+});

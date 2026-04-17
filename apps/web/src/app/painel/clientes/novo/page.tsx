@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { trpc } from '@/lib/trpc/client';
+import { Reveal } from '@/components/site/reveal';
 import { ClientCreateForm } from './client-create-form';
 
 export default function NovoClientePage() {
@@ -10,31 +11,49 @@ export default function NovoClientePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-8">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb">
-        <ol className="flex items-center gap-2 text-[13px] text-[var(--color-text-tertiary)]">
-          <li>
-            <Link
-              href="/painel/clientes"
-              className="transition-colors hover:text-[var(--color-text-primary)]"
-            >
-              Clientes
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li className="text-[var(--color-text-secondary)]">Novo</li>
-        </ol>
-      </nav>
+      {/* Breadcrumb + Voltar */}
+      <Reveal>
+        <div className="flex items-center justify-between">
+          <nav aria-label="Breadcrumb">
+            <ol className="flex items-center gap-2 text-[13px] text-[var(--color-text-tertiary)]">
+              <li>
+                <Link
+                  href="/painel/clientes"
+                  className="transition-colors hover:text-[var(--color-text-primary)]"
+                >
+                  Clientes
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li className="text-[var(--color-text-secondary)]">Novo</li>
+            </ol>
+          </nav>
+          <Link
+            href="/painel/clientes"
+            className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+          >
+            <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true">
+              <path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Voltar
+          </Link>
+        </div>
+      </Reveal>
 
       {/* Page header */}
-      <header className="flex flex-col gap-1.5">
-        <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
-          Cadastrar cliente
-        </h1>
-        <p className="text-[var(--color-text-secondary)]">
-          Preencha os dados básicos. E-mail e telefone são opcionais e podem ser adicionados depois.
-        </p>
-      </header>
+      <Reveal delay={40}>
+        <header className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-3 mb-1">
+            <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
+          </div>
+          <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
+            Cadastrar cliente
+          </h1>
+          <p className="text-[var(--color-text-secondary)]">
+            Preencha os dados básicos. E-mail e telefone são opcionais e podem ser adicionados depois.
+          </p>
+        </header>
+      </Reveal>
 
       {/* Form area */}
       <div className="max-w-[520px]">
@@ -50,9 +69,13 @@ export default function NovoClientePage() {
         )}
 
         {!companiesQuery.isLoading && !companyId && (
-          <p className="text-[13px] text-[var(--color-text-error)]">
-            Nenhuma empresa encontrada. Certifique-se de ter completado o onboarding.
-          </p>
+          <div role="alert" className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-error-500)]/30 bg-[var(--color-error-100)] px-4 py-3 text-[13.5px] leading-[1.5] text-[var(--color-error-700)]">
+            <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0" fill="none">
+              <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2" />
+              <path d="M8 4.5v4M8 11v.01" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+            <span>Nenhuma empresa encontrada. Certifique-se de ter completado o onboarding.</span>
+          </div>
         )}
 
         {!companiesQuery.isLoading && companyId && (

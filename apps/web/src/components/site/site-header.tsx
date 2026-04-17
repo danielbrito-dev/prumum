@@ -62,6 +62,12 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-1.5">
           <Link
+            href="/cliente"
+            className="hidden px-3 py-2 text-[13.5px] text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] sm:inline-flex"
+          >
+            Área do cliente
+          </Link>
+          <Link
             href="/entrar"
             className="hidden px-3 py-2 text-[13.5px] text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] sm:inline-flex"
           >

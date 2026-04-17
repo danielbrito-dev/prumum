@@ -142,7 +142,7 @@ export default function ConvitesPage() {
                 strokeLinejoin="round"
               />
             </svg>
-            <span className="hidden sm:inline">Voltar para equipe</span>
+            Voltar
             <span className="sm:hidden">Voltar</span>
           </Link>
         </div>
@@ -167,7 +167,7 @@ export default function ConvitesPage() {
             <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
               <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
-            <span className="hidden sm:inline">Novo convite</span>
+            Novo
           </Link>
         </header>
       </Reveal>
@@ -253,7 +253,7 @@ export default function ConvitesPage() {
                               <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.6" />
                               <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                             </svg>
-                            <span className="hidden sm:inline">Reenviando...</span>
+                            Reenviando...
                           </>
                         ) : (
                           'Reenviar'

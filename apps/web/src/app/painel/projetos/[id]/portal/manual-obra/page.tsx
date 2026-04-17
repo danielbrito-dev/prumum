@@ -24,7 +24,7 @@ export default function ManualObraPage() {
           </nav>
           <Link href={`/painel/projetos/${id}`} className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]">
             <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true"><path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <span className="hidden sm:inline">Voltar ao projeto</span>
+            Voltar
             <span className="sm:hidden">Voltar</span>
           </Link>
         </div>

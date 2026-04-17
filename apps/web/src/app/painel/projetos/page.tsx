@@ -121,7 +121,7 @@ export default function ProjetosPage() {
             <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
               <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
-            <span className="hidden sm:inline">Novo projeto</span>
+            Novo
           </ButtonLink>
         </header>
       </Reveal>

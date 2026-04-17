@@ -5,21 +5,96 @@ import { useParams, usePathname } from 'next/navigation';
 import { PrumumMark } from '@/components/site/prumum-mark';
 
 const sectionLinks = [
-  { href: '', label: 'Visão geral' },
-  { href: '/entregas', label: 'Entregas' },
-  { href: '/diario', label: 'Diário' },
-  { href: '/imagens', label: 'Imagens' },
-  { href: '/compras', label: 'Compras' },
-  { href: '/manual', label: 'Manual' },
-  { href: '/obra', label: 'Obra' },
+  {
+    href: '',
+    label: 'Visão geral',
+    exact: true,
+    icon: (
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+        <rect x="2" y="2" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="11" y="2" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="2" y="11" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="11" y="11" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+      </svg>
+    ),
+    color: '#2F3A4A',
+  },
+  {
+    href: '/entregas',
+    label: 'Entregas',
+    icon: (
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+        <path d="M5 2h7l4 4v12H5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M12 2v4h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 11h4M8 14h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    ),
+    color: '#b54747',
+  },
+  {
+    href: '/diario',
+    label: 'Diário',
+    icon: (
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+        <rect x="3" y="4" width="14" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M3 8h14" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M7 2v4M13 2v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    ),
+    color: '#c46a4a',
+  },
+  {
+    href: '/imagens',
+    label: 'Imagens',
+    icon: (
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+        <rect x="2" y="2" width="16" height="16" rx="2" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="7" cy="7" r="1.5" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M2 14l4-4 3 3 2.5-2.5L18 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+    color: '#3b82f6',
+  },
+  {
+    href: '/compras',
+    label: 'Compras',
+    icon: (
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+        <path d="M5 2L3 5v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V5l-2-3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M3 5h14" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M13 8a3 3 0 0 1-6 0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    ),
+    color: '#2e7d5b',
+  },
+  {
+    href: '/manual',
+    label: 'Manual',
+    icon: (
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+        <path d="M4 16.5A2 2 0 0 1 6 15h11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 2h11v16H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M7 6h6M7 9.5h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    ),
+    color: '#c58a1c',
+  },
+  {
+    href: '/obra',
+    label: 'Obra',
+    icon: (
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+        <path d="M2 17h16M4 17V9l6-5 6 5v8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 17v-5h4v5" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      </svg>
+    ),
+    color: '#2F3A4A',
+  },
 ];
 
-function isActiveSection(pathname: string, sectionHref: string, baseHref: string) {
+function isActiveSection(pathname: string, sectionHref: string, baseHref: string, exact?: boolean) {
   const fullHref = `${baseHref}${sectionHref}`;
-  if (sectionHref === '') {
-    // Overview is active only when exactly at the base route
-    return pathname === baseHref;
-  }
+  if (exact || sectionHref === '') return pathname === fullHref || pathname === baseHref;
   return pathname === fullHref || pathname.startsWith(`${fullHref}/`);
 }
 
@@ -32,7 +107,7 @@ export default function ClienteProjectLayout({ children }: { children: React.Rea
     <div className="min-h-dvh bg-[var(--color-bg-canvas)]">
       {/* Top header */}
       <header className="sticky top-0 z-40 border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface)]">
-        <div className="mx-auto flex h-[var(--layout-topbar-height,56px)] w-full max-w-[1200px] items-center justify-between px-6">
+        <div className="mx-auto flex h-[var(--layout-topbar-height,56px)] w-full max-w-[1200px] items-center justify-between px-4 sm:px-6">
           <Link href={baseHref} aria-label="Prumum" className="flex items-center gap-2.5">
             <PrumumMark className="h-5 w-5 text-[var(--color-text-primary)]" />
             <span className="font-[var(--font-display)] text-[17px] font-semibold tracking-tight text-[var(--color-text-primary)]">
@@ -45,14 +120,14 @@ export default function ClienteProjectLayout({ children }: { children: React.Rea
         </div>
       </header>
 
-      {/* Mobile section tabs — visible only on mobile */}
+      {/* Mobile section tabs */}
       <div
         className="overflow-x-auto border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface)] md:hidden"
         style={{ scrollbarWidth: 'none' }}
       >
         <nav className="flex min-w-max gap-1 px-4" aria-label="Seções">
           {sectionLinks.map((section) => {
-            const active = isActiveSection(pathname, section.href, baseHref);
+            const active = isActiveSection(pathname, section.href, baseHref, section.exact);
             return (
               <Link
                 key={section.href}
@@ -60,12 +135,8 @@ export default function ClienteProjectLayout({ children }: { children: React.Rea
                 aria-current={active ? 'page' : undefined}
                 className="whitespace-nowrap px-3 py-2.5 text-[13px] font-medium transition-colors"
                 style={{
-                  color: active
-                    ? 'var(--color-text-primary)'
-                    : 'var(--color-text-secondary)',
-                  boxShadow: active
-                    ? 'inset 0 -2px 0 var(--color-brand-accent)'
-                    : 'none',
+                  color: active ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                  boxShadow: active ? `inset 0 -2px 0 ${section.color}` : 'none',
                 }}
               >
                 {section.label}
@@ -76,42 +147,44 @@ export default function ClienteProjectLayout({ children }: { children: React.Rea
       </div>
 
       <div className="mx-auto flex w-full max-w-[1200px] gap-0 px-4 sm:px-6">
-        {/* Sidebar — hidden on mobile */}
+        {/* Sidebar — desktop only */}
         <aside className="hidden w-52 shrink-0 pt-10 pr-8 md:block">
           <nav aria-label="Seções do portal">
-            <ul className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-1">
               {sectionLinks.map((section) => {
-                const active = isActiveSection(pathname, section.href, baseHref);
+                const active = isActiveSection(pathname, section.href, baseHref, section.exact);
                 return (
-                  <li key={section.href}>
-                    <Link
-                      href={`${baseHref}${section.href}`}
-                      aria-current={active ? 'page' : undefined}
-                      className="group relative flex items-center rounded-[var(--radius-md)] px-3 py-2 text-[13.5px] transition-colors duration-150"
-                      style={{
-                        color: active
-                          ? 'var(--color-text-primary)'
-                          : 'var(--color-text-secondary)',
-                        background: active
-                          ? 'var(--color-bg-surface-subtle)'
-                          : 'transparent',
-                        fontWeight: active ? 500 : 400,
-                      }}
+                  <Link
+                    key={section.href}
+                    href={`${baseHref}${section.href}`}
+                    aria-current={active ? 'page' : undefined}
+                    className="group relative flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-[13.5px] transition-all duration-150"
+                    style={{
+                      color: active ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                      backgroundColor: active ? 'var(--color-bg-surface-subtle)' : 'transparent',
+                      fontWeight: active ? 500 : 400,
+                    }}
+                  >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full"
+                        style={{ backgroundColor: section.color }}
+                      />
+                    )}
+                    <span
+                      className="shrink-0 transition-colors duration-150"
+                      style={{ color: active ? section.color : 'var(--color-text-tertiary)' }}
                     >
-                      {active && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-[var(--color-brand-primary)]"
-                        />
-                      )}
-                      <span className="transition-colors group-hover:text-[var(--color-text-primary)]">
-                        {section.label}
-                      </span>
-                    </Link>
-                  </li>
+                      {section.icon}
+                    </span>
+                    <span className="transition-colors duration-150 group-hover:text-[var(--color-text-primary)]">
+                      {section.label}
+                    </span>
+                  </Link>
                 );
               })}
-            </ul>
+            </div>
           </nav>
         </aside>
 

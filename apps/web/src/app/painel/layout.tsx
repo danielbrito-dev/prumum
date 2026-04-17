@@ -4,6 +4,7 @@ import { SidebarNav } from '@/components/layout/sidebar-nav';
 import { MobileDrawer } from '@/components/layout/mobile-drawer';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { UserMenu } from '@/components/layout/user-menu';
+import { ThemeToggle } from '@/components/layout/theme-toggle';
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createServerSupabase();
@@ -93,7 +94,10 @@ export default async function PainelLayout({ children }: { children: React.React
             <MobileDrawer />
             <span className="technical-label">{activeCompanyName ?? 'Painel'}</span>
           </div>
-          <UserMenu />
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <UserMenu />
+          </div>
         </header>
         <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8 md:px-8 md:py-10">{children}</main>
       </div>

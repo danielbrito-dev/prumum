@@ -103,6 +103,79 @@
 }
 
 /*
+ * Dark mode tokens — spec: docs/ui/dark-mode-spec.md
+ * Ativado via data-theme="dark" no <html>.
+ */
+[data-theme='dark'] {
+  /* Brand */
+  --color-brand-primary: #8c9aaf;
+  --color-brand-secondary: #a1a8b3;
+  --color-brand-accent: #d08a70;
+
+  /* Neutral */
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #f5f7fa;
+  --color-neutral-100: #e6eaf0;
+  --color-neutral-200: #c5cdd8;
+  --color-neutral-300: #9aa6b6;
+  --color-neutral-400: #7e8a99;
+  --color-neutral-500: #626d79;
+  --color-neutral-600: #4b5561;
+  --color-neutral-700: #2f3742;
+  --color-neutral-800: #1f2630;
+  --color-neutral-900: #141a22;
+
+  /* Semantic */
+  --color-success-100: #13261d;
+  --color-success-500: #59b583;
+  --color-success-700: #7ed6a7;
+
+  --color-warning-100: #2b220f;
+  --color-warning-500: #c89b35;
+  --color-warning-700: #e2be68;
+
+  --color-error-100: #2c1719;
+  --color-error-500: #c76a6a;
+  --color-error-700: #e18a8a;
+
+  --color-info-100: #152236;
+  --color-info-500: #6ea3f7;
+  --color-info-700: #8eb8ff;
+
+  /* Background / Surface */
+  --color-bg-canvas: #0f141b;
+  --color-bg-surface: #141a22;
+  --color-bg-surface-subtle: #1a2029;
+  --color-bg-brand: #8c9aaf;
+  --color-bg-disabled: #202833;
+
+  /* Text */
+  --color-text-primary: #f5f7fa;
+  --color-text-secondary: #c5cdd8;
+  --color-text-tertiary: #9aa6b6;
+  --color-text-inverse: #0f141b;
+  --color-text-brand: #aab6c8;
+  --color-text-error: #e18a8a;
+  --color-text-success: #7ed6a7;
+
+  /* Border */
+  --color-border-default: #2a3340;
+  --color-border-strong: #344054;
+  --color-border-brand: #8c9aaf;
+  --color-border-focus: #aab6c8;
+  --color-border-error: #d97a7a;
+
+  /* Shadow (mais profundas no dark) */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.20);
+  --shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.22);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.26);
+  --shadow-lg: 0 16px 32px rgba(0, 0, 0, 0.30);
+  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.35);
+
+  color-scheme: dark;
+}
+
+/*
  * Base element defaults — calma visual, sofisticação silenciosa.
  */
 @layer base {
@@ -126,5 +199,9 @@
     outline: 3px solid rgba(47, 58, 74, 0.18);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+
+  [data-theme='dark'] *:focus-visible {
+    outline-color: rgba(170, 182, 200, 0.32);
   }
 }

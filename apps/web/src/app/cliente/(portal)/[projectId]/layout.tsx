@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { PrumumMark } from '@/components/site/prumum-mark';
+import { ThemeToggle } from '@/components/layout/theme-toggle';
 
 const sectionLinks = [
   {
@@ -114,9 +115,12 @@ export default function ClienteProjectLayout({ children }: { children: React.Rea
               Prumum
             </span>
           </Link>
-          <span className="hidden text-[11px] uppercase tracking-[0.14em] text-[var(--color-text-tertiary)] sm:block">
-            Acompanhamento de projeto
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-[11px] uppercase tracking-[0.14em] text-[var(--color-text-tertiary)] sm:block">
+              Acompanhamento de projeto
+            </span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

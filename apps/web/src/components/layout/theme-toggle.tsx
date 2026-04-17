@@ -25,24 +25,35 @@ export function ThemeToggle() {
 
   if (!mounted) return <div className="h-9 w-9" />;
 
+  const isDark = theme === 'dark';
+
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={isDark}
       onClick={toggle}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]"
-      title={theme === 'light' ? 'Modo escuro' : 'Modo claro'}
+      className="relative inline-flex h-7 w-[52px] shrink-0 items-center rounded-full border border-[var(--color-border-default)] transition-colors duration-200"
+      style={{ backgroundColor: isDark ? 'var(--color-brand-primary)' : 'var(--color-neutral-200)' }}
+      title={isDark ? 'Modo claro' : 'Modo escuro'}
       aria-label="Alternar tema"
     >
-      {theme === 'dark' ? (
-        <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
-          <circle cx="10" cy="10" r="3.5" stroke="currentColor" strokeWidth="1.4" />
-          <path d="M10 2v2M10 16v2M18 10h-2M4 10H2M15.66 4.34l-1.42 1.42M5.76 14.24l-1.42 1.42M15.66 15.66l-1.42-1.42M5.76 5.76L4.34 4.34" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
-          <path d="M17.5 10.5a7.5 7.5 0 0 1-8-8 7.5 7.5 0 1 0 8 8z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-        </svg>
-      )}
+      {/* Thumb */}
+      <span
+        className="pointer-events-none flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-[var(--shadow-sm)] transition-transform duration-200"
+        style={{ transform: isDark ? 'translateX(26px)' : 'translateX(4px)' }}
+      >
+        {isDark ? (
+          <svg viewBox="0 0 12 12" className="h-3 w-3 text-[var(--color-brand-primary)]" fill="none">
+            <path d="M10.5 6.5a5 5 0 0 1-5.5-5.5 5 5 0 1 0 5.5 5.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 12 12" className="h-3 w-3 text-[var(--color-warning-500)]" fill="none">
+            <circle cx="6" cy="6" r="2" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M6 1v1.5M6 9.5V11M11 6H9.5M2.5 6H1M9.54 2.46L8.48 3.52M3.52 8.48l-1.06 1.06M9.54 9.54L8.48 8.48M3.52 3.52L2.46 2.46" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          </svg>
+        )}
+      </span>
     </button>
   );
 }

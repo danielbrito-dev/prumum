@@ -139,7 +139,7 @@ export default function ProjectDetailPage() {
           <div className="h-3.5 w-32 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
           <div className="h-8 w-64 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
         </div>
-        <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="animate-pulse rounded-[var(--radius-xl)] border border-[var(--color-border-default)] p-6">
               <div className="h-12 w-12 rounded-[var(--radius-lg)] bg-[var(--color-bg-surface-subtle)]" />
@@ -181,7 +181,7 @@ export default function ProjectDetailPage() {
           <nav className="flex items-center gap-2 text-[13px] text-[var(--color-text-tertiary)]">
             <Link href="/painel/projetos" className="hover:text-[var(--color-text-primary)]">Projetos</Link>
             <span>/</span>
-            <span className="text-[var(--color-text-secondary)]">{project.name}</span>
+            <span className="max-w-[120px] truncate text-[var(--color-text-secondary)] sm:max-w-none">{project.name}</span>
           </nav>
           <Link
             href="/painel/projetos"
@@ -197,20 +197,20 @@ export default function ProjectDetailPage() {
 
       {/* Project header card */}
       <Reveal delay={40}>
-        <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-8">
+        <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-4 sm:p-6 md:p-8">
           {/* Decorative glow */}
           <div
             className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 opacity-15"
             style={{ background: 'radial-gradient(circle, var(--color-brand-accent), transparent 70%)' }}
             aria-hidden="true"
           />
-          <div className="relative flex items-start justify-between gap-4">
-            <div className="flex-1">
+          <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-3">
-                <h1 className="font-[var(--font-display)] text-[28px] font-semibold leading-tight tracking-tight text-[var(--color-text-primary)]">
+                <h1 className="min-w-0 truncate font-[var(--font-display)] text-[24px] font-semibold leading-tight tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
                   {project.name}
                 </h1>
-                <Badge tone={badge.tone}>{badge.label}</Badge>
+                <span className="shrink-0"><Badge tone={badge.tone}>{badge.label}</Badge></span>
               </div>
 
               {/* Info rows */}
@@ -223,7 +223,7 @@ export default function ProjectDetailPage() {
                         <circle cx="8" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.2" />
                       </svg>
                     </div>
-                    <span className="text-[13px] text-[var(--color-text-secondary)]">
+                    <span className="text-[12px] text-[var(--color-text-secondary)] sm:text-[13px]">
                       {[project.address_street, project.address_number, project.address_neighborhood, project.address_city].filter(Boolean).join(', ')}
                       {project.address_state ? ` — ${project.address_state}` : ''}
                     </span>
@@ -287,7 +287,7 @@ export default function ProjectDetailPage() {
             <span className="h-px flex-1 bg-[var(--color-border-default)]" />
           </div>
 
-          <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
             {portalSections.map((section, index) => (
               <Reveal key={section.href} delay={100 + index * 30}>
                 <Link href={`/painel/projetos/${id}/${section.href}`}>

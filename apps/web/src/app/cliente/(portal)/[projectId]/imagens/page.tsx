@@ -53,7 +53,7 @@ export default function ClienteImagensPage() {
             Imagens e 3D
           </p>
         </div>
-        <h1 className="mt-3 font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
+        <h1 className="mt-3 font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
           Imagens e materiais visuais
         </h1>
         <p className="mt-2 text-[14px] leading-[1.6] text-[var(--color-text-secondary)]">

@@ -46,7 +46,7 @@ export default function NovoProjetoPage() {
           <div className="flex items-center gap-3 mb-1">
             <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
           </div>
-          <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
+          <h1 className="font-[var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--color-text-primary)] md:text-[32px]">
             Novo projeto
           </h1>
           <p className="text-[var(--color-text-secondary)]">

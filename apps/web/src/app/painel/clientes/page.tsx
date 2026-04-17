@@ -33,7 +33,7 @@ function ButtonLink({ href, children }: { href: string; children: React.ReactNod
   return (
     <Link
       href={href}
-      className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 text-sm font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)]"
+      className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm"
     >
       {children}
     </Link>
@@ -87,7 +87,7 @@ export default function ClientesPage() {
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-6">
       <Reveal>
-        <header className="flex items-end justify-between gap-4">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
             {/* Eyebrow accent */}
             <div className="flex items-center gap-3 mb-1">
@@ -96,11 +96,16 @@ export default function ClientesPage() {
                 Clientes
               </p>
             </div>
-            <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
-              Clientes do escritorio
+            <h1 className="font-[var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--color-text-primary)] md:text-[32px]">
+              Clientes
             </h1>
           </div>
-          <ButtonLink href="/painel/clientes/novo">Novo cliente</ButtonLink>
+          <ButtonLink href="/painel/clientes/novo">
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <span className="hidden sm:inline">Novo cliente</span>
+          </ButtonLink>
         </header>
       </Reveal>
 
@@ -218,10 +223,10 @@ export default function ClientesPage() {
 
                   {/* Content */}
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+                    <span className="min-w-0 truncate text-[15px] font-semibold text-[var(--color-text-primary)]">
                       {client.name}
                     </span>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-[var(--color-text-secondary)]">
+                    <div className="hidden flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-[var(--color-text-secondary)] sm:flex">
                       {client.email && (
                         <span className="flex items-center gap-1">
                           <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0 text-[var(--color-text-tertiary)]" fill="none">
@@ -286,7 +291,7 @@ export default function ClientesPage() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[12px] text-[var(--color-text-tertiary)]">{(page - 1) * perPage + 1}–{Math.min(page * perPage, filtered.length)} de {filtered.length} cliente{filtered.length !== 1 ? 's' : ''}</span>
             <div className="flex items-center gap-1.5">
               <span className="text-[12px] text-[var(--color-text-tertiary)]">Por página:</span>

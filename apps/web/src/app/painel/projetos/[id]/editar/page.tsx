@@ -109,7 +109,7 @@ export default function EditarProjetoPage() {
           <nav className="flex items-center gap-2 text-[13px] text-[var(--color-text-tertiary)]">
             <Link href="/painel/projetos" className="hover:text-[var(--color-text-primary)]">Projetos</Link>
             <span>/</span>
-            <Link href={`/painel/projetos/${id}`} className="hover:text-[var(--color-text-primary)]">{project.name}</Link>
+            <Link href={`/painel/projetos/${id}`} className="max-w-[120px] truncate hover:text-[var(--color-text-primary)] sm:max-w-none">{project.name}</Link>
             <span>/</span>
             <span className="text-[var(--color-text-secondary)]">Editar</span>
           </nav>
@@ -120,7 +120,8 @@ export default function EditarProjetoPage() {
             <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true">
               <path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Voltar ao projeto
+            <span className="hidden sm:inline">Voltar ao projeto</span>
+            <span className="sm:hidden">Voltar</span>
           </Link>
         </div>
       </Reveal>
@@ -130,7 +131,7 @@ export default function EditarProjetoPage() {
           <div className="flex items-center gap-3 mb-1">
             <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
           </div>
-          <h1 className="font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
+          <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
             Editar projeto
           </h1>
         </div>

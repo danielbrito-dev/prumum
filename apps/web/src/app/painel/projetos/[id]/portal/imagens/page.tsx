@@ -179,28 +179,32 @@ export default function ImagensPage() {
             <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true">
               <path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Voltar ao projeto
+            <span className="hidden sm:inline">Voltar ao projeto</span>
+            <span className="sm:hidden">Voltar</span>
           </Link>
         </div>
       </Reveal>
 
       {/* header */}
       <Reveal delay={40}>
-        <header className="flex items-end justify-between gap-4">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
             <p className="technical-label">Imagens e 3D</p>
-            <h1 className="font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
+            <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
               Imagens e 3D
             </h1>
             <p className="text-[14px] text-[var(--color-text-secondary)]">
-              Fotos da obra e visualizações 3D produzidas ao longo do projeto.
+              Fotos da obra e visualizacoes 3D produzidas ao longo do projeto.
             </p>
           </div>
           <Link
             href={`/painel/projetos/${id}/portal/imagens/novo`}
-            className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 text-sm font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)]"
+            className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm"
           >
-            Novo material
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <span className="hidden sm:inline">Novo material</span>
           </Link>
         </header>
       </Reveal>
@@ -383,7 +387,7 @@ export default function ImagensPage() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[12px] text-[var(--color-text-tertiary)]">{(page - 1) * perPage + 1}–{Math.min(page * perPage, filtered.length)} de {filtered.length} {filtered.length !== 1 ? 'materiais' : 'material'}</span>
             <div className="flex items-center gap-1.5">
               <span className="text-[12px] text-[var(--color-text-tertiary)]">Por página:</span>

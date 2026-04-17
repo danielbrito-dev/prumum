@@ -198,28 +198,32 @@ export default function DiarioPage() {
             <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true">
               <path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Voltar ao projeto
+            <span className="hidden sm:inline">Voltar ao projeto</span>
+            <span className="sm:hidden">Voltar</span>
           </Link>
         </div>
       </Reveal>
 
       {/* header */}
       <Reveal delay={40}>
-        <header className="flex items-end justify-between gap-4">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
-            <p className="technical-label">Diário</p>
-            <h1 className="font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
-              Diário do projeto
+            <p className="technical-label">Diario</p>
+            <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
+              Diario do projeto
             </h1>
             <p className="text-[14px] text-[var(--color-text-secondary)]">
-              Registros de decisões, alinhamentos e observações do projeto.
+              Registros de decisoes, alinhamentos e observacoes do projeto.
             </p>
           </div>
           <Link
             href={`/painel/projetos/${id}/portal/diario/novo`}
-            className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 text-sm font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)]"
+            className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm"
           >
-            Novo registro
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <span className="hidden sm:inline">Novo registro</span>
           </Link>
         </header>
       </Reveal>
@@ -302,7 +306,7 @@ export default function DiarioPage() {
                 <button
                   type="button"
                   onClick={() => toggle(group.date)}
-                  className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--color-bg-surface-subtle)]"
+                  className="flex w-full items-center gap-2.5 px-3 py-3 text-left transition-colors hover:bg-[var(--color-bg-surface-subtle)] sm:gap-3 sm:px-5 sm:py-3.5"
                   style={isOpen ? { backgroundColor: palette.tint } : undefined}
                 >
                   <div
@@ -317,8 +321,8 @@ export default function DiarioPage() {
                     </span>
                   </div>
 
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-[var(--color-text-primary)] sm:text-[14px]">
                       {isToday && <span className="mr-1.5" style={{ color: palette.accent }}>Hoje —</span>}
                       {formatFullDate(group.date)}
                     </p>
@@ -352,7 +356,7 @@ export default function DiarioPage() {
                 >
                   <div className="overflow-hidden">
                     <div
-                      className="border-t border-[var(--color-border-default)] px-5 pb-5 pt-4 flex flex-col gap-3"
+                      className="border-t border-[var(--color-border-default)] px-3 pb-4 pt-3 flex flex-col gap-3 sm:px-5 sm:pb-5 sm:pt-4"
                       style={{ backgroundColor: palette.tint }}
                     >
                       {/* registros existentes */}
@@ -507,7 +511,7 @@ export default function DiarioPage() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[12px] text-[var(--color-text-tertiary)]">
               {(page - 1) * perPage + 1}–{Math.min(page * perPage, allGroups.length)} de {allGroups.length} data{allGroups.length !== 1 ? 's' : ''}
             </span>

@@ -106,19 +106,25 @@ export default function ComprasPage() {
           </nav>
           <Link href={`/painel/projetos/${id}`} className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]">
             <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true"><path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            Voltar ao projeto
+            <span className="hidden sm:inline">Voltar ao projeto</span>
+            <span className="sm:hidden">Voltar</span>
           </Link>
         </div>
       </Reveal>
 
       <Reveal delay={40}>
-        <header className="flex items-end justify-between gap-4">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
             <p className="technical-label">Lista de compras</p>
-            <h1 className="font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">Lista de compras</h1>
-            <p className="text-[14px] text-[var(--color-text-secondary)]">Listas de materiais, fornecedores e especificações do projeto.</p>
+            <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">Lista de compras</h1>
+            <p className="text-[14px] text-[var(--color-text-secondary)]">Listas de materiais, fornecedores e especificacoes do projeto.</p>
           </div>
-          <Link href={`/painel/projetos/${id}/portal/compras/novo`} className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 text-sm font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)]">Nova lista</Link>
+          <Link href={`/painel/projetos/${id}/portal/compras/novo`} className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm">
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <span className="hidden sm:inline">Nova lista</span>
+          </Link>
         </header>
       </Reveal>
 
@@ -156,7 +162,7 @@ export default function ComprasPage() {
       {!isLoading && filtered.length > 0 && (
         <div role="list" className="flex flex-col gap-2">
           {paginated.map((item) => (
-            <div key={item.id} role="listitem" className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]">
+            <div key={item.id} role="listitem" className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 {(() => { const meta = contentTypeMeta[item.content_type] ?? contentTypeMeta.file!; return (
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: meta.bg, color: meta.text }}>{meta.icon}</div>
@@ -213,7 +219,7 @@ export default function ComprasPage() {
             ))}
             <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="group inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3 text-[12px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)] disabled:opacity-30">Próximo<svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none"><path d="M4 2.5L7.5 6 4 9.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[12px] text-[var(--color-text-tertiary)]">{(page - 1) * perPage + 1}–{Math.min(page * perPage, filtered.length)} de {filtered.length} lista{filtered.length !== 1 ? 's' : ''}</span>
             <div className="flex items-center gap-1.5"><span className="text-[12px] text-[var(--color-text-tertiary)]">Por página:</span>
               {[5, 10, 20, 50].map((n) => (<button key={n} type="button" onClick={() => { setPerPage(n); setPage(1); }} className={`inline-flex h-6 min-w-[24px] items-center justify-center rounded-[var(--radius-sm)] px-1.5 text-[11px] font-medium transition-colors ${n === perPage ? 'bg-[var(--color-brand-primary)] text-[var(--color-text-inverse)]' : 'text-[var(--color-text-tertiary)] hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]'}`}>{n}</button>))}

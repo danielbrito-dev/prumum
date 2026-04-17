@@ -95,7 +95,7 @@ export default async function PainelLayout({ children }: { children: React.React
           </div>
           <UserMenu />
         </header>
-        <main className="flex-1 px-8 py-10">{children}</main>
+        <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8 md:px-8 md:py-10">{children}</main>
       </div>
     </div>
   );

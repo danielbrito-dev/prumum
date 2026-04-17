@@ -95,7 +95,7 @@ function ButtonLink({ href, children }: { href: string; children: React.ReactNod
   return (
     <Link
       href={href}
-      className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 text-sm font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)]"
+      className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm"
     >
       {children}
     </Link>
@@ -210,23 +210,29 @@ export default function EntregasPage() {
             <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true">
               <path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Voltar ao projeto
+            <span className="hidden sm:inline">Voltar ao projeto</span>
+            <span className="sm:hidden">Voltar</span>
           </Link>
         </div>
       </Reveal>
 
       <Reveal delay={40}>
-        <header className="flex items-end justify-between gap-4">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
             <p className="technical-label">Entregas</p>
-            <h1 className="font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
+            <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
               Entregas do projeto
             </h1>
             <p className="text-[14px] text-[var(--color-text-secondary)]">
               Materiais e documentos organizados por categoria. Defina a visibilidade de cada item.
             </p>
           </div>
-          <ButtonLink href={`/painel/projetos/${id}/portal/entregas/nova`}>Nova entrega</ButtonLink>
+          <ButtonLink href={`/painel/projetos/${id}/portal/entregas/nova`}>
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <span className="hidden sm:inline">Nova entrega</span>
+          </ButtonLink>
         </header>
       </Reveal>
 
@@ -295,7 +301,7 @@ export default function EntregasPage() {
             <div
               key={item.id}
               role="listitem"
-              className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
+              className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 {/* Ícone do tipo de conteúdo */}
@@ -460,7 +466,7 @@ export default function EntregasPage() {
           </div>
 
           {/* Linha 2: contador + por página */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[12px] text-[var(--color-text-tertiary)]">
               {(page - 1) * perPage + 1}–{Math.min(page * perPage, filtered.length)} de {filtered.length} entrega{filtered.length !== 1 ? 's' : ''}
             </span>

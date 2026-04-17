@@ -84,8 +84,8 @@ export default function ClienteDiarioPage() {
             Diário da obra
           </p>
         </div>
-        <h1 className="mt-3 font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
-          Diário do projeto
+        <h1 className="mt-3 font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
+          Diario do projeto
         </h1>
         <p className="mt-2 text-[14px] leading-[1.6] text-[var(--color-text-secondary)]">
           Registros cronológicos de decisões, alinhamentos e observações importantes feitas ao longo do projeto.

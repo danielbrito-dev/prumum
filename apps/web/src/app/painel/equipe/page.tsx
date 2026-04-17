@@ -155,10 +155,10 @@ export default function EquipePage() {
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-6">
       {/* header */}
       <Reveal>
-        <header className="flex items-end justify-between gap-4">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
             <p className="technical-label">Equipe</p>
-            <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
+            <h1 className="font-[var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--color-text-primary)] md:text-[32px]">
               Equipe
             </h1>
             <p className="text-[14px] text-[var(--color-text-secondary)]">
@@ -167,9 +167,12 @@ export default function EquipePage() {
           </div>
           <Link
             href="/painel/equipe/convites"
-            className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 text-sm font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)]"
+            className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm"
           >
-            Gerenciar convites
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 sm:hidden" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Convites
           </Link>
         </header>
       </Reveal>
@@ -216,47 +219,49 @@ export default function EquipePage() {
                 <div
                   key={member.id}
                   role="listitem"
-                  className="flex items-center gap-4 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2"
+                  className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 sm:flex-row sm:items-center sm:gap-4"
                 >
-                  {/* avatar */}
-                  <div
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white"
-                    style={{ backgroundColor: color }}
-                  >
-                    {getInitials(name)}
-                  </div>
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    {/* avatar */}
+                    <div
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white"
+                      style={{ backgroundColor: color }}
+                    >
+                      {getInitials(name)}
+                    </div>
 
-                  {/* nome + email */}
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex items-center gap-2 text-[15px] font-medium text-[var(--color-text-primary)]">
-                      <span className="truncate">{name}</span>
-                      {isSelf && (
-                        <span className="shrink-0 text-[11px] font-normal text-[var(--color-text-tertiary)]">(você)</span>
-                      )}
-                    </span>
-                    <span className="truncate text-[13px] text-[var(--color-text-tertiary)]">
-                      {email}
+                    {/* nome + email */}
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex items-center gap-2 text-[15px] font-medium text-[var(--color-text-primary)]">
+                        <span className="min-w-0 truncate">{name}</span>
+                        {isSelf && (
+                          <span className="shrink-0 text-[11px] font-normal text-[var(--color-text-tertiary)]">(voce)</span>
+                        )}
+                      </span>
+                      <span className="truncate text-[13px] text-[var(--color-text-tertiary)]">
+                        {email}
+                      </span>
+                    </div>
+
+                    {/* role badge */}
+                    <span
+                      className={`shrink-0 inline-flex items-center rounded-[var(--radius-full)] px-2.5 py-0.5 text-[11px] font-semibold ${roleBadgeStyles[member.role] ?? roleBadgeStyles.member}`}
+                    >
+                      {roleLabels[member.role] ?? member.role}
                     </span>
                   </div>
-
-                  {/* role badge */}
-                  <span
-                    className={`shrink-0 inline-flex items-center rounded-[var(--radius-full)] px-2.5 py-0.5 text-[11px] font-semibold ${roleBadgeStyles[member.role] ?? roleBadgeStyles.member}`}
-                  >
-                    {roleLabels[member.role] ?? member.role}
-                  </span>
 
                   {/* data de entrada */}
                   <span className="hidden shrink-0 text-[12px] text-[var(--color-text-tertiary)] sm:block">
                     {formatDate(member.created_at)}
                   </span>
 
-                  {/* ações */}
+                  {/* acoes */}
                   {isOwnerOrAdmin && (
                     <div className="flex shrink-0 items-center gap-2">
                       {/* alterar role */}
                       {canChangeRole(member) ? (
-                        <div style={{ width: '150px' }}>
+                        <div className="w-[130px] sm:w-[150px]">
                           <Select
                             value={member.role}
                             onChange={(val) => handleChangeRole(member.id, val)}
@@ -265,7 +270,7 @@ export default function EquipePage() {
                           />
                         </div>
                       ) : (
-                        <div style={{ width: '150px' }} />
+                        <div className="hidden sm:block" style={{ width: '150px' }} />
                       )}
 
                       {/* revogar */}
@@ -287,7 +292,7 @@ export default function EquipePage() {
                           </svg>
                         </button>
                       ) : (
-                        <div className="w-9" />
+                        <div className="hidden w-9 sm:block" />
                       )}
                     </div>
                   )}
@@ -322,7 +327,7 @@ export default function EquipePage() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[12px] text-[var(--color-text-tertiary)]">{(page - 1) * perPage + 1}–{Math.min(page * perPage, activeMembers.length)} de {activeMembers.length} membro{activeMembers.length !== 1 ? 's' : ''}</span>
             <div className="flex items-center gap-1.5">
               <span className="text-[12px] text-[var(--color-text-tertiary)]">Por página:</span>

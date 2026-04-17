@@ -65,7 +65,7 @@ export default function ClienteHome() {
     <div className="min-h-dvh bg-[var(--color-bg-canvas)]">
       {/* Header */}
       <header className="border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface)]">
-        <div className="mx-auto flex h-[var(--layout-topbar-height,56px)] w-full max-w-[960px] items-center justify-between px-8">
+        <div className="mx-auto flex h-[var(--layout-topbar-height,56px)] w-full max-w-[960px] items-center justify-between px-4 sm:px-6 md:px-8">
           <div className="flex items-center gap-2.5">
             <PrumumMark className="h-5 w-5 text-[var(--color-text-primary)]" />
             <span className="font-[var(--font-display)] text-[17px] font-semibold tracking-tight text-[var(--color-text-primary)]">
@@ -78,9 +78,9 @@ export default function ClienteHome() {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[960px] px-8 py-12 flex flex-col gap-10">
+      <div className="mx-auto w-full max-w-[960px] px-4 py-8 flex flex-col gap-8 sm:px-6 sm:py-10 md:px-8 md:py-12 md:gap-10">
         {/* Welcome hero */}
-        <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-8 md:p-10">
+        <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5 sm:p-8 md:p-10">
           {/* Decorative glow */}
           <div
             className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 opacity-20"
@@ -94,7 +94,7 @@ export default function ClienteHome() {
                 {companyName ?? 'Seu escritório'}
               </p>
             </div>
-            <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-[1.15] tracking-tight text-[var(--color-text-primary)] md:text-[36px]">
+            <h1 className="font-[var(--font-display)] text-[24px] font-semibold leading-[1.15] tracking-tight text-[var(--color-text-primary)] sm:text-[32px] md:text-[36px]">
               {clientName ? (
                 <>Olá, <span className="text-[var(--color-brand-accent)]">{clientName}</span></>
               ) : 'Seus projetos'}
@@ -123,7 +123,7 @@ export default function ClienteHome() {
 
         {/* Loading */}
         {isLoading && (
-          <div className="grid gap-5 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
+          <div className="grid gap-5 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
             {[1, 2].map((i) => (
               <div key={i} className="animate-pulse rounded-[var(--radius-xl)] border border-[var(--color-border-default)] p-6">
                 <div className="flex items-center gap-3 mb-4">
@@ -158,7 +158,7 @@ export default function ClienteHome() {
 
         {/* Project cards */}
         {!isLoading && projects.length > 0 && (
-          <div className="grid gap-5 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
+          <div className="grid gap-5 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
             {projects.map((project, idx) => {
               const cfg = STATUS_CONFIG[project.status as ProjectStatus] ?? STATUS_CONFIG.draft;
               const accent = CARD_ACCENTS[idx % CARD_ACCENTS.length]!;

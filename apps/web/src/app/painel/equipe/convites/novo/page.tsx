@@ -74,7 +74,7 @@ export default function NovoConvitePage() {
 
       {/* Header */}
       <header className="flex flex-col gap-1.5">
-        <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
+        <h1 className="font-[var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--color-text-primary)] md:text-[32px]">
           Novo convite
         </h1>
         <p className="text-[var(--color-text-secondary)]">

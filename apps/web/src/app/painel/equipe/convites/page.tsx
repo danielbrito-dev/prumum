@@ -142,17 +142,18 @@ export default function ConvitesPage() {
                 strokeLinejoin="round"
               />
             </svg>
-            Voltar para equipe
+            <span className="hidden sm:inline">Voltar para equipe</span>
+            <span className="sm:hidden">Voltar</span>
           </Link>
         </div>
       </Reveal>
 
       {/* header */}
       <Reveal delay={40}>
-        <header className="flex items-end justify-between gap-4">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
             <p className="technical-label">CONVITES</p>
-            <h1 className="font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
+            <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
               Convites
             </h1>
             <p className="text-[14px] text-[var(--color-text-secondary)]">
@@ -161,9 +162,12 @@ export default function ConvitesPage() {
           </div>
           <Link
             href="/painel/equipe/convites/novo"
-            className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 text-sm font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)]"
+            className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm"
           >
-            Novo convite
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <span className="hidden sm:inline">Novo convite</span>
           </Link>
         </header>
       </Reveal>
@@ -210,11 +214,11 @@ export default function ConvitesPage() {
               <div
                 key={invite.id}
                 role="listitem"
-                className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
+                className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
               >
                 {/* lado esquerdo: email + badges */}
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="truncate text-[15px] font-medium text-[var(--color-text-primary)]">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+                  <span className="min-w-0 truncate text-[15px] font-medium text-[var(--color-text-primary)]">
                     {invite.email}
                   </span>
                   <span
@@ -229,7 +233,7 @@ export default function ConvitesPage() {
                   </span>
                 </div>
 
-                {/* lado direito: data + ações */}
+                {/* lado direito: data + acoes */}
                 <div className="flex shrink-0 items-center gap-3">
                   <span className="hidden text-[12px] text-[var(--color-text-tertiary)] sm:block">
                     {formatDate(invite.created_at)}
@@ -241,7 +245,7 @@ export default function ConvitesPage() {
                         type="button"
                         onClick={() => handleResend(invite)}
                         disabled={resendingId === invite.id}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3 text-[12px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)] disabled:opacity-50"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-2 text-[12px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)] disabled:opacity-50 sm:px-3"
                       >
                         {resendingId === invite.id ? (
                           <>
@@ -249,7 +253,7 @@ export default function ConvitesPage() {
                               <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.6" />
                               <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                             </svg>
-                            Reenviando...
+                            <span className="hidden sm:inline">Reenviando...</span>
                           </>
                         ) : (
                           'Reenviar'
@@ -258,7 +262,7 @@ export default function ConvitesPage() {
                       <button
                         type="button"
                         onClick={() => setCancelTarget({ id: invite.id, email: invite.email })}
-                        className="inline-flex h-8 items-center rounded-[var(--radius-md)] px-3 text-[12px] font-medium text-[var(--color-error-500)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)]"
+                        className="inline-flex h-8 items-center rounded-[var(--radius-md)] px-2 text-[12px] font-medium text-[var(--color-error-500)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)] sm:px-3"
                       >
                         Cancelar
                       </button>

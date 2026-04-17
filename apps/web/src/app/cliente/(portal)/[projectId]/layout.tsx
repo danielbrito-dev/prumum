@@ -75,7 +75,7 @@ export default function ClienteProjectLayout({ children }: { children: React.Rea
         </nav>
       </div>
 
-      <div className="mx-auto flex w-full max-w-[1200px] gap-0 px-6">
+      <div className="mx-auto flex w-full max-w-[1200px] gap-0 px-4 sm:px-6">
         {/* Sidebar — hidden on mobile */}
         <aside className="hidden w-52 shrink-0 pt-10 pr-8 md:block">
           <nav aria-label="Seções do portal">
@@ -116,7 +116,7 @@ export default function ClienteProjectLayout({ children }: { children: React.Rea
         </aside>
 
         {/* Main content */}
-        <main className="min-w-0 flex-1 py-10">{children}</main>
+        <main className="min-w-0 flex-1 py-6 sm:py-8 md:py-10">{children}</main>
       </div>
     </div>
   );

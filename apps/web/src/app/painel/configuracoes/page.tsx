@@ -102,8 +102,8 @@ export default function ConfiguracoesPage() {
       <Reveal>
         <header className="flex flex-col gap-1.5">
           <p className="technical-label">Configurações</p>
-          <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
-            Configurações da empresa
+          <h1 className="font-[var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--color-text-primary)] md:text-[32px]">
+            Configuracoes
           </h1>
           <p className="text-[14px] text-[var(--color-text-secondary)]">
             Dados cadastrais da empresa.

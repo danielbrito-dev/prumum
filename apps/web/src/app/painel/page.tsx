@@ -143,7 +143,7 @@ export default function PainelHome() {
               Visão geral
             </p>
           </div>
-          <h1 className="font-[var(--font-display)] text-[32px] font-semibold leading-tight text-[var(--color-text-primary)]">
+          <h1 className="font-[var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--color-text-primary)] md:text-[32px]">
             {getGreeting()}, {userName}.
           </h1>
           <p className="text-[14px] text-[var(--color-text-secondary)]">
@@ -154,7 +154,7 @@ export default function PainelHome() {
 
       {/* Stats Cards */}
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
@@ -169,7 +169,7 @@ export default function PainelHome() {
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
           <Reveal delay={40}>
             <StatCard
               href="/painel/projetos"
@@ -243,18 +243,18 @@ export default function PainelHome() {
                     key={project.id}
                     href={`/painel/projetos/${project.id}`}
                     role="listitem"
-                    className="flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
+                    className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 mb-2 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
                   >
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-[15px] font-medium text-[var(--color-text-primary)]">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="min-w-0 truncate text-[15px] font-medium text-[var(--color-text-primary)]">
                         {project.name}
                       </span>
-                      <span className="text-[13px] text-[var(--color-text-secondary)]">
+                      <span className="truncate text-[13px] text-[var(--color-text-secondary)]">
                         {clientName}
                         {project.due_at ? ` · Prazo: ${formatDate(project.due_at)}` : ''}
                       </span>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-3">
                       <Badge tone={badge.tone}>{badge.label}</Badge>
                       <ArrowRightIcon className="h-3 w-3 text-[var(--color-text-tertiary)]" />
                     </div>
@@ -355,7 +355,7 @@ function QuickAction({
   return (
     <Link
       href={href}
-      className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 text-[13px] font-medium text-[var(--color-text-secondary)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] hover:shadow-[var(--shadow-md)]"
+      className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-[12px] font-medium text-[var(--color-text-secondary)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] hover:shadow-[var(--shadow-md)] sm:h-10 sm:px-4 sm:text-[13px]"
     >
       {icon}
       {label}

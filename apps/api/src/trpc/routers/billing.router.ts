@@ -1,0 +1,126 @@
+import { z } from 'zod';
+import { TRPCError } from '@trpc/server';
+import { router, authedProcedure } from '../trpc';
+import { requireCompanyRole } from '../authz';
+import * as asaas from '../../services/asaas.service';
+
+export const billingRouter = router({
+  /** Assinatura atual da company (a mais recente). */
+  getSubscription: authedProcedure
+    .input(z.object({ companyId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      const { data } = await ctx.supabase
+        .from('subscriptions')
+        .select('*')
+        .eq('company_id', input.companyId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      return data;
+    }),
+
+  /** Histórico de pagamentos da company. */
+  listPayments: authedProcedure
+    .input(z.object({ companyId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      const { data } = await ctx.supabase
+        .from('payments')
+        .select('*')
+        .eq('company_id', input.companyId)
+        .order('due_date', { ascending: false })
+        .limit(50);
+
+      return data ?? [];
+    }),
+
+  /** Cria assinatura no Asaas e salva no DB. Apenas owner. */
+  createSubscription: authedProcedure
+    .input(
+      z.object({
+        companyId: z.string().uuid(),
+        billingType: z.enum(['BOLETO', 'CREDIT_CARD', 'PIX']),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId, ['owner']);
+
+      // Busca dados da company
+      const { data: company } = await ctx.supabase
+        .from('companies')
+        .select('id, name, cnpj, email, phone')
+        .eq('id', input.companyId)
+        .single();
+
+      if (!company)
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Empresa não encontrada.' });
+      if (!company.cnpj)
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'CNPJ é obrigatório para criar assinatura.',
+        });
+
+      // Verifica se já tem customer no Asaas
+      const { data: existing } = await ctx.supabase
+        .from('subscriptions')
+        .select('asaas_customer_id')
+        .eq('company_id', input.companyId)
+        .not('asaas_customer_id', 'is', null)
+        .limit(1)
+        .maybeSingle();
+
+      let customerId = existing?.asaas_customer_id;
+
+      if (!customerId) {
+        const customer = await asaas.createCustomer({
+          name: company.name,
+          cpfCnpj: company.cnpj.replace(/\D/g, ''),
+          email: company.email ?? undefined,
+          phone: company.phone ?? undefined,
+        });
+        customerId = (customer as { id: string }).id;
+      }
+
+      // Cria assinatura (R$99/mês — piloto)
+      const nextDueDate = new Date();
+      nextDueDate.setDate(nextDueDate.getDate() + 30);
+      const dueDateStr = nextDueDate.toISOString().split('T')[0]!;
+
+      const subscription = await asaas.createSubscription({
+        customer: customerId!,
+        billingType: input.billingType,
+        value: 99.0,
+        cycle: 'MONTHLY',
+        description: 'Prumum — Assinatura mensal',
+        nextDueDate: dueDateStr,
+      });
+
+      // Persiste no banco
+      const { data: sub, error } = await ctx.supabase
+        .from('subscriptions')
+        .insert({
+          company_id: input.companyId,
+          asaas_customer_id: customerId!,
+          asaas_subscription_id: (subscription as { id: string }).id,
+          plan: 'pilot',
+          status: (subscription as { status: string }).status,
+          billing_type: input.billingType,
+          value: 99.0,
+          next_due_date: dueDateStr,
+        })
+        .select('*')
+        .single();
+
+      if (error)
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Erro ao salvar assinatura.',
+        });
+
+      return sub;
+    }),
+});

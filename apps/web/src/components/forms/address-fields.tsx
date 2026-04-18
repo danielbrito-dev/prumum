@@ -39,11 +39,13 @@ export function AddressFields({
   onChange,
   prefix,
   label,
+  disabled,
 }: {
   value: AddressData;
   onChange: (data: AddressData) => void;
   prefix: string;
   label: string;
+  disabled?: boolean;
 }) {
   const [cepLoading, setCepLoading] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
@@ -94,6 +96,7 @@ export function AddressFields({
               id={`${prefix}-zip`}
               placeholder="00000-000"
               required
+              disabled={disabled}
               value={value.zip}
               onChange={(e) => {
                 const masked = maskCep(e.target.value);
@@ -123,6 +126,7 @@ export function AddressFields({
             id={`${prefix}-street`}
             placeholder="Rua, Avenida, Travessa…"
             required
+            disabled={disabled}
             value={value.street}
             onChange={(e) => update('street', e.target.value)}
           />
@@ -136,6 +140,7 @@ export function AddressFields({
             id={`${prefix}-number`}
             placeholder="123"
             required
+            disabled={disabled}
             value={value.number}
             onChange={(e) => update('number', e.target.value)}
           />
@@ -147,6 +152,7 @@ export function AddressFields({
             id={`${prefix}-neighborhood`}
             placeholder="Bairro"
             required
+            disabled={disabled}
             value={value.neighborhood}
             onChange={(e) => update('neighborhood', e.target.value)}
           />
@@ -159,6 +165,7 @@ export function AddressFields({
             value={value.state}
             onChange={(v) => update('state', v)}
             placeholder="UF"
+            disabled={disabled}
             options={UF_OPTIONS.map((uf) => ({ value: uf, label: uf }))}
           />
         </div>
@@ -170,6 +177,7 @@ export function AddressFields({
           id={`${prefix}-city`}
           placeholder="Cidade"
           required
+          disabled={disabled}
           value={value.city}
           onChange={(e) => update('city', e.target.value)}
         />

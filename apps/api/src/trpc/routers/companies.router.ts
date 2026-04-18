@@ -8,6 +8,15 @@ const updateCompanyInput = z.object({
   name: z.string().trim().min(2).optional(),
   cnpj: z.string().trim().nullable().optional(),
   phone: z.string().trim().nullable().optional(),
+  email: z.string().email().nullable().optional(),
+  website: z.string().nullable().optional(),
+  logoUrl: z.string().nullable().optional(),
+  addressZip: z.string().nullable().optional(),
+  addressStreet: z.string().nullable().optional(),
+  addressNumber: z.string().nullable().optional(),
+  addressNeighborhood: z.string().nullable().optional(),
+  addressCity: z.string().nullable().optional(),
+  addressState: z.string().nullable().optional(),
 });
 
 export const companiesRouter = router({
@@ -33,7 +42,7 @@ export const companiesRouter = router({
     .query(async ({ ctx, input }) => {
       const { data, error } = await ctx.supabase
         .from('companies')
-        .select('id, name, slug, cnpj, phone, status, plan, created_at, updated_at')
+        .select('id, name, slug, cnpj, phone, email, website, logo_url, address_zip, address_street, address_number, address_neighborhood, address_city, address_state, status, plan, created_at, updated_at')
         .eq('id', input.companyId)
         .single();
 
@@ -53,16 +62,34 @@ export const companiesRouter = router({
       name?: string;
       cnpj?: string | null;
       phone?: string | null;
+      email?: string | null;
+      website?: string | null;
+      logo_url?: string | null;
+      address_zip?: string | null;
+      address_street?: string | null;
+      address_number?: string | null;
+      address_neighborhood?: string | null;
+      address_city?: string | null;
+      address_state?: string | null;
     } = {};
     if (input.name !== undefined) patch.name = input.name;
     if (input.cnpj !== undefined) patch.cnpj = input.cnpj;
     if (input.phone !== undefined) patch.phone = input.phone;
+    if (input.email !== undefined) patch.email = input.email;
+    if (input.website !== undefined) patch.website = input.website;
+    if (input.logoUrl !== undefined) patch.logo_url = input.logoUrl;
+    if (input.addressZip !== undefined) patch.address_zip = input.addressZip;
+    if (input.addressStreet !== undefined) patch.address_street = input.addressStreet;
+    if (input.addressNumber !== undefined) patch.address_number = input.addressNumber;
+    if (input.addressNeighborhood !== undefined) patch.address_neighborhood = input.addressNeighborhood;
+    if (input.addressCity !== undefined) patch.address_city = input.addressCity;
+    if (input.addressState !== undefined) patch.address_state = input.addressState;
 
     const { data, error } = await ctx.supabase
       .from('companies')
       .update(patch)
       .eq('id', input.companyId)
-      .select('id, name, slug, cnpj, phone, status, plan')
+      .select('id, name, slug, cnpj, phone, email, website, logo_url, address_zip, address_street, address_number, address_neighborhood, address_city, address_state, status, plan')
       .single();
 
     if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });

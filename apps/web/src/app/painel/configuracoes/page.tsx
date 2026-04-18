@@ -1,11 +1,117 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { Button, Input, Label } from '@prumum/ui';
+import { Badge, Button, Input, Label, Tabs } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
+import { AddressFields, EMPTY_ADDRESS, type AddressData } from '@/components/forms/address-fields';
+
+/* ── ícones ──────────────────────────────────────────────── */
+
+function FormIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+      <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M5 5.5h6M5 8h4M5 10.5h5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function MapIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+      <path d="M8 1.5C5.5 1.5 3.5 3.5 3.5 6c0 3.5 4.5 8.5 4.5 8.5s4.5-5 4.5-8.5c0-2.5-2-4.5-4.5-4.5Z" stroke="currentColor" strokeWidth="1.2" />
+      <circle cx="8" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+function CreditCardIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+      <rect x="1.5" y="3" width="13" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M1.5 6.5h13" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M4.5 9.5h3" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/* ── helpers ──────────────────────────────────────────────── */
+
+const tabs = [
+  { id: 'dados', label: 'Dados', icon: <FormIcon /> },
+  { id: 'endereco', label: 'Endereço', icon: <MapIcon /> },
+  { id: 'financeiro', label: 'Financeiro', icon: <CreditCardIcon /> },
+];
+
+function formatCurrency(value: number): string {
+  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function formatDate(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+const billingTypeLabels: Record<string, string> = {
+  PIX: 'PIX',
+  BOLETO: 'Boleto',
+  CREDIT_CARD: 'Cartão de crédito',
+};
+
+function paymentStatusBadge(status: string) {
+  switch (status) {
+    case 'CONFIRMED':
+    case 'RECEIVED':
+      return <Badge tone="success">Pago</Badge>;
+    case 'PENDING':
+      return <Badge tone="warning">Pendente</Badge>;
+    case 'OVERDUE':
+      return <Badge tone="error">Vencido</Badge>;
+    case 'REFUNDED':
+      return <Badge tone="info">Devolvido</Badge>;
+    default:
+      return <Badge tone="neutral">{status}</Badge>;
+  }
+}
+
+/* ── componentes de feedback ─────────────────────────────── */
+
+function ErrorCard({ message }: { message: string }) {
+  return (
+    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-error-200)] bg-[var(--color-error-100)] p-4">
+      <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-error-700)]" fill="none">
+        <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M8 5v3.5M8 10.5v.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+      <p className="text-[13px] leading-[1.5] text-[var(--color-error-700)]">{message}</p>
+    </div>
+  );
+}
+
+function SaveBar({ saving, saved }: { saving: boolean; saved: boolean }) {
+  return (
+    <div className="flex items-center gap-3 border-t border-[var(--color-border-default)] pt-5">
+      <Button type="submit" disabled={saving}>
+        {saving ? 'Salvando...' : 'Salvar alterações'}
+      </Button>
+      {saved && (
+        <span className="flex items-center gap-1.5 text-[13px] text-[var(--color-text-success)]">
+          <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none">
+            <path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Salvo!
+        </span>
+      )}
+    </div>
+  );
+}
+
+/* ── page ────────────────────────────────────────────────── */
 
 export default function ConfiguracoesPage() {
+  const [activeTab, setActiveTab] = useState('dados');
+
   const { data: companies } = trpc.companies.listMine.useQuery();
   const companyId = companies?.[0]?.id ?? null;
 
@@ -14,67 +120,168 @@ export default function ConfiguracoesPage() {
     { enabled: !!companyId },
   );
 
+  const { data: subscription, isLoading: loadingSub } = trpc.billing.getSubscription.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const { data: payments, isLoading: loadingPayments } = trpc.billing.listPayments.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
   const { data: me } = trpc.auth.me.useQuery();
 
-  /* Determina se o usuário atual é owner */
   const myMembership = me?.memberships?.find(
     (m) => (m.company as unknown as { id: string } | null)?.id === companyId && m.status === 'active',
   );
   const isOwner = myMembership?.role === 'owner';
 
-  /* ── estado do formulário ─────────────────────────────── */
+  /* ── estado do formulário — dados ──────────────────────── */
 
   const [name, setName] = useState('');
   const [cnpj, setCnpj] = useState('');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [savedMessage, setSavedMessage] = useState(false);
-  const [initialized, setInitialized] = useState(false);
+  const [website, setWebsite] = useState('');
+  const [dadosError, setDadosError] = useState<string | null>(null);
+  const [dadosSaved, setDadosSaved] = useState(false);
+  const [dadosInit, setDadosInit] = useState(false);
+
+  /* ── estado do formulário — endereço ───────────────────── */
+
+  const [address, setAddress] = useState<AddressData>(EMPTY_ADDRESS);
+  const [enderecoError, setEnderecoError] = useState<string | null>(null);
+  const [enderecoSaved, setEnderecoSaved] = useState(false);
+  const [enderecoInit, setEnderecoInit] = useState(false);
+
+  /* ── estado — financeiro ───────────────────────────────── */
+
+  const [billingType, setBillingType] = useState<'PIX' | 'BOLETO' | 'CREDIT_CARD'>('PIX');
+  const [subError, setSubError] = useState<string | null>(null);
+
+  /* ── pre-fill ──────────────────────────────────────────── */
 
   useEffect(() => {
-    if (company && !initialized) {
+    if (company && !dadosInit) {
       setName(company.name ?? '');
       setCnpj(company.cnpj ?? '');
+      setEmail(company.email ?? '');
       setPhone(company.phone ?? '');
-      setInitialized(true);
+      setWebsite(company.website ?? '');
+      setDadosInit(true);
     }
-  }, [company, initialized]);
+  }, [company, dadosInit]);
 
-  /* ── mutation ──────────────────────────────────────────── */
+  useEffect(() => {
+    if (company && !enderecoInit) {
+      setAddress({
+        zip: company.address_zip ?? '',
+        street: company.address_street ?? '',
+        number: company.address_number ?? '',
+        neighborhood: company.address_neighborhood ?? '',
+        city: company.address_city ?? '',
+        state: company.address_state ?? '',
+      });
+      setEnderecoInit(true);
+    }
+  }, [company, enderecoInit]);
+
+  /* ── mutations ─────────────────────────────────────────── */
 
   const utils = trpc.useUtils();
+
   const updateCompany = trpc.companies.update.useMutation({
     onSuccess: () => {
-      setSavedMessage(true);
-      setTimeout(() => setSavedMessage(false), 2000);
       utils.companies.get.invalidate();
       utils.companies.listMine.invalidate();
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => {
+      setDadosError(err.message);
+      setEnderecoError(err.message);
+    },
   });
 
-  function onSubmit(e: FormEvent) {
+  const createSubscription = trpc.billing.createSubscription.useMutation({
+    onSuccess: () => {
+      setSubError(null);
+      utils.billing.getSubscription.invalidate();
+      utils.billing.listPayments.invalidate();
+    },
+    onError: (err) => setSubError(err.message),
+  });
+
+  /* ── submit dados ──────────────────────────────────────── */
+
+  function onSubmitDados(e: FormEvent) {
     e.preventDefault();
-    setError(null);
+    setDadosError(null);
     if (!companyId) return;
 
     if (name.trim().length < 2) {
-      setError('O nome da empresa deve ter pelo menos 2 caracteres.');
+      setDadosError('O nome da empresa deve ter pelo menos 2 caracteres.');
       return;
     }
 
-    updateCompany.mutate({
-      companyId,
-      name: name.trim(),
-      cnpj: cnpj.trim() || null,
-      phone: phone.trim() || null,
-    });
+    updateCompany.mutate(
+      {
+        companyId,
+        name: name.trim(),
+        cnpj: cnpj.trim() || null,
+        email: email.trim() || null,
+        phone: phone.trim() || null,
+        website: website.trim() || null,
+      },
+      {
+        onSuccess: () => {
+          setDadosSaved(true);
+          setTimeout(() => setDadosSaved(false), 2000);
+        },
+        onError: (err) => setDadosError(err.message),
+      },
+    );
   }
 
-  const isLoading = !companyId || loadingCompany;
-  const saving = updateCompany.isPending;
+  /* ── submit endereço ───────────────────────────────────── */
 
-  /* ── loading skeleton ─────────────────────────────────── */
+  function onSubmitEndereco(e: FormEvent) {
+    e.preventDefault();
+    setEnderecoError(null);
+    if (!companyId) return;
+
+    updateCompany.mutate(
+      {
+        companyId,
+        addressZip: address.zip.trim() || null,
+        addressStreet: address.street.trim() || null,
+        addressNumber: address.number.trim() || null,
+        addressNeighborhood: address.neighborhood.trim() || null,
+        addressCity: address.city.trim() || null,
+        addressState: address.state.trim() || null,
+      },
+      {
+        onSuccess: () => {
+          setEnderecoSaved(true);
+          setTimeout(() => setEnderecoSaved(false), 2000);
+        },
+        onError: (err) => setEnderecoError(err.message),
+      },
+    );
+  }
+
+  /* ── subscribe ─────────────────────────────────────────── */
+
+  function onSubscribe() {
+    if (!companyId) return;
+    setSubError(null);
+    createSubscription.mutate({ companyId, billingType });
+  }
+
+  /* ── loading state ─────────────────────────────────────── */
+
+  const isLoading = !companyId || loadingCompany;
+  const savingDados = updateCompany.isPending;
+  const savingEndereco = updateCompany.isPending;
 
   if (isLoading) {
     return (
@@ -103,10 +310,10 @@ export default function ConfiguracoesPage() {
         <header className="flex flex-col gap-1.5">
           <p className="technical-label">Configurações</p>
           <h1 className="font-[var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--color-text-primary)] md:text-[32px]">
-            Configuracoes
+            Configurações
           </h1>
           <p className="text-[14px] text-[var(--color-text-secondary)]">
-            Dados cadastrais da empresa.
+            Dados cadastrais, endereço e assinatura da empresa.
           </p>
         </header>
       </Reveal>
@@ -126,68 +333,245 @@ export default function ConfiguracoesPage() {
         </Reveal>
       )}
 
-      {/* formulário */}
+      {/* tabs */}
       <Reveal delay={isOwner ? 40 : 80}>
-        <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="name">Nome da empresa *</Label>
-            <Input
-              id="name"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              disabled={!isOwner}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="cnpj">CNPJ</Label>
-            <Input
-              id="cnpj"
-              value={cnpj}
-              onChange={(e) => setCnpj(e.target.value)}
-              disabled={!isOwner}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="phone">Telefone</Label>
-            <Input
-              id="phone"
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              disabled={!isOwner}
-            />
-          </div>
-
-          {error && (
-            <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-error-200)] bg-[var(--color-error-100)] p-4">
-              <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-error-700)]" fill="none">
-                <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.2" />
-                <path d="M8 5v3.5M8 10.5v.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
-              <p className="text-[13px] leading-[1.5] text-[var(--color-error-700)]">{error}</p>
-            </div>
-          )}
-
-          {isOwner && (
-            <div className="flex items-center gap-3 border-t border-[var(--color-border-default)] pt-5">
-              <Button type="submit" disabled={saving}>
-                {saving ? 'Salvando...' : 'Salvar alterações'}
-              </Button>
-              {savedMessage && (
-                <span className="flex items-center gap-1.5 text-[13px] text-[var(--color-text-success)]">
-                  <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none">
-                    <path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  Salvo!
-                </span>
-              )}
-            </div>
-          )}
-        </form>
+        <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
       </Reveal>
+
+      {/* ── TAB: DADOS ─────────────────────────────────────── */}
+      {activeTab === 'dados' && (
+        <Reveal delay={isOwner ? 80 : 120}>
+          <form onSubmit={onSubmitDados} className="flex flex-col gap-6" noValidate>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="name">Nome da empresa *</Label>
+              <Input
+                id="name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={!isOwner}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="cnpj">CNPJ</Label>
+              <Input
+                id="cnpj"
+                value={cnpj}
+                onChange={(e) => setCnpj(e.target.value)}
+                disabled={!isOwner}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={!isOwner}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="phone">Telefone</Label>
+              <Input
+                id="phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                disabled={!isOwner}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="website">Website</Label>
+              <Input
+                id="website"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                disabled={!isOwner}
+                placeholder="https://..."
+              />
+            </div>
+
+            {/* Logo placeholder */}
+            <div className="flex flex-col gap-2">
+              <Label>Logo</Label>
+              <div className="flex h-[88px] items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)]">
+                <p className="text-[13px] text-[var(--color-text-tertiary)]">Em breve</p>
+              </div>
+            </div>
+
+            {dadosError && <ErrorCard message={dadosError} />}
+
+            {isOwner && <SaveBar saving={savingDados} saved={dadosSaved} />}
+          </form>
+        </Reveal>
+      )}
+
+      {/* ── TAB: ENDEREÇO ──────────────────────────────────── */}
+      {activeTab === 'endereco' && (
+        <Reveal delay={isOwner ? 80 : 120}>
+          <form onSubmit={onSubmitEndereco} className="flex flex-col gap-6" noValidate>
+            <AddressFields
+              value={address}
+              onChange={setAddress}
+              prefix="company"
+              label="Endereço da empresa"
+              disabled={!isOwner}
+            />
+
+            {enderecoError && <ErrorCard message={enderecoError} />}
+
+            {isOwner && <SaveBar saving={savingEndereco} saved={enderecoSaved} />}
+          </form>
+        </Reveal>
+      )}
+
+      {/* ── TAB: FINANCEIRO ────────────────────────────────── */}
+      {activeTab === 'financeiro' && (
+        <Reveal delay={isOwner ? 80 : 120}>
+          <div className="flex flex-col gap-8">
+            {/* Assinatura */}
+            {loadingSub ? (
+              <div className="flex flex-col gap-3">
+                <div className="h-5 w-40 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
+                <div className="h-24 animate-pulse rounded-[var(--radius-lg)] bg-[var(--color-bg-surface-subtle)]" />
+              </div>
+            ) : subscription && subscription.status === 'ACTIVE' ? (
+              /* ── assinatura ativa ─────────────────────────── */
+              <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
+                <div className="flex items-center gap-2">
+                  <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-success-500)]" fill="none">
+                    <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.2" />
+                    <path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                    Assinatura ativa
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1.5 text-[13px] text-[var(--color-text-secondary)]">
+                  <p>
+                    <span className="text-[var(--color-text-tertiary)]">Plano:</span>{' '}
+                    Piloto &middot; {subscription.value != null ? formatCurrency(subscription.value) : 'R$ 99,00'}/mês
+                  </p>
+                  <p>
+                    <span className="text-[var(--color-text-tertiary)]">Pagamento:</span>{' '}
+                    {billingTypeLabels[subscription.billing_type ?? ''] ?? subscription.billing_type ?? '—'}
+                  </p>
+                  {subscription.next_due_date && (
+                    <p>
+                      <span className="text-[var(--color-text-tertiary)]">Próximo vencimento:</span>{' '}
+                      {formatDate(subscription.next_due_date)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              /* ── sem assinatura ───────────────────────────── */
+              <div className="flex flex-col gap-5 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
+                <div className="flex items-center gap-2">
+                  <CreditCardIcon />
+                  <span className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                    Assinatura Prumum
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1 text-[13px] text-[var(--color-text-secondary)]">
+                  <p className="text-[15px] font-medium text-[var(--color-text-primary)]">
+                    Plano Piloto — R$ 99/mês
+                  </p>
+                  <p>Acesso completo a todas as funcionalidades da plataforma.</p>
+                </div>
+
+                {isOwner && (
+                  <>
+                    <div className="flex flex-col gap-2">
+                      <p className="text-[13px] font-medium text-[var(--color-text-primary)]">
+                        Forma de pagamento:
+                      </p>
+                      <div className="flex gap-2">
+                        {(['PIX', 'BOLETO', 'CREDIT_CARD'] as const).map((bt) => (
+                          <button
+                            key={bt}
+                            type="button"
+                            onClick={() => setBillingType(bt)}
+                            className={`rounded-[var(--radius-md)] border px-4 py-2 text-[13px] font-medium transition-colors ${
+                              billingType === bt
+                                ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-text-inverse)]'
+                                : 'border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]'
+                            }`}
+                          >
+                            {billingTypeLabels[bt]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <Button
+                      onClick={onSubscribe}
+                      disabled={createSubscription.isPending}
+                    >
+                      {createSubscription.isPending ? 'Processando...' : 'Assinar'}
+                    </Button>
+                  </>
+                )}
+
+                {!isOwner && (
+                  <p className="text-[13px] text-[var(--color-text-tertiary)]">
+                    Nenhuma assinatura ativa.
+                  </p>
+                )}
+
+                {subError && <ErrorCard message={subError} />}
+              </div>
+            )}
+
+            {/* Histórico de pagamentos */}
+            {!loadingPayments && payments && payments.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <h2 className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                  Histórico de pagamentos
+                </h2>
+
+                <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)]">
+                  <table className="w-full text-[13px]">
+                    <thead>
+                      <tr className="border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)]">
+                        <th className="px-4 py-2.5 text-left font-medium text-[var(--color-text-tertiary)]">Data</th>
+                        <th className="px-4 py-2.5 text-left font-medium text-[var(--color-text-tertiary)]">Valor</th>
+                        <th className="px-4 py-2.5 text-left font-medium text-[var(--color-text-tertiary)]">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {payments.map((p) => (
+                        <tr key={p.id} className="border-b border-[var(--color-border-default)] last:border-b-0">
+                          <td className="px-4 py-3 text-[var(--color-text-secondary)]">
+                            {p.due_date ? formatDate(p.due_date) : '—'}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--color-text-primary)]">
+                            {formatCurrency(p.value)}
+                          </td>
+                          <td className="px-4 py-3">{paymentStatusBadge(p.status)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {!loadingPayments && (!payments || payments.length === 0) && subscription && (
+              <p className="text-[13px] text-[var(--color-text-tertiary)]">
+                Nenhum pagamento registrado.
+              </p>
+            )}
+          </div>
+        </Reveal>
+      )}
     </div>
   );
 }

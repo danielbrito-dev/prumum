@@ -16,6 +16,7 @@ import { portalImageAssetsRouter } from './routers/portal-image-assets.router';
 import { portalShoppingRouter } from './routers/portal-shopping.router';
 import { portalShoppingAssetsRouter } from './routers/portal-shopping-assets.router';
 import { profileRouter } from './routers/profile.router';
+import { billingRouter } from './routers/billing.router';
 
 export const appRouter = router({
   health: healthRouter,
@@ -35,6 +36,7 @@ export const appRouter = router({
   portalShopping: portalShoppingRouter,
   portalShoppingAssets: portalShoppingAssetsRouter,
   profile: profileRouter,
+  billing: billingRouter,
 });
 
 export type AppRouter = typeof appRouter;

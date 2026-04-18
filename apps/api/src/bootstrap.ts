@@ -9,13 +9,16 @@ import { appRouter } from './trpc/app.router';
 import { createTrpcContext } from './trpc/context';
 
 function getAllowedOrigins(): string[] {
-  const origins = new Set<string>(['http://localhost:3000']);
+  const origins = new Set<string>(['http://localhost:3000', 'http://localhost:3001']);
   const webUrl = process.env.WEB_URL;
   if (webUrl) {
     origins.add(webUrl);
-    // Aceita tanto www quanto sem www (Vercel pode aliasar os dois)
     origins.add(webUrl.replace('://www.', '://'));
     if (!webUrl.includes('://www.')) origins.add(webUrl.replace('://', '://www.'));
+  }
+  const adminUrl = process.env.ADMIN_URL;
+  if (adminUrl) {
+    origins.add(adminUrl);
   }
   if (process.env.VERCEL_URL) {
     origins.add(`https://${process.env.VERCEL_URL}`);

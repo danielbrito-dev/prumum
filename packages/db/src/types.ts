@@ -49,6 +49,7 @@ export interface Database {
           address_neighborhood: string | null;
           address_city: string | null;
           address_state: string | null;
+          is_superadmin: boolean;
           status: UserStatus;
           created_at: string;
           updated_at: string;

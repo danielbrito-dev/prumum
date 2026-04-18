@@ -118,6 +118,8 @@ export const adminEmailsRouter = router({
           'tips_journal',
           'newsletter',
           'custom',
+          'ambassador_invite',
+          'ambassador_tips',
         ]),
         customSubject: z.string().optional(),
         customContent: z.string().optional(),
@@ -128,12 +130,13 @@ export const adminEmailsRouter = router({
       const service = createServiceSupabase();
 
       // Resolver destinatários
-      const recipients: { email: string; companyName: string }[] = [];
+      const isAmbassadorTemplate = input.templateId === 'ambassador_invite' || input.templateId === 'ambassador_tips';
+      const recipients: { email: string; companyName: string; couponCode: string | null }[] = [];
 
       for (const companyId of input.recipientIds) {
         const { data: company } = await service
           .from('companies')
-          .select('name')
+          .select('name, ambassador_coupon_id')
           .eq('id', companyId)
           .single();
 
@@ -155,7 +158,19 @@ export const adminEmailsRouter = router({
           .single();
 
         if (!user?.email) continue;
-        recipients.push({ email: user.email, companyName: company.name });
+
+        // Buscar cupom se for template de embaixador
+        let couponCode: string | null = null;
+        if (isAmbassadorTemplate && company.ambassador_coupon_id) {
+          const { data: coupon } = await service
+            .from('coupons')
+            .select('code')
+            .eq('id', company.ambassador_coupon_id)
+            .single();
+          couponCode = coupon?.code ?? null;
+        }
+
+        recipients.push({ email: user.email, companyName: company.name, couponCode });
       }
 
       if (recipients.length === 0) {
@@ -200,6 +215,14 @@ export const adminEmailsRouter = router({
               input.customContent ?? '',
               r.companyName,
             );
+            break;
+          case 'ambassador_invite':
+            if (!r.couponCode) { failed++; continue; }
+            email = templates.ambassadorInviteTemplate(r.companyName, r.couponCode);
+            break;
+          case 'ambassador_tips':
+            if (!r.couponCode) { failed++; continue; }
+            email = templates.ambassadorTipsTemplate(r.companyName, r.couponCode);
             break;
         }
 

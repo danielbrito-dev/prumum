@@ -294,3 +294,183 @@ export function customTemplate(subject: string, content: string, companyName: st
 
   return { subject, html };
 }
+
+// ── 8. Embaixador — convite ────────────────────────────────────────
+
+export function ambassadorInviteTemplate(companyName: string, couponCode: string): { subject: string; html: string } {
+  const commissionPerReferral = 'R$ 25,00';
+  const discountForReferred = '50%';
+  const monthlyPrice = 'R$ 500,00';
+  const discountedPrice = 'R$ 250,00';
+
+  const html = baseLayout(`
+    <tr>
+      <td align="center" style="font-size:40px;padding-bottom:8px;">
+        &#11088;
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#1F2937;font-size:22px;font-weight:700;padding-bottom:8px;text-align:center;">
+        Você é um Embaixador Prumum!
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:24px;text-align:center;">
+        Parabéns, <strong style="color:#2F3A4A;">${companyName}</strong>! Você foi selecionado como embaixador
+        da plataforma Prumum.
+      </td>
+    </tr>
+
+    <tr>
+      <td style="color:#1F2937;font-size:17px;font-weight:600;padding-bottom:12px;">
+        O que isso significa?
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:26px;padding-bottom:24px;">
+        Como embaixador, você tem um <strong style="color:#1F2937;">cupom exclusivo</strong> para compartilhar
+        com outros escritórios de arquitetura. Quando alguém se cadastra no Prumum usando o seu cupom:
+      </td>
+    </tr>
+    <tr>
+      <td style="padding-bottom:24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;">
+          <tr>
+            <td style="background:#FFF7E6;padding:16px 20px;border-bottom:1px solid #E5E7EB;">
+              <strong style="color:#C58A1C;font-size:13px;text-transform:uppercase;letter-spacing:0.06em;">Benefício para quem usa seu cupom</strong>
+              <div style="color:#1F2937;font-size:16px;font-weight:600;margin-top:4px;">
+                ${discountForReferred} de desconto — paga ${discountedPrice}/mês em vez de ${monthlyPrice}
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#ECFDF3;padding:16px 20px;">
+              <strong style="color:#2E7D5B;font-size:13px;text-transform:uppercase;letter-spacing:0.06em;">Sua comissão por cada indicado</strong>
+              <div style="color:#1F2937;font-size:16px;font-weight:600;margin-top:4px;">
+                ${commissionPerReferral}/mês por cada escritório ativo
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="color:#1F2937;font-size:17px;font-weight:600;padding-bottom:12px;">
+        Seu cupom exclusivo
+      </td>
+    </tr>
+    <tr>
+      <td style="padding-bottom:24px;">
+        <div style="background:#F7F6F2;border:2px dashed #C46A4A;border-radius:8px;padding:20px;text-align:center;">
+          <div style="font-family:monospace;font-size:28px;font-weight:700;letter-spacing:0.1em;color:#C46A4A;">
+            ${couponCode}
+          </div>
+          <div style="color:#98A2B3;font-size:13px;margin-top:8px;">
+            Compartilhe este código com outros escritórios
+          </div>
+        </div>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="color:#1F2937;font-size:17px;font-weight:600;padding-bottom:12px;">
+        Como funciona?
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:26px;padding-bottom:24px;">
+        <strong style="color:#1F2937;">1.</strong> Compartilhe seu cupom com escritórios que podem se beneficiar do Prumum<br/>
+        <strong style="color:#1F2937;">2.</strong> O escritório se cadastra e aplica o cupom na hora de assinar<br/>
+        <strong style="color:#1F2937;">3.</strong> Ele paga ${discountedPrice}/mês (desconto de ${discountForReferred}) por 12 meses<br/>
+        <strong style="color:#1F2937;">4.</strong> Você recebe ${commissionPerReferral}/mês por cada indicado ativo
+      </td>
+    </tr>
+
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:24px;">
+        Quanto mais escritórios você indicar, mais você ganha. E o melhor: <strong style="color:#2E7D5B;">como embaixador, sua mensalidade é gratuita</strong>.
+      </td>
+    </tr>
+
+    ${ctaButton('Acessar meu painel', 'https://www.prumum.com/painel/configuracoes')}
+  `);
+
+  return { subject: '⭐ Você é um Embaixador Prumum! Seu cupom exclusivo está aqui', html };
+}
+
+// ── 9. Embaixador — como ganhar mais ───────────────────────────────
+
+export function ambassadorTipsTemplate(companyName: string, couponCode: string): { subject: string; html: string } {
+  const html = baseLayout(`
+    <tr>
+      <td style="color:#1F2937;font-size:22px;font-weight:700;padding-bottom:16px;">
+        Dicas para ganhar mais como Embaixador
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:24px;">
+        Olá, <strong style="color:#2F3A4A;">${companyName}</strong>! Separamos algumas dicas para você
+        aproveitar ao máximo o programa de embaixadores.
+      </td>
+    </tr>
+
+    <tr>
+      <td style="color:#1F2937;font-size:16px;font-weight:600;padding-bottom:8px;">
+        &#128172; Indique para quem você conhece
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:20px;">
+        Colegas de faculdade, parceiros de obra, escritórios que você admira. Todo escritório de arquitetura
+        que ainda usa planilhas e WhatsApp para gerenciar projetos é um potencial indicado.
+      </td>
+    </tr>
+
+    <tr>
+      <td style="color:#1F2937;font-size:16px;font-weight:600;padding-bottom:8px;">
+        &#128241; Compartilhe nas redes
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:20px;">
+        Poste no Instagram, LinkedIn ou grupos de WhatsApp de arquitetura. Fale sobre como o Prumum
+        melhorou a organização do seu escritório e compartilhe seu cupom.
+      </td>
+    </tr>
+
+    <tr>
+      <td style="color:#1F2937;font-size:16px;font-weight:600;padding-bottom:8px;">
+        &#127891; Mostre na prática
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:24px;">
+        Nada convence mais do que ver funcionando. Mostre o portal do cliente, as entregas organizadas,
+        o diário de obra. Quando o outro escritório vê, ele quer.
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding-bottom:24px;">
+        <div style="background:#F7F6F2;border:2px dashed #C46A4A;border-radius:8px;padding:16px;text-align:center;">
+          <div style="color:#98A2B3;font-size:12px;margin-bottom:4px;">Seu cupom</div>
+          <div style="font-family:monospace;font-size:24px;font-weight:700;letter-spacing:0.1em;color:#C46A4A;">
+            ${couponCode}
+          </div>
+        </div>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:24px;">
+        Lembre-se: cada indicado que assinar, você recebe <strong style="color:#2E7D5B;">R$ 25,00/mês</strong>
+        enquanto ele estiver ativo. 10 indicados = <strong style="color:#2E7D5B;">R$ 250,00/mês</strong> de renda extra.
+      </td>
+    </tr>
+
+    ${ctaButton('Ver meus indicados', 'https://www.prumum.com/painel/configuracoes')}
+  `);
+
+  return { subject: 'Dicas para ganhar mais como Embaixador Prumum', html };
+}

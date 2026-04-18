@@ -39,7 +39,7 @@ const MONTH_OPTIONS = [
   { value: '12', label: 'Dezembro' },
 ];
 
-type TemplateId = 'birthday' | 'welcome' | 'tips_portal' | 'tips_deliveries' | 'tips_journal' | 'newsletter' | 'custom';
+type TemplateId = 'birthday' | 'welcome' | 'tips_portal' | 'tips_deliveries' | 'tips_journal' | 'newsletter' | 'custom' | 'ambassador_invite' | 'ambassador_tips';
 
 const TEMPLATE_OPTIONS: { value: TemplateId; label: string; description: string }[] = [
   { value: 'birthday', label: 'Aniversário 🎂', description: 'Mensagem calorosa de aniversário para a empresa.' },
@@ -47,6 +47,8 @@ const TEMPLATE_OPTIONS: { value: TemplateId; label: string; description: string 
   { value: 'tips_portal', label: 'Dica: Portal do cliente', description: 'Ensina como convidar clientes para o portal.' },
   { value: 'tips_deliveries', label: 'Dica: Entregas de projeto', description: 'Explica o sistema de entregas, categorias e upload de arquivos.' },
   { value: 'tips_journal', label: 'Dica: Diário de decisões', description: 'Apresenta o diário para registrar decisões e alinhamentos.' },
+  { value: 'ambassador_invite', label: '⭐ Embaixador: Convite', description: 'Apresenta o programa de embaixadores, explica como funciona e envia o cupom exclusivo.' },
+  { value: 'ambassador_tips', label: '⭐ Embaixador: Dicas', description: 'Dicas para o embaixador ganhar mais indicando — com o cupom incluído.' },
   { value: 'newsletter', label: 'Newsletter', description: 'Template de novidades com conteúdo personalizado.' },
   { value: 'custom', label: 'Personalizado', description: 'Email com assunto e conteúdo totalmente customizados.' },
 ];

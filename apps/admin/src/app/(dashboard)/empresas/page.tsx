@@ -62,6 +62,7 @@ export default function EmpresasPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
+          <div className="mb-3 h-[3px] w-8 rounded-full bg-[var(--color-brand-accent)]" />
           <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
             Empresas
           </h1>

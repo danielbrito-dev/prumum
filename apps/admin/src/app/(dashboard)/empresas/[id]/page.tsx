@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { Badge, Button, Select } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
+import { ConfirmModal } from '@/components/confirm-modal';
 
 const STATUS_BADGE: Record<string, { tone: 'success' | 'warning' | 'neutral' | 'error' | 'info'; label: string }> = {
   trial: { tone: 'neutral', label: 'Trial' },
@@ -21,6 +22,8 @@ const STATUS_OPTIONS = [
   { value: 'suspended', label: 'Suspenso' },
   { value: 'cancelled', label: 'Cancelado' },
 ];
+
+const DANGEROUS_STATUSES = ['suspended', 'cancelled'];
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -45,10 +48,19 @@ export default function EmpresaDetailPage() {
   });
 
   const updateStatus = trpc.admin.updateCompanyStatus.useMutation({
-    onSuccess: () => { utils.admin.getCompany.invalidate({ companyId: id }); utils.admin.stats.invalidate(); },
+    onSuccess: () => {
+      utils.admin.getCompany.invalidate({ companyId: id });
+      utils.admin.stats.invalidate();
+      setStatusConfirmOpen(false);
+      setNewStatus('');
+    },
   });
 
   const [newStatus, setNewStatus] = useState('');
+
+  // Estado dos modais de confirmação
+  const [statusConfirmOpen, setStatusConfirmOpen] = useState(false);
+  const [ambassadorConfirmOpen, setAmbassadorConfirmOpen] = useState(false);
 
   if (isLoading || !data) {
     return (
@@ -63,6 +75,42 @@ export default function EmpresaDetailPage() {
   const badge = STATUS_BADGE[company.status] ?? STATUS_BADGE.trial!;
   const membersList = (members ?? []) as unknown as Member[];
 
+  function handleStatusChange() {
+    if (!newStatus || newStatus === company.status) return;
+
+    // Se o novo status é perigoso, pedir confirmação
+    if (DANGEROUS_STATUSES.includes(newStatus)) {
+      setStatusConfirmOpen(true);
+      return;
+    }
+
+    // Status seguro — aplica direto
+    updateStatus.mutate({ companyId: id, status: newStatus as 'trial' | 'active' | 'inactive' | 'suspended' | 'cancelled' });
+  }
+
+  function confirmStatusChange() {
+    updateStatus.mutate({ companyId: id, status: newStatus as 'trial' | 'active' | 'inactive' | 'suspended' | 'cancelled' });
+  }
+
+  function handleToggleAmbassador() {
+    if (company.is_ambassador) {
+      // Está removendo — pedir confirmação
+      setAmbassadorConfirmOpen(true);
+      return;
+    }
+    // Está adicionando — sem confirmação
+    toggleAmbassador.mutate({ companyId: id });
+  }
+
+  function confirmToggleAmbassador() {
+    toggleAmbassador.mutate(
+      { companyId: id },
+      { onSuccess: () => setAmbassadorConfirmOpen(false) },
+    );
+  }
+
+  const statusLabel = STATUS_BADGE[newStatus]?.label ?? newStatus;
+
   return (
     <div className="flex flex-col gap-6">
       {/* Breadcrumb */}
@@ -75,6 +123,8 @@ export default function EmpresaDetailPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
+          {/* Eyebrow accent */}
+          <div className="mb-3 h-[3px] w-8 rounded-full bg-[var(--color-brand-accent)]" />
           <div className="flex items-center gap-3">
             <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)]">
               {company.name}
@@ -82,7 +132,7 @@ export default function EmpresaDetailPage() {
             <Badge tone={badge.tone}>{badge.label}</Badge>
             {company.is_ambassador && (
               <span className="rounded-[var(--radius-full)] bg-[var(--color-warning-100)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-warning-700)]">
-                ⭐ Embaixador
+                Embaixador
               </span>
             )}
           </div>
@@ -98,11 +148,11 @@ export default function EmpresaDetailPage() {
         <Button
           size="sm"
           variant={company.is_ambassador ? 'secondary' : 'primary'}
-          onClick={() => toggleAmbassador.mutate({ companyId: id })}
+          onClick={handleToggleAmbassador}
           disabled={toggleAmbassador.isPending}
         >
           {toggleAmbassador.isPending
-            ? 'Processando…'
+            ? 'Processando...'
             : company.is_ambassador
               ? 'Remover embaixador'
               : 'Tornar embaixador'}
@@ -121,13 +171,10 @@ export default function EmpresaDetailPage() {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => {
-                updateStatus.mutate({ companyId: id, status: newStatus as 'trial' | 'active' | 'inactive' | 'suspended' | 'cancelled' });
-                setNewStatus('');
-              }}
+              onClick={handleStatusChange}
               disabled={updateStatus.isPending}
             >
-              {updateStatus.isPending ? 'Salvando…' : 'Salvar status'}
+              {updateStatus.isPending ? 'Salvando...' : 'Salvar status'}
             </Button>
           )}
         </div>
@@ -137,7 +184,14 @@ export default function EmpresaDetailPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Dados da empresa */}
         <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
-          <h3 className="text-[14px] font-semibold text-[var(--color-text-primary)]">Dados</h3>
+          <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[var(--color-text-primary)]">
+            <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-text-tertiary)]" fill="none">
+              <path d="M2 14V4a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 10 4v10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M10 7.5h1.5A1.5 1.5 0 0 1 13 9v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M1 14h14" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
+            Dados
+          </h3>
           <div className="mt-3 flex flex-col gap-2 text-[13px]">
             <Row label="Plano" value={company.plan} />
             <Row label="CNPJ" value={company.cnpj} />
@@ -152,7 +206,14 @@ export default function EmpresaDetailPage() {
 
         {/* Assinatura */}
         <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
-          <h3 className="text-[14px] font-semibold text-[var(--color-text-primary)]">Assinatura</h3>
+          <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[var(--color-text-primary)]">
+            <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-text-tertiary)]" fill="none">
+              <rect x="1.5" y="3" width="13" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+              <path d="M1.5 6.5h13" stroke="currentColor" strokeWidth="1.2" />
+              <path d="M4 10h3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
+            Assinatura
+          </h3>
           {company.is_ambassador ? (
             <p className="mt-3 text-[13px] text-[var(--color-success-700)]">Embaixador — mensalidade gratuita</p>
           ) : subscription ? (
@@ -182,7 +243,13 @@ export default function EmpresaDetailPage() {
 
       {/* Membros */}
       <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
-        <h3 className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+        <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[var(--color-text-primary)]">
+          <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-text-tertiary)]" fill="none">
+            <circle cx="5.5" cy="5.5" r="2" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M1.5 13.5c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+            <circle cx="11" cy="6.5" r="1.5" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M11 10.5c1.5 0 2.5 1.2 2.5 2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          </svg>
           Equipe ({membersList.length} membro{membersList.length !== 1 ? 's' : ''})
         </h3>
         {membersList.length === 0 ? (
@@ -207,6 +274,34 @@ export default function EmpresaDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Modal: confirmar mudança de status perigosa */}
+      <ConfirmModal
+        open={statusConfirmOpen}
+        title={`Alterar status para "${statusLabel}"?`}
+        description={
+          newStatus === 'cancelled'
+            ? 'Esta ação marcará a empresa como cancelada. A empresa perderá acesso à plataforma e os dados serão retidos por 90 dias.'
+            : 'Esta ação suspenderá a empresa. A empresa perderá acesso temporariamente à plataforma até que o status seja alterado.'
+        }
+        confirmLabel={newStatus === 'cancelled' ? 'Cancelar empresa' : 'Suspender empresa'}
+        tone="danger"
+        loading={updateStatus.isPending}
+        onConfirm={confirmStatusChange}
+        onCancel={() => { setStatusConfirmOpen(false); setNewStatus(''); }}
+      />
+
+      {/* Modal: confirmar remoção de embaixador */}
+      <ConfirmModal
+        open={ambassadorConfirmOpen}
+        title="Remover status de embaixador?"
+        description="Tem certeza? O cupom será desativado e a empresa passará a ser cobrada normalmente."
+        confirmLabel="Remover embaixador"
+        tone="warning"
+        loading={toggleAmbassador.isPending}
+        onConfirm={confirmToggleAmbassador}
+        onCancel={() => setAmbassadorConfirmOpen(false)}
+      />
     </div>
   );
 }

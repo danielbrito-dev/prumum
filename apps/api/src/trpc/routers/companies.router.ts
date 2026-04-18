@@ -42,7 +42,7 @@ export const companiesRouter = router({
     .query(async ({ ctx, input }) => {
       const { data, error } = await ctx.supabase
         .from('companies')
-        .select('id, name, slug, cnpj, phone, email, website, logo_url, address_zip, address_street, address_number, address_neighborhood, address_city, address_state, status, plan, created_at, updated_at')
+        .select('id, name, slug, cnpj, phone, email, website, logo_url, address_zip, address_street, address_number, address_neighborhood, address_city, address_state, is_ambassador, ambassador_coupon_id, status, plan, created_at, updated_at')
         .eq('id', input.companyId)
         .single();
 

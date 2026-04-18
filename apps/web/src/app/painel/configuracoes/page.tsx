@@ -130,6 +130,16 @@ export default function ConfiguracoesPage() {
     { enabled: !!companyId },
   );
 
+  const { data: ambassadorInfo } = trpc.coupons.getAmbassadorInfo.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const { data: couponUsage } = trpc.coupons.getUsage.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
   const { data: me } = trpc.auth.me.useQuery();
 
   const myMembership = me?.memberships?.find(
@@ -159,6 +169,8 @@ export default function ConfiguracoesPage() {
 
   const [billingType, setBillingType] = useState<'PIX' | 'BOLETO' | 'CREDIT_CARD'>('PIX');
   const [subError, setSubError] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState('');
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   /* ── pre-fill ──────────────────────────────────────────── */
 
@@ -209,6 +221,15 @@ export default function ConfiguracoesPage() {
       utils.billing.listPayments.invalidate();
     },
     onError: (err) => setSubError(err.message),
+  });
+
+  const applyCoupon = trpc.coupons.apply.useMutation({
+    onSuccess: () => {
+      setCouponError(null);
+      setCouponCode('');
+      utils.coupons.getUsage.invalidate();
+    },
+    onError: (err) => setCouponError(err.message),
   });
 
   /* ── submit dados ──────────────────────────────────────── */
@@ -275,6 +296,14 @@ export default function ConfiguracoesPage() {
     if (!companyId) return;
     setSubError(null);
     createSubscription.mutate({ companyId, billingType });
+  }
+
+  /* ── aplicar cupom ─────────────────────────────────────── */
+
+  function onApplyCoupon() {
+    if (!companyId || !couponCode.trim()) return;
+    setCouponError(null);
+    applyCoupon.mutate({ companyId, code: couponCode.trim() });
   }
 
   /* ── loading state ─────────────────────────────────────── */
@@ -434,12 +463,62 @@ export default function ConfiguracoesPage() {
       {activeTab === 'financeiro' && (
         <Reveal delay={isOwner ? 80 : 120}>
           <div className="flex flex-col gap-8">
+            {/* Banner de Embaixador */}
+            {ambassadorInfo && (
+              <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border-2 border-[var(--color-warning-300)] bg-gradient-to-br from-[var(--color-warning-50)] to-[var(--color-bg-surface)] p-5">
+                <div className="flex items-center gap-2">
+                  <svg viewBox="0 0 16 16" className="h-5 w-5 text-[var(--color-warning-500)]" fill="none">
+                    <path d="M8 1l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 11.8 3.8 14l.8-4.7L1.2 6l4.7-.7L8 1z" fill="currentColor" stroke="currentColor" strokeWidth="0.5" />
+                  </svg>
+                  <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+                    Você é um Embaixador Prumum
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-2 text-[13px]">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[var(--color-text-tertiary)]">Seu cupom:</span>
+                    <span className="rounded-[var(--radius-sm)] bg-[var(--color-warning-100)] px-2 py-0.5 font-mono text-[13px] font-semibold text-[var(--color-warning-700)]">
+                      {ambassadorInfo.couponCode}
+                    </span>
+                  </div>
+                  <p className="text-[var(--color-text-secondary)]">
+                    <span className="text-[var(--color-text-tertiary)]">Desconto para indicados:</span>{' '}
+                    <span className="font-medium text-[var(--color-text-primary)]">{ambassadorInfo.discountPercent}%</span>
+                  </p>
+                  <p className="text-[var(--color-text-secondary)]">
+                    <span className="text-[var(--color-text-tertiary)]">Sua comissão:</span>{' '}
+                    <span className="font-medium text-[var(--color-text-primary)]">
+                      {ambassadorInfo.commissionPercent}% ({formatCurrency(ambassadorInfo.commissionPerReferral)} por indicado/mês)
+                    </span>
+                  </p>
+                  <p className="text-[var(--color-text-secondary)]">
+                    <span className="text-[var(--color-text-tertiary)]">Indicados ativos:</span>{' '}
+                    <span className="font-medium text-[var(--color-text-primary)]">{ambassadorInfo.activeReferrals}</span>
+                  </p>
+                  <p className="text-[var(--color-text-secondary)]">
+                    <span className="text-[var(--color-text-tertiary)]">Ganho mensal estimado:</span>{' '}
+                    <span className="font-semibold text-[var(--color-success-600)]">
+                      {formatCurrency(ambassadorInfo.totalMonthlyCommission)}
+                    </span>
+                  </p>
+                </div>
+
+                <p className="mt-1 text-[13px] font-medium text-[var(--color-warning-700)]">
+                  Como embaixador, sua mensalidade é gratuita.
+                </p>
+              </div>
+            )}
+
             {/* Assinatura */}
             {loadingSub ? (
               <div className="flex flex-col gap-3">
                 <div className="h-5 w-40 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
                 <div className="h-24 animate-pulse rounded-[var(--radius-lg)] bg-[var(--color-bg-surface-subtle)]" />
               </div>
+            ) : company?.is_ambassador ? (
+              /* embaixador — sem assinatura necessária */
+              null
             ) : subscription && subscription.status === 'ACTIVE' ? (
               /* ── assinatura ativa ─────────────────────────── */
               <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
@@ -456,7 +535,7 @@ export default function ConfiguracoesPage() {
                 <div className="flex flex-col gap-1.5 text-[13px] text-[var(--color-text-secondary)]">
                   <p>
                     <span className="text-[var(--color-text-tertiary)]">Plano:</span>{' '}
-                    Piloto &middot; {subscription.value != null ? formatCurrency(subscription.value) : 'R$ 99,00'}/mês
+                    Piloto &middot; {subscription.value != null ? formatCurrency(subscription.value) : 'R$ 500,00'}/mês
                   </p>
                   <p>
                     <span className="text-[var(--color-text-tertiary)]">Pagamento:</span>{' '}
@@ -481,11 +560,61 @@ export default function ConfiguracoesPage() {
                 </div>
 
                 <div className="flex flex-col gap-1 text-[13px] text-[var(--color-text-secondary)]">
-                  <p className="text-[15px] font-medium text-[var(--color-text-primary)]">
-                    Plano Piloto — R$ 99/mês
-                  </p>
+                  {couponUsage?.coupon ? (
+                    <p className="text-[15px] font-medium text-[var(--color-text-primary)]">
+                      Plano Piloto —{' '}
+                      <span className="text-[var(--color-text-tertiary)] line-through">
+                        {formatCurrency(500)}
+                      </span>{' '}
+                      {formatCurrency(500 * (1 - couponUsage.coupon.discount_percent / 100))}/mês
+                    </p>
+                  ) : (
+                    <p className="text-[15px] font-medium text-[var(--color-text-primary)]">
+                      Plano Piloto — {formatCurrency(500)}/mês
+                    </p>
+                  )}
                   <p>Acesso completo a todas as funcionalidades da plataforma.</p>
                 </div>
+
+                {/* Cupom aplicado */}
+                {couponUsage?.coupon && (
+                  <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-success-200)] bg-[var(--color-success-50)] px-3 py-2">
+                    <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[var(--color-success-600)]" fill="none">
+                      <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.2" />
+                      <path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <p className="text-[13px] text-[var(--color-success-700)]">
+                      Cupom <span className="font-semibold">{couponUsage.coupon.code}</span> aplicado — {couponUsage.coupon.discount_percent}% de desconto por {couponUsage.coupon.duration_months} meses
+                    </p>
+                  </div>
+                )}
+
+                {/* Input de cupom (apenas quando não tem cupom aplicado e é owner) */}
+                {isOwner && !couponUsage && (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-[13px] font-medium text-[var(--color-text-primary)]">
+                      Tem um cupom?
+                    </p>
+                    <div className="flex gap-2">
+                      <Input
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                        placeholder="Digite o código"
+                        className="flex-1 font-mono uppercase"
+                      />
+                      <Button
+                        type="button"
+                        onClick={onApplyCoupon}
+                        disabled={applyCoupon.isPending || !couponCode.trim()}
+                      >
+                        {applyCoupon.isPending ? 'Aplicando...' : 'Aplicar'}
+                      </Button>
+                    </div>
+                    {couponError && (
+                      <p className="text-[13px] text-[var(--color-error-600)]">{couponError}</p>
+                    )}
+                  </div>
+                )}
 
                 {isOwner && (
                   <>

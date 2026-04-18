@@ -111,6 +111,8 @@ export interface Database {
           address_neighborhood: string | null;
           address_city: string | null;
           address_state: string | null;
+          is_ambassador: boolean;
+          ambassador_coupon_id: string | null;
           status: CompanyStatus;
           plan: CompanyPlan;
           created_at: string;
@@ -131,6 +133,8 @@ export interface Database {
           address_neighborhood?: string | null;
           address_city?: string | null;
           address_state?: string | null;
+          is_ambassador?: boolean;
+          ambassador_coupon_id?: string | null;
           status?: CompanyStatus;
           plan?: CompanyPlan;
           created_at?: string;
@@ -150,6 +154,8 @@ export interface Database {
           address_neighborhood?: string | null;
           address_city?: string | null;
           address_state?: string | null;
+          is_ambassador?: boolean;
+          ambassador_coupon_id?: string | null;
           status?: CompanyStatus;
           plan?: CompanyPlan;
           updated_at?: string;
@@ -824,6 +830,67 @@ export interface Database {
           visibility?: FileVisibility;
           created_by_user_id?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      coupons: {
+        Row: {
+          id: string;
+          code: string;
+          owner_name: string;
+          owner_email: string | null;
+          owner_pix_key: string | null;
+          owner_company_id: string | null;
+          discount_percent: number;
+          commission_percent: number;
+          duration_months: number;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          owner_name: string;
+          owner_email?: string | null;
+          owner_pix_key?: string | null;
+          owner_company_id?: string | null;
+          discount_percent?: number;
+          commission_percent?: number;
+          duration_months?: number;
+          status?: string;
+        };
+        Update: {
+          code?: string;
+          owner_name?: string;
+          owner_email?: string | null;
+          owner_pix_key?: string | null;
+          status?: string;
+        };
+        Relationships: [];
+      };
+
+      coupon_usages: {
+        Row: {
+          id: string;
+          coupon_id: string;
+          company_id: string;
+          applied_at: string;
+          expires_at: string;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          coupon_id: string;
+          company_id: string;
+          applied_at?: string;
+          expires_at: string;
+          status?: string;
+        };
+        Update: {
+          status?: string;
         };
         Relationships: [];
       };

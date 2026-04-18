@@ -52,12 +52,21 @@ export const billingRouter = router({
       // Busca dados da company
       const { data: company } = await ctx.supabase
         .from('companies')
-        .select('id, name, cnpj, email, phone')
+        .select('id, name, cnpj, email, phone, is_ambassador')
         .eq('id', input.companyId)
         .single();
 
       if (!company)
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Empresa não encontrada.' });
+
+      // Embaixadores não precisam de assinatura
+      if (company.is_ambassador) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Embaixadores não precisam de assinatura.',
+        });
+      }
+
       if (!company.cnpj)
         throw new TRPCError({
           code: 'BAD_REQUEST',
@@ -85,7 +94,30 @@ export const billingRouter = router({
         customerId = (customer as { id: string }).id;
       }
 
-      // Cria assinatura (R$99/mês — piloto)
+      // Verifica se há cupom ativo para aplicar desconto
+      const BASE_VALUE = 500.0;
+      let subscriptionValue = BASE_VALUE;
+
+      const { data: couponUsage } = await ctx.supabase
+        .from('coupon_usages')
+        .select('id, coupon_id, status')
+        .eq('company_id', input.companyId)
+        .eq('status', 'active')
+        .maybeSingle();
+
+      if (couponUsage) {
+        const { data: coupon } = await ctx.supabase
+          .from('coupons')
+          .select('discount_percent')
+          .eq('id', couponUsage.coupon_id)
+          .single();
+
+        if (coupon) {
+          subscriptionValue = BASE_VALUE * (1 - coupon.discount_percent / 100);
+        }
+      }
+
+      // Cria assinatura no Asaas
       const nextDueDate = new Date();
       nextDueDate.setDate(nextDueDate.getDate() + 30);
       const dueDateStr = nextDueDate.toISOString().split('T')[0]!;
@@ -93,7 +125,7 @@ export const billingRouter = router({
       const subscription = await asaas.createSubscription({
         customer: customerId!,
         billingType: input.billingType,
-        value: 99.0,
+        value: subscriptionValue,
         cycle: 'MONTHLY',
         description: 'Prumum — Assinatura mensal',
         nextDueDate: dueDateStr,
@@ -109,7 +141,7 @@ export const billingRouter = router({
           plan: 'pilot',
           status: (subscription as { status: string }).status,
           billing_type: input.billingType,
-          value: 99.0,
+          value: subscriptionValue,
           next_due_date: dueDateStr,
         })
         .select('*')

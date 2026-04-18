@@ -223,7 +223,7 @@ export default function ConfiguracoesPage() {
     onError: (err) => setSubError(err.message),
   });
 
-  const applyCoupon = trpc.coupons.apply.useMutation({
+  const applyCoupon = trpc.coupons.applyCoupon.useMutation({
     onSuccess: () => {
       setCouponError(null);
       setCouponCode('');

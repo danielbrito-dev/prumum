@@ -20,7 +20,7 @@ export const couponsRouter = router({
     }),
 
   /** Aplica um cupom a uma empresa */
-  apply: authedProcedure
+  applyCoupon: authedProcedure
     .input(z.object({ companyId: z.string().uuid(), code: z.string().trim().min(1) }))
     .mutation(async ({ ctx, input }) => {
       await requireCompanyRole(ctx.supabase, input.companyId, ['owner']);

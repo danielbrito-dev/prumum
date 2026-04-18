@@ -9,7 +9,11 @@ import { appRouter } from './trpc/app.router';
 import { createTrpcContext } from './trpc/context';
 
 function getAllowedOrigins(): string[] {
-  const origins = new Set<string>(['http://localhost:3000', 'http://localhost:3001']);
+  const origins = new Set<string>([
+    'http://localhost:3000',
+    'http://localhost:3001',
+    'https://admin.prumum.com',
+  ]);
   const webUrl = process.env.WEB_URL;
   if (webUrl) {
     origins.add(webUrl);

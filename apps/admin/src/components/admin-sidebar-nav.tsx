@@ -33,6 +33,17 @@ const navItems = [
     ),
     color: '#3b82f6',
   },
+  {
+    href: '/emails',
+    label: 'Emails',
+    icon: (
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+        <rect x="2" y="4" width="16" height="12" rx="2" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M2 6l8 5 8-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+    color: '#c46a4a',
+  },
 ];
 
 function isActive(pathname: string, href: string, exact?: boolean) {

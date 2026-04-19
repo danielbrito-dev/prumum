@@ -154,6 +154,7 @@ export default function ConfiguracoesPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState('');
+  const [notifyClient, setNotifyClient] = useState(false);
   const [dadosError, setDadosError] = useState<string | null>(null);
   const [dadosSaved, setDadosSaved] = useState(false);
   const [dadosInit, setDadosInit] = useState(false);
@@ -181,6 +182,7 @@ export default function ConfiguracoesPage() {
       setEmail(company.email ?? '');
       setPhone(company.phone ?? '');
       setWebsite(company.website ?? '');
+      setNotifyClient(company.notify_client_on_new_item ?? false);
       setDadosInit(true);
     }
   }, [company, dadosInit]);
@@ -252,6 +254,7 @@ export default function ConfiguracoesPage() {
         email: email.trim() || null,
         phone: phone.trim() || null,
         website: website.trim() || null,
+        notifyClientOnNewItem: notifyClient,
       },
       {
         onSuccess: () => {
@@ -423,6 +426,27 @@ export default function ConfiguracoesPage() {
                 disabled={!isOwner}
                 placeholder="https://..."
               />
+            </div>
+
+            {/* Notificações */}
+            <div className="border-t border-[var(--color-border-default)] pt-5">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={notifyClient}
+                  onChange={(e) => setNotifyClient(e.target.checked)}
+                  disabled={!isOwner}
+                  className="h-4 w-4 rounded border-[var(--color-border-default)] accent-[var(--color-brand-accent)]"
+                />
+                <div>
+                  <span className="text-[14px] font-medium text-[var(--color-text-primary)]">
+                    Notificar cliente por email
+                  </span>
+                  <p className="text-[12px] text-[var(--color-text-tertiary)]">
+                    Envia um email automático para o cliente quando um novo material com visibilidade &quot;cliente&quot; é adicionado ao projeto.
+                  </p>
+                </div>
+              </label>
             </div>
 
             {/* Logo placeholder */}

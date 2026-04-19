@@ -17,6 +17,7 @@ const updateCompanyInput = z.object({
   addressNeighborhood: z.string().nullable().optional(),
   addressCity: z.string().nullable().optional(),
   addressState: z.string().nullable().optional(),
+  notifyClientOnNewItem: z.boolean().optional(),
 });
 
 export const companiesRouter = router({
@@ -42,7 +43,7 @@ export const companiesRouter = router({
     .query(async ({ ctx, input }) => {
       const { data, error } = await ctx.supabase
         .from('companies')
-        .select('id, name, slug, cnpj, phone, email, website, logo_url, address_zip, address_street, address_number, address_neighborhood, address_city, address_state, is_ambassador, ambassador_coupon_id, status, plan, created_at, updated_at')
+        .select('id, name, slug, cnpj, phone, email, website, logo_url, address_zip, address_street, address_number, address_neighborhood, address_city, address_state, is_ambassador, ambassador_coupon_id, notify_client_on_new_item, status, plan, created_at, updated_at')
         .eq('id', input.companyId)
         .single();
 
@@ -71,6 +72,7 @@ export const companiesRouter = router({
       address_neighborhood?: string | null;
       address_city?: string | null;
       address_state?: string | null;
+      notify_client_on_new_item?: boolean;
     } = {};
     if (input.name !== undefined) patch.name = input.name;
     if (input.cnpj !== undefined) patch.cnpj = input.cnpj;
@@ -84,12 +86,13 @@ export const companiesRouter = router({
     if (input.addressNeighborhood !== undefined) patch.address_neighborhood = input.addressNeighborhood;
     if (input.addressCity !== undefined) patch.address_city = input.addressCity;
     if (input.addressState !== undefined) patch.address_state = input.addressState;
+    if (input.notifyClientOnNewItem !== undefined) patch.notify_client_on_new_item = input.notifyClientOnNewItem;
 
     const { data, error } = await ctx.supabase
       .from('companies')
       .update(patch)
       .eq('id', input.companyId)
-      .select('id, name, slug, cnpj, phone, email, website, logo_url, address_zip, address_street, address_number, address_neighborhood, address_city, address_state, status, plan')
+      .select('id, name, slug, cnpj, phone, email, website, logo_url, address_zip, address_street, address_number, address_neighborhood, address_city, address_state, notify_client_on_new_item, status, plan')
       .single();
 
     if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });

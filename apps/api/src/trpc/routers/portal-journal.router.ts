@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { router, authedProcedure } from '../trpc';
 import { requireCompanyRole } from '../authz';
 import type { FileVisibility } from '@prumum/db';
+import { notifyClientOnNewItem } from '../../services/client-notification.service';
 
 export const portalJournalRouter = router({
   list: authedProcedure
@@ -73,6 +74,16 @@ export const portalJournalRouter = router({
       if (error) {
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao criar registro. Tente novamente.' });
       }
+
+      // Notificar cliente (fire-and-forget)
+      notifyClientOnNewItem({
+        companyId: input.companyId,
+        projectId: input.projectId,
+        sectionLabel: 'Diário',
+        itemTitle: input.title,
+        visibility: input.visibility,
+      }).catch(console.error);
+
       return data;
     }),
 

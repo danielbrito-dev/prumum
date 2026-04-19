@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { router, authedProcedure } from '../trpc';
 import { requireCompanyRole } from '../authz';
 import type { DeliveryContentType, FileVisibility } from '@prumum/db';
+import { notifyClientOnNewItem } from '../../services/client-notification.service';
 
 export const portalImagesRouter = router({
   listCategories: authedProcedure
@@ -83,6 +84,16 @@ export const portalImagesRouter = router({
       if (error) {
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao criar material. Tente novamente.' });
       }
+
+      // Notificar cliente (fire-and-forget)
+      notifyClientOnNewItem({
+        companyId: input.companyId,
+        projectId: input.projectId,
+        sectionLabel: 'Imagens e 3D',
+        itemTitle: input.title,
+        visibility: input.visibility,
+      }).catch(console.error);
+
       return data;
     }),
 

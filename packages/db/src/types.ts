@@ -114,6 +114,7 @@ export interface Database {
           address_state: string | null;
           is_ambassador: boolean;
           ambassador_coupon_id: string | null;
+          notify_client_on_new_item: boolean;
           status: CompanyStatus;
           plan: CompanyPlan;
           created_at: string;
@@ -136,6 +137,7 @@ export interface Database {
           address_state?: string | null;
           is_ambassador?: boolean;
           ambassador_coupon_id?: string | null;
+          notify_client_on_new_item?: boolean;
           status?: CompanyStatus;
           plan?: CompanyPlan;
           created_at?: string;
@@ -157,6 +159,7 @@ export interface Database {
           address_state?: string | null;
           is_ambassador?: boolean;
           ambassador_coupon_id?: string | null;
+          notify_client_on_new_item?: boolean;
           status?: CompanyStatus;
           plan?: CompanyPlan;
           updated_at?: string;

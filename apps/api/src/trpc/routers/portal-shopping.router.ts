@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { router, authedProcedure } from '../trpc';
 import { requireCompanyRole } from '../authz';
 import type { DeliveryContentType, FileVisibility } from '@prumum/db';
+import { notifyClientOnNewItem } from '../../services/client-notification.service';
 
 export const portalShoppingRouter = router({
   listCategories: authedProcedure
@@ -66,6 +67,16 @@ export const portalShoppingRouter = router({
         .select('id, company_id, project_id, category, title, description, content_type, visibility, created_by_user_id, created_at, updated_at')
         .single();
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao criar lista. Tente novamente.' });
+
+      // Notificar cliente (fire-and-forget)
+      notifyClientOnNewItem({
+        companyId: input.companyId,
+        projectId: input.projectId,
+        sectionLabel: 'Lista de compras',
+        itemTitle: input.title,
+        visibility: input.visibility,
+      }).catch(console.error);
+
       return data;
     }),
 

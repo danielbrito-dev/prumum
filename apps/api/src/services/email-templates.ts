@@ -401,6 +401,66 @@ export function ambassadorInviteTemplate(companyName: string, couponCode: string
 
 // ── 9. Embaixador — como ganhar mais ───────────────────────────────
 
+// ── Notificação de novo material ao cliente ───────────────────────
+
+const sectionIcons: Record<string, string> = {
+  'Entregas': '&#128230;',
+  'Imagens e 3D': '&#128247;',
+  'Lista de compras': '&#128722;',
+  'Diário': '&#128221;',
+};
+
+export function newItemNotificationTemplate(params: {
+  clientName: string;
+  companyName: string;
+  projectName: string;
+  sectionLabel: string;
+  itemTitle: string;
+}): { subject: string; html: string } {
+  const icon = sectionIcons[params.sectionLabel] ?? '&#128196;';
+
+  const html = baseLayout(`
+    <tr>
+      <td style="color:#1F2937;font-size:22px;font-weight:600;padding-bottom:16px;">
+        Novo material disponível
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:24px;">
+        Olá, <strong style="color:#2F3A4A;">${params.clientName}</strong>!
+        <strong style="color:#2F3A4A;">${params.companyName}</strong> adicionou um novo item ao seu projeto
+        <strong style="color:#2F3A4A;">${params.projectName}</strong>.
+      </td>
+    </tr>
+    <tr>
+      <td style="padding-bottom:24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;">
+          <tr>
+            <td style="background:#F9FAFB;padding:16px 20px;">
+              <div style="font-size:13px;color:#98A2B3;margin-bottom:6px;">
+                ${icon} ${params.sectionLabel}
+              </div>
+              <div style="font-size:16px;font-weight:600;color:#1F2937;">
+                ${params.itemTitle}
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:24px;">
+        Acesse o portal para visualizar o conteúdo completo.
+      </td>
+    </tr>
+    ${ctaButton('Ver no portal', 'https://www.prumum.com/cliente')}
+  `);
+
+  return { subject: `${params.companyName} adicionou um novo material ao seu projeto`, html };
+}
+
+// ── 9. Embaixador — como ganhar mais ───────────────────────────────
+
 export function ambassadorTipsTemplate(companyName: string, couponCode: string): { subject: string; html: string } {
   const html = baseLayout(`
     <tr>

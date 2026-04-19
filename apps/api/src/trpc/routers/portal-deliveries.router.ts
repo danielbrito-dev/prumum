@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { router, authedProcedure } from '../trpc';
 import { requireCompanyRole } from '../authz';
 import type { DeliveryContentType, FileVisibility, PortalSectionType } from '@prumum/db';
+import { notifyClientOnNewItem } from '../../services/client-notification.service';
 
 export const portalDeliveriesRouter = router({
   /** Categorias distintas já usadas na company (para autocomplete). */
@@ -118,6 +119,16 @@ export const portalDeliveriesRouter = router({
         }
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao criar entrega. Tente novamente.' });
       }
+
+      // Notificar cliente (fire-and-forget)
+      notifyClientOnNewItem({
+        companyId: input.companyId,
+        projectId: input.projectId,
+        sectionLabel: 'Entregas',
+        itemTitle: input.title,
+        visibility: input.visibility,
+      }).catch(console.error);
+
       return data;
     }),
 

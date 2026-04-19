@@ -59,6 +59,12 @@ const billingTypeLabels: Record<string, string> = {
   CREDIT_CARD: 'Cartão de crédito',
 };
 
+const PLAN_CARDS: { key: 'starter' | 'pro' | 'enterprise'; label: string; price: number; projectsLabel: string; clientsLabel: string }[] = [
+  { key: 'starter', label: 'Starter', price: 99, projectsLabel: '3 projetos ativos', clientsLabel: 'Clientes ilimitados' },
+  { key: 'pro', label: 'Pro', price: 249, projectsLabel: '6 projetos ativos', clientsLabel: 'Clientes ilimitados' },
+  { key: 'enterprise', label: 'Enterprise', price: 500, projectsLabel: 'Projetos ilimitados', clientsLabel: 'Clientes ilimitados' },
+];
+
 function paymentStatusBadge(status: string) {
   switch (status) {
     case 'CONFIRMED':
@@ -130,6 +136,11 @@ export default function ConfiguracoesPage() {
     { enabled: !!companyId },
   );
 
+  const { data: planInfo } = trpc.billing.getPlanInfo.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
   const { data: ambassadorInfo } = trpc.coupons.getAmbassadorInfo.useQuery(
     { companyId: companyId! },
     { enabled: !!companyId },
@@ -169,6 +180,7 @@ export default function ConfiguracoesPage() {
   /* ── estado — financeiro ───────────────────────────────── */
 
   const [billingType, setBillingType] = useState<'PIX' | 'BOLETO' | 'CREDIT_CARD'>('PIX');
+  const [selectedPlan, setSelectedPlan] = useState<'starter' | 'pro' | 'enterprise'>('starter');
   const [subError, setSubError] = useState<string | null>(null);
   const [couponCode, setCouponCode] = useState('');
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -221,6 +233,8 @@ export default function ConfiguracoesPage() {
       setSubError(null);
       utils.billing.getSubscription.invalidate();
       utils.billing.listPayments.invalidate();
+      utils.billing.getPlanInfo.invalidate();
+      utils.companies.get.invalidate();
     },
     onError: (err) => setSubError(err.message),
   });
@@ -295,10 +309,11 @@ export default function ConfiguracoesPage() {
 
   /* ── subscribe ─────────────────────────────────────────── */
 
-  function onSubscribe() {
+  function onSubscribe(plan: 'starter' | 'pro' | 'enterprise') {
     if (!companyId) return;
     setSubError(null);
-    createSubscription.mutate({ companyId, billingType });
+    setSelectedPlan(plan);
+    createSubscription.mutate({ companyId, plan, billingType });
   }
 
   /* ── aplicar cupom ─────────────────────────────────────── */
@@ -487,6 +502,36 @@ export default function ConfiguracoesPage() {
       {activeTab === 'financeiro' && (
         <Reveal delay={isOwner ? 80 : 120}>
           <div className="flex flex-col gap-8">
+            {/* Banner plano gratuito */}
+            {planInfo && planInfo.plan === 'free' && !company?.is_ambassador && (
+              <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-info-200)] bg-[var(--color-info-50)] p-5">
+                <div className="flex items-center gap-2">
+                  <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-info-600)]" fill="none">
+                    <path d="M4 11l2-6h4l2 6M5 8h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="8" cy="14" r="1" fill="currentColor" />
+                  </svg>
+                  <span className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                    Você está no plano gratuito
+                  </span>
+                </div>
+                <p className="text-[13px] text-[var(--color-text-secondary)]">
+                  Clientes: {planInfo.usage.clients}/{planInfo.limits.maxClients ?? '∞'} ativos
+                  {' · '}
+                  Projetos: {planInfo.usage.projects}/{planInfo.limits.maxProjects ?? '∞'}
+                </p>
+                <p className="text-[13px] text-[var(--color-text-secondary)]">
+                  Faça upgrade para desbloquear mais projetos e clientes ilimitados.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('plan-cards')?.scrollIntoView({ behavior: 'smooth' })}
+                  className="self-start text-[13px] font-medium text-[var(--color-brand-accent)] hover:underline"
+                >
+                  Ver planos
+                </button>
+              </div>
+            )}
+
             {/* Banner de Embaixador */}
             {ambassadorInfo && (
               <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border-2 border-[var(--color-warning-300)] bg-gradient-to-br from-[var(--color-warning-50)] to-[var(--color-bg-surface)] p-5">
@@ -559,7 +604,9 @@ export default function ConfiguracoesPage() {
                 <div className="flex flex-col gap-1.5 text-[13px] text-[var(--color-text-secondary)]">
                   <p>
                     <span className="text-[var(--color-text-tertiary)]">Plano:</span>{' '}
-                    Piloto &middot; {subscription.value != null ? formatCurrency(subscription.value) : 'R$ 500,00'}/mês
+                    {planInfo ? ({ free: 'Gratuito', pilot: 'Piloto', starter: 'Starter', pro: 'Pro', enterprise: 'Enterprise' }[planInfo.plan] ?? planInfo.plan) : 'Piloto'}
+                    {' · '}
+                    {subscription.value != null ? formatCurrency(subscription.value) : '—'}/mês
                   </p>
                   <p>
                     <span className="text-[var(--color-text-tertiary)]">Pagamento:</span>{' '}
@@ -572,34 +619,52 @@ export default function ConfiguracoesPage() {
                     </p>
                   )}
                 </div>
+
+                {/* Cards dos outros planos (desabilitados por enquanto) */}
+                <div id="plan-cards" className="mt-2 grid gap-3 sm:grid-cols-3">
+                  {PLAN_CARDS.map((pc) => {
+                    const isCurrent = planInfo?.plan === pc.key;
+                    const discountPercent = couponUsage?.coupon?.discount_percent ?? 0;
+                    const discounted = discountPercent > 0 ? pc.price * (1 - discountPercent / 100) : null;
+                    return (
+                      <div
+                        key={pc.key}
+                        className={`flex flex-col gap-3 rounded-[var(--radius-lg)] border p-4 ${
+                          isCurrent
+                            ? 'border-[var(--color-brand-primary)] bg-[var(--color-bg-surface)]'
+                            : 'border-[var(--color-border-default)] bg-[var(--color-bg-surface)] opacity-60'
+                        }`}
+                      >
+                        <span className="text-[14px] font-semibold text-[var(--color-text-primary)]">{pc.label}</span>
+                        <div className="text-[13px] text-[var(--color-text-secondary)]">
+                          {discounted != null ? (
+                            <>
+                              <span className="line-through text-[var(--color-text-tertiary)]">{formatCurrency(pc.price)}</span>{' '}
+                              <span className="font-semibold text-[var(--color-text-primary)]">{formatCurrency(discounted)}/mês</span>
+                            </>
+                          ) : (
+                            <span className="font-semibold text-[var(--color-text-primary)]">{formatCurrency(pc.price)}/mês</span>
+                          )}
+                        </div>
+                        <ul className="flex flex-col gap-1 text-[12px] text-[var(--color-text-secondary)]">
+                          <li>{pc.projectsLabel}</li>
+                          <li>{pc.clientsLabel}</li>
+                        </ul>
+                        {isCurrent ? (
+                          <Badge tone="success">Plano atual</Badge>
+                        ) : (
+                          <Button disabled className="mt-auto text-[12px]">
+                            Mudar plano
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             ) : (
-              /* ── sem assinatura ───────────────────────────── */
-              <div className="flex flex-col gap-5 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
-                <div className="flex items-center gap-2">
-                  <CreditCardIcon />
-                  <span className="text-[14px] font-semibold text-[var(--color-text-primary)]">
-                    Assinatura Prumum
-                  </span>
-                </div>
-
-                <div className="flex flex-col gap-1 text-[13px] text-[var(--color-text-secondary)]">
-                  {couponUsage?.coupon ? (
-                    <p className="text-[15px] font-medium text-[var(--color-text-primary)]">
-                      Plano Piloto —{' '}
-                      <span className="text-[var(--color-text-tertiary)] line-through">
-                        {formatCurrency(500)}
-                      </span>{' '}
-                      {formatCurrency(500 * (1 - couponUsage.coupon.discount_percent / 100))}/mês
-                    </p>
-                  ) : (
-                    <p className="text-[15px] font-medium text-[var(--color-text-primary)]">
-                      Plano Piloto — {formatCurrency(500)}/mês
-                    </p>
-                  )}
-                  <p>Acesso completo a todas as funcionalidades da plataforma.</p>
-                </div>
-
+              /* ── sem assinatura — cards de planos ────────── */
+              <div className="flex flex-col gap-5">
                 {/* Cupom aplicado */}
                 {couponUsage?.coupon && (
                   <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-success-200)] bg-[var(--color-success-50)] px-3 py-2">
@@ -640,44 +705,83 @@ export default function ConfiguracoesPage() {
                   </div>
                 )}
 
+                {/* Forma de pagamento */}
                 {isOwner && (
-                  <>
-                    <div className="flex flex-col gap-2">
-                      <p className="text-[13px] font-medium text-[var(--color-text-primary)]">
-                        Forma de pagamento:
-                      </p>
-                      <div className="flex gap-2">
-                        {(['PIX', 'BOLETO', 'CREDIT_CARD'] as const).map((bt) => (
-                          <button
-                            key={bt}
-                            type="button"
-                            onClick={() => setBillingType(bt)}
-                            className={`rounded-[var(--radius-md)] border px-4 py-2 text-[13px] font-medium transition-colors ${
-                              billingType === bt
-                                ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-text-inverse)]'
-                                : 'border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]'
-                            }`}
-                          >
-                            {billingTypeLabels[bt]}
-                          </button>
-                        ))}
-                      </div>
+                  <div className="flex flex-col gap-2">
+                    <p className="text-[13px] font-medium text-[var(--color-text-primary)]">
+                      Forma de pagamento:
+                    </p>
+                    <div className="flex gap-2">
+                      {(['PIX', 'BOLETO', 'CREDIT_CARD'] as const).map((bt) => (
+                        <button
+                          key={bt}
+                          type="button"
+                          onClick={() => setBillingType(bt)}
+                          className={`rounded-[var(--radius-md)] border px-4 py-2 text-[13px] font-medium transition-colors ${
+                            billingType === bt
+                              ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-text-inverse)]'
+                              : 'border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]'
+                          }`}
+                        >
+                          {billingTypeLabels[bt]}
+                        </button>
+                      ))}
                     </div>
-
-                    <Button
-                      onClick={onSubscribe}
-                      disabled={createSubscription.isPending}
-                    >
-                      {createSubscription.isPending ? 'Processando...' : 'Assinar'}
-                    </Button>
-                  </>
+                  </div>
                 )}
 
-                {!isOwner && (
-                  <p className="text-[13px] text-[var(--color-text-tertiary)]">
-                    Nenhuma assinatura ativa.
-                  </p>
-                )}
+                {/* Cards de planos */}
+                <div id="plan-cards" className="grid gap-3 sm:grid-cols-3">
+                  {PLAN_CARDS.map((pc) => {
+                    const discountPercent = couponUsage?.coupon?.discount_percent ?? 0;
+                    const discounted = discountPercent > 0 ? pc.price * (1 - discountPercent / 100) : null;
+                    return (
+                      <div
+                        key={pc.key}
+                        className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5 transition-all hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
+                      >
+                        <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">{pc.label}</span>
+                        <div className="text-[14px]">
+                          {discounted != null ? (
+                            <>
+                              <span className="line-through text-[var(--color-text-tertiary)]">{formatCurrency(pc.price)}</span>{' '}
+                              <span className="font-semibold text-[var(--color-text-primary)]">{formatCurrency(discounted)}/mês</span>
+                            </>
+                          ) : (
+                            <span className="font-semibold text-[var(--color-text-primary)]">{formatCurrency(pc.price)}/mês</span>
+                          )}
+                        </div>
+                        <ul className="flex flex-col gap-1.5 text-[13px] text-[var(--color-text-secondary)]">
+                          <li className="flex items-center gap-1.5">
+                            <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0 text-[var(--color-success-500)]" fill="none">
+                              <path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                            {pc.projectsLabel}
+                          </li>
+                          <li className="flex items-center gap-1.5">
+                            <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0 text-[var(--color-success-500)]" fill="none">
+                              <path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                            {pc.clientsLabel}
+                          </li>
+                        </ul>
+                        {isOwner ? (
+                          <Button
+                            onClick={() => onSubscribe(pc.key)}
+                            disabled={createSubscription.isPending && selectedPlan === pc.key}
+                            className="mt-auto"
+                          >
+                            {createSubscription.isPending && selectedPlan === pc.key ? 'Processando...' : 'Assinar'}
+                          </Button>
+                        ) : (
+                          <p className="mt-auto text-[12px] text-[var(--color-text-tertiary)]">
+                            Apenas o owner pode assinar.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
 
                 {subError && <ErrorCard message={subError} />}
               </div>

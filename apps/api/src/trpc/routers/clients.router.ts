@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { router, authedProcedure } from '../trpc';
 import { requireCompanyRole } from '../authz';
+import { checkClientLimit } from '../../services/plan-limits.service';
 
 const addressSchema = z.object({
   zip: z.string().trim().min(8, 'CEP inválido.'),
@@ -70,6 +71,7 @@ export const clientsRouter = router({
 
   create: authedProcedure.input(createClientInput).mutation(async ({ ctx, input }) => {
     await requireCompanyRole(ctx.supabase, input.companyId);
+    await checkClientLimit(ctx.supabase, input.companyId);
 
     const { data, error } = await ctx.supabase
       .from('clients')

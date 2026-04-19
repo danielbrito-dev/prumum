@@ -111,6 +111,11 @@ export default function PainelHome() {
     { enabled: !!companyId },
   );
 
+  const { data: planInfo } = trpc.billing.getPlanInfo.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
   const clientMap = useMemo(() => {
     const map = new Map<string, string>();
     clients?.forEach((c) => map.set(c.id, c.name));
@@ -201,6 +206,32 @@ export default function PainelHome() {
             />
           </Reveal>
         </div>
+      )}
+
+      {/* Free plan banner */}
+      {planInfo && planInfo.plan === 'free' && !planInfo.isAmbassador && (
+        <Reveal delay={115}>
+          <Link
+            href="/painel/configuracoes"
+            className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-info-200)] bg-[var(--color-info-50)] px-4 py-3 transition-all hover:border-[var(--color-info-300)] hover:shadow-[var(--shadow-sm)]"
+          >
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[var(--color-info-600)]" fill="none">
+              <path d="M4 11l2-6h4l2 6M5 8h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="8" cy="14" r="1" fill="currentColor" />
+            </svg>
+            <span className="min-w-0 text-[13px] text-[var(--color-text-secondary)]">
+              <span className="font-medium text-[var(--color-text-primary)]">Plano gratuito</span>
+              {' · '}
+              {planInfo.usage.clients}/{planInfo.limits.maxClients ?? '∞'} clientes
+              {' · '}
+              {planInfo.usage.projects}/{planInfo.limits.maxProjects ?? '∞'} projeto{(planInfo.limits.maxProjects ?? 2) > 1 ? 's' : ''}
+            </span>
+            <span className="ml-auto shrink-0 text-[12px] font-medium text-[var(--color-brand-accent)]">
+              Fazer upgrade
+            </span>
+            <ArrowRightIcon className="h-3 w-3 shrink-0 text-[var(--color-brand-accent)]" />
+          </Link>
+        </Reveal>
       )}
 
       {/* Quick Actions */}

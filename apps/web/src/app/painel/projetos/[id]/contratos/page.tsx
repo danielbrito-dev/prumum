@@ -619,14 +619,9 @@ function ContractView({
             print-color-adjust: exact !important;
           }
           /* Evitar corte de cláusula entre páginas */
-          #contract-print .clause-header {
-            break-after: avoid !important;
-            page-break-after: avoid !important;
-          }
-          #contract-print .clause-header + p,
-          #contract-print .clause-header + div {
-            break-before: avoid !important;
-            page-break-before: avoid !important;
+          #contract-print .clause-block {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
           #contract-print .summary-icon {
             -webkit-print-color-adjust: exact !important;
@@ -722,6 +717,7 @@ function ContractView({
                     {(company.address_street || company.address_city) && (
                       <p className="text-[12px] text-[var(--color-text-tertiary)]">
                         {[company.address_street, company.address_number, company.address_neighborhood, company.address_city, company.address_state].filter(Boolean).join(', ')}
+                        {company.address_zip && ` — CEP: ${company.address_zip}`}
                       </p>
                     )}
                     {(company.phone || company.email) && (
@@ -748,6 +744,12 @@ function ContractView({
                   <>
                     <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">{client.name}</p>
                     {client.document && <p className="text-[12px] text-[var(--color-text-secondary)]">CPF: {client.document}</p>}
+                    {(client.billing_street || client.billing_city) && (
+                      <p className="text-[12px] text-[var(--color-text-tertiary)]">
+                        {[client.billing_street, client.billing_number, client.billing_neighborhood, client.billing_city, client.billing_state].filter(Boolean).join(', ')}
+                        {client.billing_zip && ` — CEP: ${client.billing_zip}`}
+                      </p>
+                    )}
                     {(client.phone || client.email) && (
                       <p className="text-[12px] text-[var(--color-text-tertiary)]">
                         {[client.phone, client.email].filter(Boolean).join(' · ')}
@@ -853,25 +855,63 @@ function ContractView({
 
                     if (isClauseHeader) {
                       clauseIndex++;
-                      // Extrair número da cláusula se existir
                       const numMatch = trimmed.match(/^CL[ÁA]USULA\s+([\w]+)/i);
                       const clauseNum = numMatch?.[1] ?? String(clauseIndex);
 
+                      // Coletar linhas do conteúdo da cláusula (até próximo header ou fim)
+                      const clauseLines: string[] = [];
+                      let j = i + 1;
+                      while (j < lines.length) {
+                        const next = lines[j]!.trim();
+                        if (!next) { clauseLines.push(''); j++; continue; }
+                        const nextIsClause = /^CL[ÁA]USULA/i.test(next) ||
+                          (next === next.toUpperCase() && next.length > 15 && /[A-ZÀ-Ú]/.test(next));
+                        if (nextIsClause) break;
+                        clauseLines.push(next);
+                        j++;
+                      }
+
                       elements.push(
-                        <div key={i} className="clause-header mt-8 mb-3 flex items-center gap-3">
-                          <div
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[12px] font-bold text-white"
-                            style={{ backgroundColor: 'var(--color-brand-primary)' }}
-                          >
-                            {clauseNum.length <= 3 ? clauseNum : clauseIndex}
+                        <div key={i} className="clause-block mt-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                          <div className="clause-header mb-3 flex items-center gap-3">
+                            <div
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[12px] font-bold text-white"
+                              style={{ backgroundColor: 'var(--color-brand-primary)' }}
+                            >
+                              {clauseNum.length <= 3 ? clauseNum : clauseIndex}
+                            </div>
+                            <div className="flex-1 border-b-2 border-[var(--color-brand-primary)] pb-1">
+                              <p className="text-[13px] font-bold uppercase tracking-[0.04em] text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                                {trimmed}
+                              </p>
+                            </div>
                           </div>
-                          <div className="flex-1 border-b-2 border-[var(--color-brand-primary)] pb-1">
-                            <p className="text-[13px] font-bold uppercase tracking-[0.04em] text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
-                              {trimmed}
-                            </p>
-                          </div>
+                          {clauseLines.map((cl, ci) => {
+                            if (!cl) return <div key={`${i}-${ci}`} className="h-3" />;
+                            const subMatch = cl.match(/^(\d+\.\d+\.?\d*\.?\s*)/);
+                            if (subMatch) {
+                              return (
+                                <div key={`${i}-${ci}`} className="mt-2 mb-1 flex gap-2">
+                                  <span className="mt-0.5 shrink-0 rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'color-mix(in oklab, var(--color-brand-primary) 10%, var(--color-bg-surface))', color: 'var(--color-brand-primary)' }}>
+                                    {subMatch[1]!.trim()}
+                                  </span>
+                                  <p className="text-[13.5px] leading-[1.85] text-[var(--color-text-secondary)]">{cl.replace(subMatch[1]!, '')}</p>
+                                </div>
+                              );
+                            }
+                            if (/^[•●\-\*]\s/.test(cl)) {
+                              return (
+                                <div key={`${i}-${ci}`} className="ml-6 flex items-start gap-2.5 py-0.5">
+                                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: 'var(--color-brand-accent)' }} />
+                                  <p className="text-[13px] leading-[1.75] text-[var(--color-text-secondary)]">{cl.replace(/^[•●\-\*]\s*/, '')}</p>
+                                </div>
+                              );
+                            }
+                            return <p key={`${i}-${ci}`} className="text-[13.5px] leading-[1.85] text-[var(--color-text-secondary)]">{cl}</p>;
+                          })}
                         </div>
                       );
+                      i = j - 1; // pular linhas já consumidas
                       continue;
                     }
 

@@ -534,7 +534,15 @@ function ContractView({
   const lines = contract.content.split('\n');
   const firstLine = lines[0]?.trim() ?? '';
   const isFirstLineTitle = firstLine === firstLine.toUpperCase() && firstLine.length > 10;
-  const contractBody = isFirstLineTitle ? lines.slice(1).join('\n').trim() : contract.content;
+  let contractBody = isFirstLineTitle ? lines.slice(1).join('\n').trim() : contract.content;
+
+  // Remover bloco de assinaturas do texto (o componente já renderiza as estilizadas)
+  // Detecta padrão: linhas de ___, seguidas por nomes e roles (Contratante/Contratada)
+  contractBody = contractBody.replace(/\n{0,3}_{5,}[\s\S]*$/m, (match) => {
+    // Só remove se parece bloco de assinatura (tem "Contratante" ou "Contratada")
+    if (/contratante|contratada|arquiteto/i.test(match)) return '';
+    return match;
+  });
 
   return (
     <>
@@ -609,6 +617,16 @@ function ContractView({
             background: #fdf0ec !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+          }
+          /* Evitar corte de cláusula entre páginas */
+          #contract-print .clause-header {
+            break-after: avoid !important;
+            page-break-after: avoid !important;
+          }
+          #contract-print .clause-header + p,
+          #contract-print .clause-header + div {
+            break-before: avoid !important;
+            page-break-before: avoid !important;
           }
           #contract-print .summary-icon {
             -webkit-print-color-adjust: exact !important;

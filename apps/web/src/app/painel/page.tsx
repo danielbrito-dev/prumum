@@ -116,6 +116,11 @@ export default function PainelHome() {
     { enabled: !!companyId },
   );
 
+  const { data: ambassadorInfo } = trpc.coupons.getAmbassadorInfo.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
   const clientMap = useMemo(() => {
     const map = new Map<string, string>();
     clients?.forEach((c) => map.set(c.id, c.name));
@@ -230,6 +235,33 @@ export default function PainelHome() {
               Fazer upgrade
             </span>
             <ArrowRightIcon className="h-3 w-3 shrink-0 text-[var(--color-brand-accent)]" />
+          </Link>
+        </Reveal>
+      )}
+
+      {/* Ambassador banner */}
+      {ambassadorInfo && (
+        <Reveal delay={115}>
+          <Link
+            href="/painel/configuracoes"
+            className="flex items-center gap-3 rounded-[var(--radius-lg)] border px-4 py-3 transition-all hover:shadow-[var(--shadow-sm)]"
+            style={{ borderColor: '#c58a1c40', backgroundColor: '#fff7e6' }}
+          >
+            <span className="text-[18px]">⭐</span>
+            <span className="min-w-0 text-[13px] text-[var(--color-text-secondary)]">
+              <span className="font-medium text-[var(--color-text-primary)]">Embaixador Prumum</span>
+              {' · Cupom: '}
+              <span className="font-mono font-semibold" style={{ color: '#c46a4a' }}>{ambassadorInfo.couponCode}</span>
+              {' · '}
+              {ambassadorInfo.activeReferrals} indicado{ambassadorInfo.activeReferrals !== 1 ? 's' : ''}
+              {ambassadorInfo.totalMonthlyCommission > 0 && (
+                <> · <span className="font-medium" style={{ color: '#2e7d5b' }}>R$ {ambassadorInfo.totalMonthlyCommission.toFixed(2)}/mês</span></>
+              )}
+            </span>
+            <span className="ml-auto shrink-0 text-[12px] font-medium" style={{ color: '#c58a1c' }}>
+              Indicar mais
+            </span>
+            <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0" fill="none" style={{ color: '#c58a1c' }}><path d="M4 2.5l3.5 3.5-3.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </Link>
         </Reveal>
       )}

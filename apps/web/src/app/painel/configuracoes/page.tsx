@@ -898,6 +898,10 @@ function ContractTemplatesTab({ companyId, isOwner }: { companyId: string; isOwn
     onSuccess: () => utils.contractTemplates.list.invalidate(),
   });
 
+  const setDefaultTemplate = trpc.contractTemplates.update.useMutation({
+    onSuccess: () => utils.contractTemplates.list.invalidate(),
+  });
+
   function handleCreate() {
     setError(null);
     if (!newName.trim() || !newContent.trim()) {
@@ -1061,15 +1065,30 @@ function ContractTemplatesTab({ companyId, isOwner }: { companyId: string; isOwn
                   <span className="truncate text-[15px] font-medium text-[var(--color-text-primary)]">
                     {tpl.name}
                   </span>
-                  {tpl.is_default && <Badge tone="brand">Padrão</Badge>}
+                  {!tpl.company_id && <Badge tone="info">Sistema</Badge>}
+                  {tpl.is_default && tpl.company_id && <Badge tone="brand">Padrão</Badge>}
                 </div>
                 <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
                   {tpl.content.length > 80 ? tpl.content.slice(0, 80) + '…' : tpl.content}
                 </span>
               </div>
 
-              {isOwner && (
+              {isOwner && !!tpl.company_id && (
                 <div className="flex shrink-0 items-center gap-1">
+                  {/* Definir como padrão */}
+                  {!tpl.is_default && (
+                    <button
+                      type="button"
+                      onClick={() => setDefaultTemplate.mutate({ id: tpl.id, companyId, isDefault: true })}
+                      disabled={setDefaultTemplate.isPending}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-warning-100)] hover:text-[var(--color-warning-600)]"
+                      title="Definir como padrão"
+                    >
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                        <path d="M8 1.5l1.9 3.8 4.2.6-3 3 .7 4.1L8 11l-3.8 2 .7-4.1-3-3 4.2-.6L8 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  )}
                   {/* Editar */}
                   <button
                     type="button"

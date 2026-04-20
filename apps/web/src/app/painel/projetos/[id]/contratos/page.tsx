@@ -265,7 +265,15 @@ export default function ContratosPage() {
               Gere contratos a partir de templates com dados preenchidos automaticamente.
             </p>
           </div>
-          <Button onClick={() => { setShowNewForm(true); setCreateError(null); setSelectedTemplateId(''); setContractTitle(''); setContractValue(''); }}>
+          <Button onClick={() => {
+            setShowNewForm(true);
+            setCreateError(null);
+            // Pré-selecionar template padrão (is_default ou primeiro do sistema)
+            const defaultTpl = templates?.find((t) => t.is_default) ?? templates?.[0];
+            setSelectedTemplateId(defaultTpl?.id ?? '');
+            setContractTitle('');
+            setContractValue('');
+          }}>
             <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
               <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>

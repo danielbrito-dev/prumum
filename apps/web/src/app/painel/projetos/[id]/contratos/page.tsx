@@ -604,9 +604,9 @@ function ContractView({
             print-color-adjust: exact !important;
           }
 
-          /* Page breaks */
+          /* Page: margem zero elimina header/footer do browser */
           @page {
-            margin: 12mm 10mm;
+            margin: 0;
             size: A4;
           }
         }

@@ -564,8 +564,8 @@ function ContractView({
             position: fixed !important;
             left: 0 !important;
             top: 0 !important;
-            width: 800px !important;
-            max-width: 800px !important;
+            width: 100% !important;
+            max-width: 100% !important;
             margin: 0 !important;
             padding: 0 !important;
             border: none !important;
@@ -575,9 +575,6 @@ function ContractView({
             box-shadow: none !important;
             overflow: visible !important;
             z-index: 99999 !important;
-            /* Escalar pra caber em A4 (595pt de largura) */
-            transform: scale(0.74) !important;
-            transform-origin: top left !important;
           }
 
           /* Preservar cores do header e footer */
@@ -607,7 +604,7 @@ function ContractView({
           }
 
           @page {
-            margin: 5mm;
+            margin: 8mm 10mm;
             size: A4;
           }
         }

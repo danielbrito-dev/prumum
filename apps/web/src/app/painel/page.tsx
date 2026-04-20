@@ -209,7 +209,7 @@ export default function PainelHome() {
       )}
 
       {/* Free plan banner */}
-      {planInfo && planInfo.plan === 'free' && !planInfo.isAmbassador && (
+      {planInfo && (planInfo.plan === 'free' || planInfo.plan === 'trial') && !planInfo.isAmbassador && (
         <Reveal delay={115}>
           <Link
             href="/painel/configuracoes"

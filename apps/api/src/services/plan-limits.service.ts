@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server';
 
 const PLAN_LIMITS: Record<string, { maxClients: number | null; maxProjects: number | null; projectCountMode: 'total' | 'active' }> = {
   free: { maxClients: 3, maxProjects: 1, projectCountMode: 'total' },
+  trial: { maxClients: 3, maxProjects: 1, projectCountMode: 'total' }, // trial = free
   starter: { maxClients: null, maxProjects: 3, projectCountMode: 'active' },
   pro: { maxClients: null, maxProjects: 6, projectCountMode: 'active' },
   enterprise: { maxClients: null, maxProjects: null, projectCountMode: 'active' },

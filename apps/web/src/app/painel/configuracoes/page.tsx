@@ -503,7 +503,7 @@ export default function ConfiguracoesPage() {
         <Reveal delay={isOwner ? 80 : 120}>
           <div className="flex flex-col gap-8">
             {/* Banner plano gratuito */}
-            {planInfo && planInfo.plan === 'free' && !company?.is_ambassador && (
+            {planInfo && (planInfo.plan === 'free' || planInfo.plan === 'trial') && !company?.is_ambassador && (
               <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-info-200)] bg-[var(--color-info-50)] p-5">
                 <div className="flex items-center gap-2">
                   <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-info-600)]" fill="none">
@@ -604,7 +604,7 @@ export default function ConfiguracoesPage() {
                 <div className="flex flex-col gap-1.5 text-[13px] text-[var(--color-text-secondary)]">
                   <p>
                     <span className="text-[var(--color-text-tertiary)]">Plano:</span>{' '}
-                    {planInfo ? ({ free: 'Gratuito', pilot: 'Piloto', starter: 'Starter', pro: 'Pro', enterprise: 'Enterprise' }[planInfo.plan] ?? planInfo.plan) : 'Piloto'}
+                    {planInfo ? ({ free: 'Gratuito', trial: 'Gratuito', pilot: 'Piloto', starter: 'Starter', pro: 'Pro', enterprise: 'Enterprise' }[planInfo.plan] ?? planInfo.plan) : 'Gratuito'}
                     {' · '}
                     {subscription.value != null ? formatCurrency(subscription.value) : '—'}/mês
                   </p>

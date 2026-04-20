@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { Badge, Input, Select } from '@prumum/ui';
+import { Badge, Button, Input, Select } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
 
@@ -66,6 +66,15 @@ export default function ProjetosPage() {
     return map;
   }, [clients]);
 
+  const { data: planInfo } = trpc.billing.getPlanInfo.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const projectLimitReached = planInfo && planInfo.limits.maxProjects !== null && planInfo.usage.projects >= planInfo.limits.maxProjects;
+
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
   // Filtros
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -117,12 +126,25 @@ export default function ProjetosPage() {
               Projetos
             </h1>
           </div>
-          <ButtonLink href="/painel/projetos/novo">
-            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
-              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            Novo
-          </ButtonLink>
+          {projectLimitReached ? (
+            <button
+              type="button"
+              onClick={() => setShowUpgradeModal(true)}
+              className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm"
+            >
+              <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+                <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              Novo
+            </button>
+          ) : (
+            <ButtonLink href="/painel/projetos/novo">
+              <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+                <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              Novo
+            </ButtonLink>
+          )}
         </header>
       </Reveal>
 
@@ -310,6 +332,41 @@ export default function ProjetosPage() {
               {[5, 10, 20, 50].map((n) => (
                 <button key={n} type="button" onClick={() => { setPerPage(n); setPage(1); }} className={`inline-flex h-6 min-w-[24px] items-center justify-center rounded-[var(--radius-sm)] px-1.5 text-[11px] font-medium transition-colors ${n === perPage ? 'bg-[var(--color-brand-primary)] text-[var(--color-text-inverse)]' : 'text-[var(--color-text-tertiary)] hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]'}`}>{n}</button>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de upgrade */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
+          <div className="mx-4 w-full max-w-[420px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]" style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}>
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}>
+                <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none">
+                  <path d="M10 2l2.5 5 5.5.8-4 3.9 1 5.3-5-2.6-5 2.6 1-5.3-4-3.9 5.5-.8L10 2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="font-[var(--font-display)] text-[17px] font-semibold text-[var(--color-text-primary)]">
+                  Limite atingido
+                </h3>
+                <p className="mt-1.5 text-[14px] leading-[1.55] text-[var(--color-text-secondary)]">
+                  Seu plano permite até {planInfo!.limits.maxProjects} projeto{planInfo!.limits.maxProjects! > 1 ? 's' : ''}.
+                  Faça upgrade para criar mais projetos e desbloquear funcionalidades.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setShowUpgradeModal(false)}>
+                Cancelar
+              </Button>
+              <Link
+                href="/painel/configuracoes"
+                className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)]"
+              >
+                Fazer upgrade
+              </Link>
             </div>
           </div>
         </div>

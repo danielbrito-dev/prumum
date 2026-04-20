@@ -837,6 +837,115 @@ export interface Database {
         };
         Relationships: [];
       };
+      project_rooms: {
+        Row: {
+          id: string;
+          project_id: string;
+          company_id: string;
+          name: string;
+          description: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          company_id: string;
+          name: string;
+          description?: string | null;
+          sort_order?: number;
+        };
+        Update: {
+          name?: string;
+          description?: string | null;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+
+      contract_templates: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          content: string;
+          is_default: boolean;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          content: string;
+          is_default?: boolean;
+          status?: string;
+        };
+        Update: {
+          name?: string;
+          content?: string;
+          is_default?: boolean;
+          status?: string;
+        };
+        Relationships: [];
+      };
+
+      contracts: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          client_id: string;
+          template_id: string | null;
+          title: string;
+          content: string;
+          status: string;
+          value: number | null;
+          signature_provider: string | null;
+          signature_external_id: string | null;
+          signature_status: string | null;
+          signature_url: string | null;
+          signed_at: string | null;
+          sent_at: string | null;
+          created_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          client_id: string;
+          template_id?: string | null;
+          title: string;
+          content: string;
+          status?: string;
+          value?: number | null;
+          signature_provider?: string | null;
+          signature_external_id?: string | null;
+          signature_status?: string | null;
+          signature_url?: string | null;
+          signed_at?: string | null;
+          sent_at?: string | null;
+          created_by_user_id?: string | null;
+        };
+        Update: {
+          title?: string;
+          content?: string;
+          status?: string;
+          value?: number | null;
+          signature_provider?: string | null;
+          signature_external_id?: string | null;
+          signature_status?: string | null;
+          signature_url?: string | null;
+          signed_at?: string | null;
+          sent_at?: string | null;
+        };
+        Relationships: [];
+      };
+
       coupons: {
         Row: {
           id: string;

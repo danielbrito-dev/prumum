@@ -36,12 +36,23 @@ function CreditCardIcon() {
   );
 }
 
+function ContractIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+      <path d="M10 1H4a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 4 15h8a1.5 1.5 0 0 0 1.5-1.5V4.5L10 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M10 1v4h3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M6 8h4M6 10.5h2.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /* ── helpers ──────────────────────────────────────────────── */
 
 const tabs = [
   { id: 'dados', label: 'Dados', icon: <FormIcon /> },
   { id: 'endereco', label: 'Endereço', icon: <MapIcon /> },
   { id: 'financeiro', label: 'Financeiro', icon: <CreditCardIcon /> },
+  { id: 'contratos', label: 'Contratos', icon: <ContractIcon /> },
 ];
 
 function formatCurrency(value: number): string {
@@ -828,6 +839,279 @@ export default function ConfiguracoesPage() {
             )}
           </div>
         </Reveal>
+      )}
+
+      {/* ── TAB: CONTRATOS (TEMPLATES) ────────────────────── */}
+      {activeTab === 'contratos' && companyId && (
+        <Reveal delay={isOwner ? 80 : 120}>
+          <ContractTemplatesTab companyId={companyId} isOwner={isOwner} />
+        </Reveal>
+      )}
+    </div>
+  );
+}
+
+/* ── Variáveis disponíveis ──────────────────────────────── */
+
+const TEMPLATE_VARIABLES = [
+  { group: 'Empresa', vars: ['empresa_nome', 'empresa_cnpj', 'empresa_endereco', 'empresa_telefone', 'empresa_email'] },
+  { group: 'Cliente', vars: ['cliente_nome', 'cliente_cpf', 'cliente_email', 'cliente_telefone', 'cliente_endereco'] },
+  { group: 'Projeto', vars: ['projeto_nome', 'projeto_endereco', 'projeto_comodos'] },
+  { group: 'Contrato', vars: ['contrato_valor', 'contrato_data', 'contrato_cidade'] },
+  { group: 'Responsável', vars: ['responsavel_nome', 'responsavel_titulo'] },
+];
+
+/* ── Contract Templates Tab ─────────────────────────────── */
+
+function ContractTemplatesTab({ companyId, isOwner }: { companyId: string; isOwner: boolean }) {
+  const [editingTemplate, setEditingTemplate] = useState<{ id: string; name: string; content: string } | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newContent, setNewContent] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const utils = trpc.useUtils();
+
+  const { data: templates, isLoading } = trpc.contractTemplates.list.useQuery({ companyId });
+
+  const createTemplate = trpc.contractTemplates.create.useMutation({
+    onSuccess: () => {
+      utils.contractTemplates.list.invalidate();
+      setCreating(false);
+      setNewName('');
+      setNewContent('');
+      setError(null);
+    },
+    onError: (err) => setError(err.message),
+  });
+
+  const updateTemplate = trpc.contractTemplates.update.useMutation({
+    onSuccess: () => {
+      utils.contractTemplates.list.invalidate();
+      setEditingTemplate(null);
+      setError(null);
+    },
+    onError: (err) => setError(err.message),
+  });
+
+  const archiveTemplate = trpc.contractTemplates.archive.useMutation({
+    onSuccess: () => utils.contractTemplates.list.invalidate(),
+  });
+
+  function handleCreate() {
+    setError(null);
+    if (!newName.trim() || !newContent.trim()) {
+      setError('Nome e conteúdo são obrigatórios.');
+      return;
+    }
+    createTemplate.mutate({ companyId, name: newName.trim(), content: newContent });
+  }
+
+  function handleSaveEdit() {
+    if (!editingTemplate) return;
+    setError(null);
+    updateTemplate.mutate({ id: editingTemplate.id, companyId, name: editingTemplate.name, content: editingTemplate.content });
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-4">
+        {[1, 2].map((i) => (
+          <div key={i} className="h-20 animate-pulse rounded-[var(--radius-lg)] bg-[var(--color-bg-surface-subtle)]" />
+        ))}
+      </div>
+    );
+  }
+
+  // Editor view (create or edit)
+  if (creating || editingTemplate) {
+    const isEdit = !!editingTemplate;
+    const name = isEdit ? editingTemplate!.name : newName;
+    const content = isEdit ? editingTemplate!.content : newContent;
+    const setName = isEdit ? (v: string) => setEditingTemplate({ ...editingTemplate!, name: v }) : setNewName;
+    const setContent = isEdit ? (v: string) => setEditingTemplate({ ...editingTemplate!, content: v }) : setNewContent;
+    const saving = isEdit ? updateTemplate.isPending : createTemplate.isPending;
+
+    return (
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+            {isEdit ? 'Editar template' : 'Novo template'}
+          </h2>
+          <button
+            type="button"
+            onClick={() => { setEditingTemplate(null); setCreating(false); setError(null); }}
+            className="text-[13px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          >
+            Cancelar
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="tpl-name">Nome do template *</Label>
+          <Input
+            id="tpl-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Ex: Contrato padrão de projeto"
+          />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="tpl-content">Conteúdo *</Label>
+          <textarea
+            id="tpl-content"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            rows={16}
+            placeholder="Digite o conteúdo do contrato usando as variáveis disponíveis…"
+            className="flex w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-3 text-[14px] leading-[1.7] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] transition-colors focus:border-[var(--color-border-focus)] focus:outline-none"
+            style={{ fontFamily: 'var(--font-body)', resize: 'vertical' }}
+          />
+        </div>
+
+        {/* Referência de variáveis */}
+        <details className="group">
+          <summary className="cursor-pointer text-[13px] font-medium text-[var(--color-brand-accent)] hover:underline">
+            Ver variáveis disponíveis
+          </summary>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {TEMPLATE_VARIABLES.map((group) => (
+              <div key={group.group} className="flex flex-col gap-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-tertiary)]">
+                  {group.group}
+                </span>
+                {group.vars.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setContent(content + `[${v}]`)}
+                    className="flex items-center gap-1.5 text-left text-[12px] font-mono text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-brand-accent)]"
+                  >
+                    <span className="rounded bg-[var(--color-bg-surface-subtle)] px-1.5 py-0.5">[{v}]</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        </details>
+
+        {error && <ErrorCard message={error} />}
+
+        <div className="flex items-center gap-3 border-t border-[var(--color-border-default)] pt-5">
+          <Button
+            onClick={isEdit ? handleSaveEdit : handleCreate}
+            disabled={saving}
+          >
+            {saving ? 'Salvando…' : isEdit ? 'Salvar alterações' : 'Criar template'}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // List view
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+            Templates de contrato
+          </h2>
+          <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+            Modelos reutilizáveis com variáveis automáticas.
+          </p>
+        </div>
+        {isOwner && (
+          <Button onClick={() => setCreating(true)}>
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Novo template
+          </Button>
+        )}
+      </div>
+
+      {templates && templates.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] py-14 text-center">
+          <p className="text-[14px] text-[var(--color-text-secondary)]">
+            Nenhum template criado ainda.
+          </p>
+          {isOwner && (
+            <Button onClick={() => setCreating(true)} variant="ghost">
+              Criar primeiro template
+            </Button>
+          )}
+        </div>
+      )}
+
+      {templates && templates.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {templates.map((tpl) => (
+            <div
+              key={tpl.id}
+              className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 transition-all duration-150 hover:border-[var(--color-border-strong)] sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex items-center gap-2">
+                  <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[var(--color-text-tertiary)]" fill="none">
+                    <path d="M10 1H4a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 4 15h8a1.5 1.5 0 0 0 1.5-1.5V4.5L10 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                    <path d="M10 1v4h3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="truncate text-[15px] font-medium text-[var(--color-text-primary)]">
+                    {tpl.name}
+                  </span>
+                  {tpl.is_default && <Badge tone="brand">Padrão</Badge>}
+                </div>
+                <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
+                  {tpl.content.length > 80 ? tpl.content.slice(0, 80) + '…' : tpl.content}
+                </span>
+              </div>
+
+              {isOwner && (
+                <div className="flex shrink-0 items-center gap-1">
+                  {/* Editar */}
+                  <button
+                    type="button"
+                    onClick={() => setEditingTemplate({ id: tpl.id, name: tpl.name, content: tpl.content })}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]"
+                    title="Editar"
+                  >
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                      <path d="M11.5 2.5l2 2M2 14l1-4L11.5 1.5l2 2L5 12l-4 1z" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                  {/* Duplicar */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      createTemplate.mutate({ companyId, name: `${tpl.name} (cópia)`, content: tpl.content });
+                    }}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]"
+                    title="Duplicar"
+                  >
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                      <rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+                      <path d="M3 11V3a1.5 1.5 0 0 1 1.5-1.5H11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                  {/* Arquivar */}
+                  <button
+                    type="button"
+                    onClick={() => archiveTemplate.mutate({ id: tpl.id, companyId })}
+                    disabled={archiveTemplate.isPending}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)]"
+                    title="Arquivar"
+                  >
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                      <path d="M2 4h12M5.5 4V2.5h5V4M6.5 7v5M9.5 7v5M3.5 4l.5 9.5h8l.5-9.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

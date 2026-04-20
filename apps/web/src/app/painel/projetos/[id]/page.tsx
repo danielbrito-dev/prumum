@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Badge } from '@prumum/ui';
+import { useState } from 'react';
+import { Badge, Button, Input } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
 
@@ -315,9 +316,208 @@ export default function ProjectDetailPage() {
                 </Link>
               </Reveal>
             ))}
+
+            {/* Contratos card */}
+            <Reveal delay={100 + portalSections.length * 30}>
+              <Link href={`/painel/projetos/${id}/contratos`}>
+                <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]">
+                  <div
+                    className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
+                    style={{ backgroundColor: '#f0f2f5', color: '#5b6b7f' }}
+                  >
+                    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                      <path d="M14 2v6h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M9 15l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                  <h3 className="mt-4 text-[15px] font-semibold text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--color-brand-accent)]">
+                    Contratos
+                  </h3>
+                  <p className="mt-1 text-[13px] leading-[1.5] text-[var(--color-text-secondary)]">
+                    Gerar e gerenciar contratos do projeto
+                  </p>
+                  <div className="absolute right-5 top-6 opacity-0 transition-all duration-200 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100">
+                    <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-text-tertiary)]" fill="none">
+                      <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </div>
+              </Link>
+            </Reveal>
           </div>
         </div>
       </Reveal>
+
+      {/* Cômodos do projeto */}
+      {companyId && <RoomsSection projectId={id} companyId={companyId} />}
     </div>
+  );
+}
+
+/* ── Cômodos ────────────────────────────────────────────── */
+
+function RoomsSection({ projectId, companyId }: { projectId: string; companyId: string }) {
+  const [newRoom, setNewRoom] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+
+  const utils = trpc.useUtils();
+
+  const { data: rooms, isLoading } = trpc.projectRooms.list.useQuery(
+    { projectId, companyId },
+  );
+
+  const createRoom = trpc.projectRooms.create.useMutation({
+    onSuccess: () => {
+      utils.projectRooms.list.invalidate();
+      setNewRoom('');
+    },
+  });
+
+  const updateRoom = trpc.projectRooms.update.useMutation({
+    onSuccess: () => {
+      utils.projectRooms.list.invalidate();
+      setEditingId(null);
+    },
+  });
+
+  const deleteRoom = trpc.projectRooms.delete.useMutation({
+    onSuccess: () => utils.projectRooms.list.invalidate(),
+  });
+
+  function handleAdd() {
+    if (!newRoom.trim()) return;
+    createRoom.mutate({ projectId, companyId, name: newRoom.trim() });
+  }
+
+  function handleEdit(id: string, currentName: string) {
+    setEditingId(id);
+    setEditName(currentName);
+  }
+
+  function handleSaveEdit(id: string) {
+    if (!editName.trim()) return;
+    updateRoom.mutate({ id, companyId, name: editName.trim() });
+  }
+
+  return (
+    <Reveal delay={160}>
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center gap-3">
+          <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--color-brand-accent)' }}>
+            Cômodos do projeto
+          </p>
+          <span className="h-px flex-1 bg-[var(--color-border-default)]" />
+        </div>
+
+        {/* Adicionar cômodo */}
+        <div className="flex gap-2">
+          <div className="flex-1" style={{ maxWidth: '320px' }}>
+            <Input
+              placeholder="Nome do cômodo (ex: Sala, Cozinha…)"
+              value={newRoom}
+              onChange={(e) => setNewRoom(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
+            />
+          </div>
+          <Button
+            onClick={handleAdd}
+            disabled={createRoom.isPending || !newRoom.trim()}
+          >
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Adicionar
+          </Button>
+        </div>
+
+        {/* Loading */}
+        {isLoading && (
+          <div className="flex flex-wrap gap-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-9 w-28 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface-subtle)]" />
+            ))}
+          </div>
+        )}
+
+        {/* Lista */}
+        {!isLoading && rooms && rooms.length === 0 && (
+          <p className="text-[13px] text-[var(--color-text-tertiary)]">
+            Nenhum cômodo cadastrado. Adicione cômodos para usar nos contratos.
+          </p>
+        )}
+
+        {!isLoading && rooms && rooms.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {rooms.map((room) => (
+              <div key={room.id}>
+                {editingId === room.id ? (
+                  <div className="flex items-center gap-1">
+                    <input
+                      autoFocus
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSaveEdit(room.id);
+                        if (e.key === 'Escape') setEditingId(null);
+                      }}
+                      className="h-9 w-32 rounded-[var(--radius-md)] border border-[var(--color-border-focus)] bg-[var(--color-bg-surface)] px-2.5 text-[13px] text-[var(--color-text-primary)] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSaveEdit(room.id)}
+                      disabled={updateRoom.isPending}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-success-600)] transition-colors hover:bg-[var(--color-success-100)]"
+                    >
+                      <svg viewBox="0 0 12 12" className="h-3.5 w-3.5" fill="none">
+                        <path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingId(null)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)]"
+                    >
+                      <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none">
+                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="group flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 py-2 text-[13px] font-medium text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-border-strong)]">
+                    <svg viewBox="0 0 16 16" className="mr-1 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" fill="none">
+                      <path d="M2 13h12M4 13V7l4-3 4 3v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M7 13v-3h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                    </svg>
+                    {room.name}
+                    <button
+                      type="button"
+                      onClick={() => handleEdit(room.id, room.name)}
+                      className="ml-1 hidden h-5 w-5 items-center justify-center rounded text-[var(--color-text-tertiary)] transition-colors hover:text-[var(--color-text-primary)] group-hover:inline-flex"
+                    >
+                      <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none">
+                        <path d="M8.5 1.5l2 2M1 11l.7-2.8L8.5 1.5l2 2L3.8 10.3 1 11z" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteRoom.mutate({ id: room.id, companyId })}
+                      disabled={deleteRoom.isPending}
+                      className="hidden h-5 w-5 items-center justify-center rounded text-[var(--color-text-tertiary)] transition-colors hover:text-[var(--color-error-600)] group-hover:inline-flex"
+                    >
+                      <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none">
+                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Reveal>
   );
 }

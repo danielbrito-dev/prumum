@@ -594,6 +594,22 @@ function ContractView({
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
+          #contract-print .clause-header div:first-child {
+            background: #2F3A4A !important;
+            color: #fff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          #contract-print .clause-header {
+            border-color: #2F3A4A !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          #contract-print .section-title {
+            background: #fdf0ec !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
           #contract-print .summary-icon {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
@@ -801,50 +817,111 @@ function ContractView({
               </div>
             </div>
 
-            {/* ── CORPO: texto jurídico ─────────────────────── */}
+            {/* ── CORPO: texto jurídico com embelezamento ──── */}
             <div className="px-6 py-8 sm:px-10">
               <div className="text-[13.5px] leading-[1.85] text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-body)' }}>
-                {contractBody.split('\n').map((line, i) => {
-                  const trimmed = line.trim();
-                  if (!trimmed) return <div key={i} className="h-4" />;
+                {(() => {
+                  const lines = contractBody.split('\n');
+                  const elements: React.ReactNode[] = [];
+                  let clauseIndex = 0;
 
-                  // Headers de cláusula (ALL CAPS ou começa com "CLÁUSULA")
-                  const isClauseHeader = (trimmed === trimmed.toUpperCase() && trimmed.length > 5 && /[A-ZÀ-Ú]/.test(trimmed)) ||
-                    /^CLÁUSULA/i.test(trimmed) ||
-                    /^\d+\.\s/.test(trimmed) && trimmed === trimmed.toUpperCase();
+                  for (let i = 0; i < lines.length; i++) {
+                    const trimmed = lines[i]!.trim();
+                    if (!trimmed) { elements.push(<div key={i} className="h-3" />); continue; }
 
-                  if (isClauseHeader) {
-                    return (
-                      <p key={i} className="mb-2 mt-6 text-[14px] font-bold tracking-wide text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                    // Headers de cláusula (CLÁUSULA X — TITULO ou ALL CAPS com > 15 chars)
+                    const isClauseHeader = /^CL[ÁA]USULA/i.test(trimmed) ||
+                      (trimmed === trimmed.toUpperCase() && trimmed.length > 15 && /[A-ZÀ-Ú]/.test(trimmed));
+
+                    if (isClauseHeader) {
+                      clauseIndex++;
+                      // Extrair número da cláusula se existir
+                      const numMatch = trimmed.match(/^CL[ÁA]USULA\s+([\w]+)/i);
+                      const clauseNum = numMatch?.[1] ?? String(clauseIndex);
+
+                      elements.push(
+                        <div key={i} className="clause-header mt-8 mb-3 flex items-center gap-3">
+                          <div
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[12px] font-bold text-white"
+                            style={{ backgroundColor: 'var(--color-brand-primary)' }}
+                          >
+                            {clauseNum.length <= 3 ? clauseNum : clauseIndex}
+                          </div>
+                          <div className="flex-1 border-b-2 border-[var(--color-brand-primary)] pb-1">
+                            <p className="text-[13px] font-bold uppercase tracking-[0.04em] text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                              {trimmed}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                      continue;
+                    }
+
+                    // Seções com título (OBJETIVO CONTRATUAL:, PROJETO DE REFORMA:, etc.)
+                    const isSectionTitle = trimmed === trimmed.toUpperCase() && trimmed.length > 5 && trimmed.length <= 60 && /[A-ZÀ-Ú]/.test(trimmed) && !isClauseHeader;
+                    if (isSectionTitle) {
+                      elements.push(
+                        <div key={i} className="section-title mt-6 mb-2 rounded-[var(--radius-md)] px-4 py-2.5" style={{ backgroundColor: 'color-mix(in oklab, var(--color-brand-accent) 10%, var(--color-bg-surface))' }}>
+                          <p className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: 'var(--color-brand-accent)', fontFamily: 'var(--font-display)' }}>
+                            {trimmed}
+                          </p>
+                        </div>
+                      );
+                      continue;
+                    }
+
+                    // Sub-itens (1.1., 2.1., 4.1.1., etc.)
+                    const subItemMatch = trimmed.match(/^(\d+\.\d+\.?\d*\.?\s*)/);
+                    if (subItemMatch) {
+                      elements.push(
+                        <div key={i} className="mt-2.5 mb-1 flex gap-2">
+                          <span
+                            className="mt-0.5 shrink-0 rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[11px] font-bold"
+                            style={{ backgroundColor: 'color-mix(in oklab, var(--color-brand-primary) 10%, var(--color-bg-surface))', color: 'var(--color-brand-primary)' }}
+                          >
+                            {subItemMatch[1]!.trim()}
+                          </span>
+                          <p className="text-[13.5px] leading-[1.85] text-[var(--color-text-secondary)]">
+                            {trimmed.replace(subItemMatch[1]!, '')}
+                          </p>
+                        </div>
+                      );
+                      continue;
+                    }
+
+                    // Bullet points
+                    if (/^[•●\-\*]\s/.test(trimmed)) {
+                      elements.push(
+                        <div key={i} className="ml-6 flex items-start gap-2.5 py-0.5">
+                          <span
+                            className="mt-2 h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: 'var(--color-brand-accent)' }}
+                          />
+                          <p className="text-[13px] leading-[1.75] text-[var(--color-text-secondary)]">
+                            {trimmed.replace(/^[•●\-\*]\s*/, '')}
+                          </p>
+                        </div>
+                      );
+                      continue;
+                    }
+
+                    // Linhas de assinatura (____________)
+                    if (/^_{5,}$/.test(trimmed)) {
+                      elements.push(
+                        <div key={i} className="mt-10 mb-1 h-px w-48 bg-[var(--color-text-primary)]" />
+                      );
+                      continue;
+                    }
+
+                    // Texto normal
+                    elements.push(
+                      <p key={i} className="text-[13.5px] leading-[1.85] text-[var(--color-text-secondary)]">
                         {trimmed}
                       </p>
                     );
                   }
-
-                  // Sub-itens (1.1., 2.1., etc.)
-                  const isSubItem = /^\d+\.\d+\.?\s/.test(trimmed);
-                  if (isSubItem) {
-                    return (
-                      <p key={i} className="mb-1.5 mt-3 text-[13.5px] leading-[1.85]">
-                        <span className="font-semibold text-[var(--color-text-primary)]">{trimmed.match(/^\d+\.\d+\.?\s*/)?.[0]}</span>
-                        {trimmed.replace(/^\d+\.\d+\.?\s*/, '')}
-                      </p>
-                    );
-                  }
-
-                  // Bullet points
-                  if (/^[•●\-\*]\s/.test(trimmed)) {
-                    return (
-                      <p key={i} className="ml-4 text-[13px] leading-[1.7] text-[var(--color-text-secondary)]">
-                        <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ backgroundColor: 'var(--color-brand-accent)' }} />
-                        {trimmed.replace(/^[•●\-\*]\s*/, '')}
-                      </p>
-                    );
-                  }
-
-                  // Texto normal
-                  return <p key={i} className="text-[13.5px] leading-[1.85] text-[var(--color-text-secondary)]">{trimmed}</p>;
-                })}
+                  return elements;
+                })()}
               </div>
             </div>
 

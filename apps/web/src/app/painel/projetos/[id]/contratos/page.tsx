@@ -541,24 +541,74 @@ function ContractView({
       {/* Print styles */}
       <style>{`
         @media print {
+          /* Esconder tudo */
           body * { visibility: hidden !important; }
-          #contract-print, #contract-print * { visibility: visible !important; }
-          #contract-print {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            padding: 32px 48px !important;
-            font-size: 12px !important;
-            line-height: 1.7 !important;
-            color: #1a1a1a !important;
+
+          /* Esconder sidebar, header, scrollbars */
+          nav, aside, header, [role="complementary"], [role="banner"],
+          .no-print { display: none !important; }
+
+          /* Reset do body */
+          body {
+            margin: 0 !important;
+            padding: 0 !important;
             background: #fff !important;
           }
-          #contract-print .contract-header-bg { background: #2F3A4A !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          #contract-print .contract-accent { color: #C47A5A !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          #contract-print .summary-card { border: 1px solid #e5e7eb !important; }
-          .no-print { display: none !important; }
+
+          /* Container do contrato: fullpage */
+          #contract-print,
+          #contract-print * {
+            visibility: visible !important;
+          }
+          #contract-print {
+            position: fixed !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100vw !important;
+            max-width: 100vw !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: none !important;
+            border-radius: 0 !important;
+            font-size: 11.5px !important;
+            line-height: 1.65 !important;
+            color: #1a1a1a !important;
+            background: #fff !important;
+            box-shadow: none !important;
+            overflow: visible !important;
+          }
+
+          /* Preservar cores do header e footer */
+          #contract-print .contract-header-bg {
+            background: #2F3A4A !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          #contract-print .contract-accent {
+            color: #C47A5A !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          #contract-print .summary-card {
+            border: 1px solid #e5e7eb !important;
+            background: #f9fafb !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          #contract-print .summary-icon {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          #contract-print .party-icon {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          /* Page breaks */
+          @page {
+            margin: 12mm 10mm;
+            size: A4;
+          }
         }
       `}</style>
 
@@ -625,7 +675,7 @@ function ContractView({
               {/* Contratada (escritório) */}
               <div className="flex flex-col gap-2 bg-[var(--color-bg-surface)] p-5 sm:p-6">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-brand-primary)]">
+                  <div className="party-icon flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-brand-primary)]">
                     <svg viewBox="0 0 14 14" className="h-3.5 w-3.5 text-white" fill="none">
                       <path d="M2 12h10M4 12V6l3-2.5L10 6v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                       <path d="M6 12V9h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
@@ -654,7 +704,7 @@ function ContractView({
               {/* Contratante (cliente) */}
               <div className="flex flex-col gap-2 bg-[var(--color-bg-surface)] p-5 sm:p-6">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-brand-accent)' }}>
+                  <div className="party-icon flex h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-brand-accent)' }}>
                     <svg viewBox="0 0 14 14" className="h-3.5 w-3.5 text-white" fill="none">
                       <circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.2" />
                       <path d="M2.5 13c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
@@ -687,7 +737,7 @@ function ContractView({
                 {/* Projeto */}
                 {project && (
                   <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#eff8ff', color: '#3b82f6' }}>
+                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#eff8ff', color: '#3b82f6' }}>
                       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                         <path d="M8 1.5a4.5 4.5 0 0 1 4.5 4.5c0 3.5-4.5 8.5-4.5 8.5S3.5 9.5 3.5 6A4.5 4.5 0 0 1 8 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
                         <circle cx="8" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.2" />
@@ -708,7 +758,7 @@ function ContractView({
                 {/* Valor */}
                 {contract.value != null && (
                   <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#ecfdf3', color: '#2e7d5b' }}>
+                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#ecfdf3', color: '#2e7d5b' }}>
                       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                         <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
                         <path d="M8 4.5v7M6 6.5c0-.8.9-1.5 2-1.5s2 .7 2 1.5-.9 1.5-2 1.5-2 .7-2 1.5.9 1.5 2 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
@@ -723,7 +773,7 @@ function ContractView({
 
                 {/* Data */}
                 <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}>
+                  <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}>
                     <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                       <rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
                       <path d="M2 6.5h12M5 1.5v3M11 1.5v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
@@ -738,7 +788,7 @@ function ContractView({
                 {/* Ambientes */}
                 {rooms && rooms.length > 0 && (
                   <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#f0f2f5', color: '#5b6b7f' }}>
+                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#f0f2f5', color: '#5b6b7f' }}>
                       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                         <path d="M2 13h12M4 13V7l4-3 4 3v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M7 13v-3h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />

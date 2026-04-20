@@ -7,7 +7,6 @@ const PLAN_LIMITS: Record<string, { maxClients: number | null; maxProjects: numb
   starter: { maxClients: null, maxProjects: 3, projectCountMode: 'active' },
   pro: { maxClients: null, maxProjects: 6, projectCountMode: 'active' },
   enterprise: { maxClients: null, maxProjects: null, projectCountMode: 'active' },
-  pilot: { maxClients: null, maxProjects: null, projectCountMode: 'active' }, // legacy
 };
 
 const PLAN_PRICES: Record<string, number> = {

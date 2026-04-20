@@ -604,7 +604,7 @@ export default function ConfiguracoesPage() {
                 <div className="flex flex-col gap-1.5 text-[13px] text-[var(--color-text-secondary)]">
                   <p>
                     <span className="text-[var(--color-text-tertiary)]">Plano:</span>{' '}
-                    {planInfo ? ({ free: 'Gratuito', trial: 'Gratuito', pilot: 'Piloto', starter: 'Starter', pro: 'Pro', enterprise: 'Enterprise' }[planInfo.plan] ?? planInfo.plan) : 'Gratuito'}
+                    {planInfo ? ({ free: 'Gratuito', trial: 'Gratuito', starter: 'Starter', pro: 'Pro', enterprise: 'Enterprise' }[planInfo.plan] ?? planInfo.plan) : 'Gratuito'}
                     {' · '}
                     {subscription.value != null ? formatCurrency(subscription.value) : '—'}/mês
                   </p>

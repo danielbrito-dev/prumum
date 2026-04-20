@@ -14,7 +14,7 @@ export type Json = string | number | boolean | null | { [k: string]: Json } | Js
 // Enums do schema
 export type UserStatus = 'active' | 'inactive' | 'blocked';
 export type CompanyStatus = 'trial' | 'active' | 'inactive' | 'suspended' | 'cancelled';
-export type CompanyPlan = 'free' | 'trial' | 'pilot' | 'starter' | 'pro' | 'enterprise';
+export type CompanyPlan = 'free' | 'trial' | 'starter' | 'pro' | 'enterprise';
 export type MembershipRole = 'owner' | 'admin' | 'manager' | 'member';
 export type MembershipStatus = 'pending' | 'active' | 'revoked';
 export type InviteKind = 'team' | 'client';

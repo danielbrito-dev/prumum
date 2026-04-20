@@ -623,6 +623,12 @@ function ContractView({
             break-inside: avoid !important;
             page-break-inside: avoid !important;
           }
+          /* Linhas de assinatura visíveis na impressão */
+          #contract-print .signature-line {
+            border-top: 1px solid #1a1a1a !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
           #contract-print .summary-icon {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
@@ -633,8 +639,11 @@ function ContractView({
           }
 
           @page {
-            margin: 0;
+            margin: 10mm 0 8mm 0;
             size: A4;
+          }
+          @page :first {
+            margin-top: 0;
           }
         }
       `}</style>
@@ -984,12 +993,12 @@ function ContractView({
             </div>
 
             {/* ── ASSINATURAS ───────────────────────────────── */}
-            <div className="border-t border-[var(--color-border-default)] px-6 py-10 sm:px-10">
+            <div className="border-t border-[var(--color-border-default)] px-6 py-10 sm:px-10" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
               <div className="grid grid-cols-1 gap-10 sm:grid-cols-2">
                 {/* Contratante */}
                 <div className="flex flex-col items-center gap-3 text-center">
                   <div className="h-20" />
-                  <div className="h-px w-full bg-[var(--color-text-primary)]" />
+                  <div className="signature-line h-0 w-full border-t border-[var(--color-text-primary)]" />
                   <div>
                     <p className="text-[13px] font-semibold text-[var(--color-text-primary)]">{client?.name ?? 'Contratante'}</p>
                     {client?.document && <p className="text-[11px] text-[var(--color-text-tertiary)]">CPF: {client.document}</p>}
@@ -998,7 +1007,7 @@ function ContractView({
                 {/* Contratada */}
                 <div className="flex flex-col items-center gap-3 text-center">
                   <div className="h-20" />
-                  <div className="h-px w-full bg-[var(--color-text-primary)]" />
+                  <div className="signature-line h-0 w-full border-t border-[var(--color-text-primary)]" />
                   <div>
                     <p className="text-[13px] font-semibold text-[var(--color-text-primary)]">{company?.name ?? 'Contratada'}</p>
                     {company?.cnpj && <p className="text-[11px] text-[var(--color-text-tertiary)]">CNPJ: {company.cnpj}</p>}

@@ -509,9 +509,32 @@ function ContractView({
     { enabled: !!companyId },
   );
 
+  const { data: project } = trpc.projects.list.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId, select: (list) => list.find((p) => p.id === projectId) },
+  );
+
+  const { data: clients } = trpc.clients.list.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const client = project ? clients?.find((c) => c.id === project.client_id) : null;
+
+  const { data: rooms } = trpc.projectRooms.list.useQuery(
+    { projectId, companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
   function handlePrint() {
     window.print();
   }
+
+  // Extrair primeira linha como título do contrato (se for ALL CAPS)
+  const lines = contract.content.split('\n');
+  const firstLine = lines[0]?.trim() ?? '';
+  const isFirstLineTitle = firstLine === firstLine.toUpperCase() && firstLine.length > 10;
+  const contractBody = isFirstLineTitle ? lines.slice(1).join('\n').trim() : contract.content;
 
   return (
     <>
@@ -526,17 +549,21 @@ function ContractView({
             top: 0 !important;
             width: 100% !important;
             max-width: 100% !important;
-            padding: 40px 60px !important;
-            font-size: 13px !important;
-            line-height: 1.8 !important;
-            color: #000 !important;
+            padding: 32px 48px !important;
+            font-size: 12px !important;
+            line-height: 1.7 !important;
+            color: #1a1a1a !important;
+            background: #fff !important;
           }
+          #contract-print .contract-header-bg { background: #2F3A4A !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          #contract-print .contract-accent { color: #C47A5A !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          #contract-print .summary-card { border: 1px solid #e5e7eb !important; }
           .no-print { display: none !important; }
         }
       `}</style>
 
       <div className="mx-auto flex w-full max-w-[800px] flex-col gap-6">
-        {/* Header (não imprime) */}
+        {/* Navigation (não imprime) */}
         <div className="no-print">
           <Reveal>
             <div className="flex items-center justify-between">
@@ -549,85 +576,263 @@ function ContractView({
                 <span>/</span>
                 <span className="text-[var(--color-text-secondary)]">{contract.title}</span>
               </nav>
-              <button
-                type="button"
-                onClick={onBack}
-                className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
-              >
-                <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true">
-                  <path d="M9 6H3M5.5 3.5L3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                Voltar
-              </button>
-            </div>
-          </Reveal>
-
-          <Reveal delay={40}>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)]">
-                  {contract.title}
-                </h1>
+              <div className="flex items-center gap-2">
                 <Badge tone={badge.tone}>{badge.label}</Badge>
+                <Button onClick={handlePrint}>
+                  <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+                    <path d="M4 6V1h8v5M4 12H2V7h12v5h-2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                    <rect x="4" y="10" width="8" height="5" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                  </svg>
+                  Imprimir
+                </Button>
               </div>
-              <Button onClick={handlePrint}>
-                <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
-                  <path d="M4 6V1h8v5M4 12H2V7h12v5h-2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                  <rect x="4" y="10" width="8" height="5" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                </svg>
-                Imprimir
-              </Button>
-            </div>
-          </Reveal>
-
-          <Reveal delay={60}>
-            <div className="flex items-center gap-4 text-[13px] text-[var(--color-text-tertiary)]">
-              <span>Gerado em {formatDate(contract.created_at)}</span>
-              {contract.value != null && <span>Valor: {formatCurrency(contract.value)}</span>}
             </div>
           </Reveal>
         </div>
 
-        {/* Conteúdo do contrato (imprimível) */}
-        <Reveal delay={80}>
+        {/* Contrato imprimível */}
+        <Reveal delay={40}>
           <div
             id="contract-print"
             ref={printRef}
-            className="rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 sm:p-10"
+            className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)]"
           >
-            {/* Logo + header do escritório (visível na impressão) */}
-            {company && (
-              <div className="mb-8 border-b border-[var(--color-border-default)] pb-6">
-                <p className="text-[18px] font-semibold text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
-                  {company.name}
-                </p>
-                {(company.cnpj || company.email || company.phone) && (
-                  <p className="mt-1 text-[12px] text-[var(--color-text-tertiary)]">
-                    {[company.cnpj, company.email, company.phone].filter(Boolean).join(' · ')}
+            {/* ── HEADER: título + branding ─────────────────── */}
+            <div className="contract-header-bg relative overflow-hidden bg-[var(--color-brand-primary)] px-6 py-8 sm:px-10 sm:py-10">
+              {/* Decorativo */}
+              <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-10" style={{ background: 'var(--color-brand-accent)' }} />
+              <div className="pointer-events-none absolute -left-8 bottom-0 h-24 w-24 rounded-full opacity-10" style={{ background: 'var(--color-brand-accent)' }} />
+
+              <div className="relative">
+                {company && (
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-white/60">
+                    {company.name}
+                  </p>
+                )}
+                <h2 className="mt-2 font-[var(--font-display)] text-[22px] font-bold leading-tight text-white sm:text-[26px]">
+                  {isFirstLineTitle ? firstLine : contract.title}
+                </h2>
+                {isFirstLineTitle && (
+                  <p className="contract-accent mt-1.5 text-[13px] font-medium" style={{ color: 'var(--color-brand-accent)' }}>
+                    {contract.title}
                   </p>
                 )}
               </div>
+            </div>
+
+            {/* ── PARTES: Contratada | Contratante ──────────── */}
+            <div className="grid grid-cols-1 gap-px border-b border-[var(--color-border-default)] bg-[var(--color-border-default)] sm:grid-cols-2">
+              {/* Contratada (escritório) */}
+              <div className="flex flex-col gap-2 bg-[var(--color-bg-surface)] p-5 sm:p-6">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-brand-primary)]">
+                    <svg viewBox="0 0 14 14" className="h-3.5 w-3.5 text-white" fill="none">
+                      <path d="M2 12h10M4 12V6l3-2.5L10 6v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M6 12V9h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--color-text-tertiary)]">Contratada</span>
+                </div>
+                {company && (
+                  <>
+                    <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">{company.name}</p>
+                    {company.cnpj && <p className="text-[12px] text-[var(--color-text-secondary)]">CNPJ: {company.cnpj}</p>}
+                    {(company.address_street || company.address_city) && (
+                      <p className="text-[12px] text-[var(--color-text-tertiary)]">
+                        {[company.address_street, company.address_number, company.address_neighborhood, company.address_city, company.address_state].filter(Boolean).join(', ')}
+                      </p>
+                    )}
+                    {(company.phone || company.email) && (
+                      <p className="text-[12px] text-[var(--color-text-tertiary)]">
+                        {[company.phone, company.email].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Contratante (cliente) */}
+              <div className="flex flex-col gap-2 bg-[var(--color-bg-surface)] p-5 sm:p-6">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-brand-accent)' }}>
+                    <svg viewBox="0 0 14 14" className="h-3.5 w-3.5 text-white" fill="none">
+                      <circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.2" />
+                      <path d="M2.5 13c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--color-text-tertiary)]">Contratante</span>
+                </div>
+                {client ? (
+                  <>
+                    <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">{client.name}</p>
+                    {client.document && <p className="text-[12px] text-[var(--color-text-secondary)]">CPF: {client.document}</p>}
+                    {(client.phone || client.email) && (
+                      <p className="text-[12px] text-[var(--color-text-tertiary)]">
+                        {[client.phone, client.email].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-[13px] text-[var(--color-text-tertiary)]">Cliente do projeto</p>
+                )}
+              </div>
+            </div>
+
+            {/* ── RESUMO: cards Q&A com ícones ──────────────── */}
+            <div className="border-b border-[var(--color-border-default)] px-6 py-6 sm:px-10">
+              <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-tertiary)]">
+                Resumo do contrato
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {/* Projeto */}
+                {project && (
+                  <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#eff8ff', color: '#3b82f6' }}>
+                      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                        <path d="M8 1.5a4.5 4.5 0 0 1 4.5 4.5c0 3.5-4.5 8.5-4.5 8.5S3.5 9.5 3.5 6A4.5 4.5 0 0 1 8 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                        <circle cx="8" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.2" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--color-brand-accent)' }}>Projeto</p>
+                      <p className="mt-0.5 text-[13px] font-medium text-[var(--color-text-primary)]">{project.name}</p>
+                      {project.address_street && (
+                        <p className="mt-0.5 text-[11.5px] text-[var(--color-text-tertiary)]">
+                          {[project.address_street, project.address_number, project.address_city].filter(Boolean).join(', ')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Valor */}
+                {contract.value != null && (
+                  <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#ecfdf3', color: '#2e7d5b' }}>
+                      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
+                        <path d="M8 4.5v7M6 6.5c0-.8.9-1.5 2-1.5s2 .7 2 1.5-.9 1.5-2 1.5-2 .7-2 1.5.9 1.5 2 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--color-brand-accent)' }}>Valor</p>
+                      <p className="mt-0.5 text-[13px] font-medium text-[var(--color-text-primary)]">{formatCurrency(contract.value)}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Data */}
+                <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}>
+                    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                      <rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+                      <path d="M2 6.5h12M5 1.5v3M11 1.5v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--color-brand-accent)' }}>Data</p>
+                    <p className="mt-0.5 text-[13px] font-medium text-[var(--color-text-primary)]">{formatDate(contract.created_at)}</p>
+                  </div>
+                </div>
+
+                {/* Ambientes */}
+                {rooms && rooms.length > 0 && (
+                  <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#f0f2f5', color: '#5b6b7f' }}>
+                      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                        <path d="M2 13h12M4 13V7l4-3 4 3v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M7 13v-3h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--color-brand-accent)' }}>Ambientes</p>
+                      <p className="mt-0.5 text-[13px] font-medium text-[var(--color-text-primary)]">{rooms.map((r) => r.name).join(', ')}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* ── CORPO: texto jurídico ─────────────────────── */}
+            <div className="px-6 py-8 sm:px-10">
+              <div className="text-[13.5px] leading-[1.85] text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-body)' }}>
+                {contractBody.split('\n').map((line, i) => {
+                  const trimmed = line.trim();
+                  if (!trimmed) return <div key={i} className="h-4" />;
+
+                  // Headers de cláusula (ALL CAPS ou começa com "CLÁUSULA")
+                  const isClauseHeader = (trimmed === trimmed.toUpperCase() && trimmed.length > 5 && /[A-ZÀ-Ú]/.test(trimmed)) ||
+                    /^CLÁUSULA/i.test(trimmed) ||
+                    /^\d+\.\s/.test(trimmed) && trimmed === trimmed.toUpperCase();
+
+                  if (isClauseHeader) {
+                    return (
+                      <p key={i} className="mb-2 mt-6 text-[14px] font-bold tracking-wide text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                        {trimmed}
+                      </p>
+                    );
+                  }
+
+                  // Sub-itens (1.1., 2.1., etc.)
+                  const isSubItem = /^\d+\.\d+\.?\s/.test(trimmed);
+                  if (isSubItem) {
+                    return (
+                      <p key={i} className="mb-1.5 mt-3 text-[13.5px] leading-[1.85]">
+                        <span className="font-semibold text-[var(--color-text-primary)]">{trimmed.match(/^\d+\.\d+\.?\s*/)?.[0]}</span>
+                        {trimmed.replace(/^\d+\.\d+\.?\s*/, '')}
+                      </p>
+                    );
+                  }
+
+                  // Bullet points
+                  if (/^[•●\-\*]\s/.test(trimmed)) {
+                    return (
+                      <p key={i} className="ml-4 text-[13px] leading-[1.7] text-[var(--color-text-secondary)]">
+                        <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ backgroundColor: 'var(--color-brand-accent)' }} />
+                        {trimmed.replace(/^[•●\-\*]\s*/, '')}
+                      </p>
+                    );
+                  }
+
+                  // Texto normal
+                  return <p key={i} className="text-[13.5px] leading-[1.85] text-[var(--color-text-secondary)]">{trimmed}</p>;
+                })}
+              </div>
+            </div>
+
+            {/* ── ASSINATURAS ───────────────────────────────── */}
+            <div className="border-t border-[var(--color-border-default)] px-6 py-10 sm:px-10">
+              <div className="grid grid-cols-1 gap-10 sm:grid-cols-2">
+                {/* Contratante */}
+                <div className="flex flex-col items-center gap-3 text-center">
+                  <div className="h-20" />
+                  <div className="h-px w-full bg-[var(--color-text-primary)]" />
+                  <div>
+                    <p className="text-[13px] font-semibold text-[var(--color-text-primary)]">{client?.name ?? 'Contratante'}</p>
+                    {client?.document && <p className="text-[11px] text-[var(--color-text-tertiary)]">CPF: {client.document}</p>}
+                  </div>
+                </div>
+                {/* Contratada */}
+                <div className="flex flex-col items-center gap-3 text-center">
+                  <div className="h-20" />
+                  <div className="h-px w-full bg-[var(--color-text-primary)]" />
+                  <div>
+                    <p className="text-[13px] font-semibold text-[var(--color-text-primary)]">{company?.name ?? 'Contratada'}</p>
+                    {company?.cnpj && <p className="text-[11px] text-[var(--color-text-tertiary)]">CNPJ: {company.cnpj}</p>}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ── FOOTER ───────────────────────────────────── */}
+            {company && (
+              <div className="contract-header-bg flex items-center justify-between bg-[var(--color-brand-primary)] px-6 py-3 sm:px-10">
+                <p className="text-[10px] text-white/50">
+                  {[company.phone, company.email].filter(Boolean).join(' · ')}
+                </p>
+                <p className="text-[10px] font-medium text-white/60">{company.name}</p>
+              </div>
             )}
-
-            {/* Conteúdo do contrato */}
-            <div
-              className="text-[14px] leading-[1.8] text-[var(--color-text-primary)]"
-              style={{ whiteSpace: 'pre-wrap', fontFamily: 'var(--font-body)' }}
-            >
-              {contract.content}
-            </div>
-
-            {/* Espaço para assinaturas */}
-            <div className="mt-16 grid grid-cols-2 gap-8">
-              <div className="flex flex-col items-center gap-2">
-                <div className="h-px w-full bg-[var(--color-border-default)]" />
-                <span className="text-[12px] text-[var(--color-text-tertiary)]">Contratante</span>
-              </div>
-              <div className="flex flex-col items-center gap-2">
-                <div className="h-px w-full bg-[var(--color-border-default)]" />
-                <span className="text-[12px] text-[var(--color-text-tertiary)]">Contratado</span>
-              </div>
-            </div>
           </div>
         </Reveal>
       </div>

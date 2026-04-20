@@ -541,30 +541,20 @@ function ContractView({
       {/* Print styles */}
       <style>{`
         @media print {
-          /* Reset TUDO — esconder e tirar do fluxo */
+          /* Esconder TUDO menos o contrato */
+          body * { visibility: hidden !important; }
+          nav, aside, header, footer,
+          [role="complementary"], [role="banner"],
+          .no-print { display: none !important; }
+
+          /* Reset body */
           html, body {
             margin: 0 !important;
             padding: 0 !important;
-            width: 100% !important;
             background: #fff !important;
-            overflow: visible !important;
-          }
-          body * {
-            visibility: hidden !important;
-            margin: 0 !important;
-            padding: 0 !important;
           }
 
-          /* Esconder sidebar, header, nav — tirar do fluxo */
-          nav, aside, header, footer,
-          [role="complementary"], [role="banner"],
-          .no-print {
-            display: none !important;
-            width: 0 !important;
-            height: 0 !important;
-          }
-
-          /* Contrato: visível e fullpage */
+          /* Contrato: visível, escala pra caber na folha */
           #contract-print,
           #contract-print * {
             visibility: visible !important;
@@ -574,21 +564,20 @@ function ContractView({
             position: fixed !important;
             left: 0 !important;
             top: 0 !important;
-            width: 210mm !important;
-            height: auto !important;
-            max-width: 210mm !important;
+            width: 800px !important;
+            max-width: 800px !important;
             margin: 0 !important;
             padding: 0 !important;
             border: none !important;
             border-radius: 0 !important;
-            font-size: 10px !important;
-            line-height: 1.5 !important;
             color: #1a1a1a !important;
             background: #fff !important;
             box-shadow: none !important;
             overflow: visible !important;
             z-index: 99999 !important;
-            transform: none !important;
+            /* Escalar pra caber em A4 (595pt de largura) */
+            transform: scale(0.74) !important;
+            transform-origin: top left !important;
           }
 
           /* Preservar cores do header e footer */
@@ -617,9 +606,8 @@ function ContractView({
             print-color-adjust: exact !important;
           }
 
-          /* Page: margem zero elimina header/footer do browser */
           @page {
-            margin: 0;
+            margin: 5mm;
             size: A4;
           }
         }

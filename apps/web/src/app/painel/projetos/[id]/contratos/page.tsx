@@ -541,31 +541,42 @@ function ContractView({
       {/* Print styles */}
       <style>{`
         @media print {
-          /* Esconder tudo */
-          body * { visibility: hidden !important; }
-
-          /* Esconder sidebar, header, scrollbars */
-          nav, aside, header, [role="complementary"], [role="banner"],
-          .no-print { display: none !important; }
-
-          /* Reset do body */
-          body {
+          /* Reset TUDO — esconder e tirar do fluxo */
+          html, body {
             margin: 0 !important;
             padding: 0 !important;
+            width: 100% !important;
             background: #fff !important;
+            overflow: visible !important;
+          }
+          body * {
+            visibility: hidden !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
 
-          /* Container do contrato: fullpage */
+          /* Esconder sidebar, header, nav — tirar do fluxo */
+          nav, aside, header, footer,
+          [role="complementary"], [role="banner"],
+          .no-print {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+          }
+
+          /* Contrato: visível e fullpage */
           #contract-print,
           #contract-print * {
             visibility: visible !important;
           }
           #contract-print {
+            display: block !important;
             position: fixed !important;
             left: 0 !important;
             top: 0 !important;
             width: 100vw !important;
-            max-width: 100vw !important;
+            height: auto !important;
+            max-width: none !important;
             margin: 0 !important;
             padding: 0 !important;
             border: none !important;
@@ -576,6 +587,8 @@ function ContractView({
             background: #fff !important;
             box-shadow: none !important;
             overflow: visible !important;
+            z-index: 99999 !important;
+            transform: none !important;
           }
 
           /* Preservar cores do header e footer */

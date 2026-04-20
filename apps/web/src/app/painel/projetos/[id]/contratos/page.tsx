@@ -604,7 +604,7 @@ function ContractView({
           }
 
           @page {
-            margin: 8mm 10mm;
+            margin: 0;
             size: A4;
           }
         }

@@ -57,6 +57,11 @@ export default function ContratosPage() {
     { enabled: !!companyId },
   );
 
+  const { data: services } = trpc.services.list.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
   const utils = trpc.useUtils();
 
   const createContract = trpc.contracts.create.useMutation({
@@ -83,8 +88,11 @@ export default function ContratosPage() {
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [contractTitle, setContractTitle] = useState('');
   const [contractValue, setContractValue] = useState('');
+  const [durationMonths, setDurationMonths] = useState('');
+  const [startsAt, setStartsAt] = useState('');
+  const [selectedServices, setSelectedServices] = useState<{ serviceId: string; customPrice?: number }[]>([]);
   const [createError, setCreateError] = useState<string | null>(null);
-  const [viewingContract, setViewingContract] = useState<{ id: string; title: string; content: string; status: string; value: number | null; created_at: string } | null>(null);
+  const [viewingContract, setViewingContract] = useState<{ id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; created_at: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; title: string } | null>(null);
 
   const filtered = useMemo(() => {
@@ -106,6 +114,7 @@ export default function ContratosPage() {
     if (!companyId || !selectedTemplateId || !contractTitle.trim()) return;
     setCreateError(null);
     const val = contractValue.trim() ? parseFloat(contractValue.replace(/[^\d.,]/g, '').replace(',', '.')) : undefined;
+    const dur = durationMonths ? parseInt(durationMonths, 10) : undefined;
     createContract.mutate({
       companyId,
       projectId: id,
@@ -113,6 +122,9 @@ export default function ContratosPage() {
       templateId: selectedTemplateId,
       title: contractTitle.trim(),
       value: val && !isNaN(val) ? val : undefined,
+      durationMonths: dur && !isNaN(dur) ? dur : undefined,
+      startsAt: startsAt || undefined,
+      serviceIds: selectedServices.length > 0 ? selectedServices : undefined,
     });
   }
 
@@ -202,6 +214,95 @@ export default function ContratosPage() {
               />
             </div>
 
+            {/* Duração + Início */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <label className="text-[13px] font-medium text-[var(--color-text-primary)]">
+                  Duração
+                  <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-tertiary)]">opcional</span>
+                </label>
+                <Select
+                  value={durationMonths}
+                  onChange={setDurationMonths}
+                  options={[
+                    { value: '', label: 'Sem prazo definido' },
+                    { value: '6', label: '6 meses' },
+                    { value: '12', label: '12 meses' },
+                    { value: '18', label: '18 meses' },
+                    { value: '24', label: '24 meses' },
+                  ]}
+                  placeholder="Selecione a duração"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-[13px] font-medium text-[var(--color-text-primary)]">
+                  Data de início
+                  <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-tertiary)]">opcional</span>
+                </label>
+                <Input
+                  type="date"
+                  value={startsAt}
+                  onChange={(e) => setStartsAt(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Serviços contratados */}
+            {services && services.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <label className="text-[13px] font-medium text-[var(--color-text-primary)]">
+                  Serviços contratados
+                  <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-tertiary)]">opcional</span>
+                </label>
+                <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+                  {(() => {
+                    // Agrupar por categoria
+                    const grouped: Record<string, typeof services> = {};
+                    for (const svc of services) {
+                      const cat = svc.category ?? 'GERAL';
+                      if (!grouped[cat]) grouped[cat] = [];
+                      grouped[cat]!.push(svc);
+                    }
+                    return Object.entries(grouped).map(([cat, items]) => (
+                      <div key={cat} className="flex flex-col gap-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-tertiary)]">{cat}</p>
+                        {items.map((svc) => {
+                          const isSelected = selectedServices.some((s) => s.serviceId === svc.id);
+                          return (
+                            <label key={svc.id} className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-1.5 transition-colors hover:bg-[var(--color-bg-surface)]">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedServices((prev) => [...prev, { serviceId: svc.id }]);
+                                  } else {
+                                    setSelectedServices((prev) => prev.filter((s) => s.serviceId !== svc.id));
+                                  }
+                                }}
+                                className="h-4 w-4 rounded border-[var(--color-border-default)] accent-[var(--color-brand-primary)]"
+                              />
+                              <span className="flex-1 text-[13px] text-[var(--color-text-primary)]">{svc.name}</span>
+                              {svc.default_price != null && (
+                                <span className="text-[12px] text-[var(--color-text-tertiary)]">
+                                  {formatCurrency(svc.default_price)}
+                                </span>
+                              )}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ));
+                  })()}
+                </div>
+                {selectedServices.length > 0 && (
+                  <p className="text-[12px] text-[var(--color-text-secondary)]">
+                    {selectedServices.length} serviço{selectedServices.length !== 1 ? 's' : ''} selecionado{selectedServices.length !== 1 ? 's' : ''}
+                  </p>
+                )}
+              </div>
+            )}
+
             {createError && (
               <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-error-200)] bg-[var(--color-error-100)] p-4">
                 <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-error-700)]" fill="none">
@@ -273,6 +374,9 @@ export default function ContratosPage() {
             setSelectedTemplateId(defaultTpl?.id ?? '');
             setContractTitle('');
             setContractValue('');
+            setDurationMonths('');
+            setStartsAt('');
+            setSelectedServices([]);
           }}>
             <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
               <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -367,6 +471,18 @@ export default function ContratosPage() {
 
                 <div className="flex shrink-0 items-center gap-2">
                   <Badge tone={badge.tone}>{badge.label}</Badge>
+                  {contract.expires_at && (() => {
+                    const today = new Date();
+                    const expires = new Date(contract.expires_at + 'T12:00:00');
+                    const diffDays = Math.ceil((expires.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                    if (diffDays < 0) {
+                      return <Badge tone="error">Vencido há {Math.abs(diffDays)}d</Badge>;
+                    }
+                    if (diffDays <= 30) {
+                      return <Badge tone="warning">Vence em {diffDays}d</Badge>;
+                    }
+                    return null;
+                  })()}
 
                   {/* Visualizar */}
                   <ViewContractButton contractId={contract.id} companyId={companyId!} onView={setViewingContract} />
@@ -442,7 +558,7 @@ function ViewContractButton({
 }: {
   contractId: string;
   companyId: string;
-  onView: (c: { id: string; title: string; content: string; status: string; value: number | null; created_at: string }) => void;
+  onView: (c: { id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; created_at: string }) => void;
 }) {
   const [loading, setLoading] = useState(false);
   const utils = trpc.useUtils();
@@ -457,6 +573,9 @@ function ViewContractButton({
         content: data.content,
         status: data.status,
         value: data.value ? Number(data.value) : null,
+        starts_at: data.starts_at ?? null,
+        expires_at: data.expires_at ?? null,
+        duration_months: data.duration_months ? Number(data.duration_months) : null,
         created_at: data.created_at,
       });
     } finally {
@@ -494,16 +613,28 @@ function ContractView({
   onBack,
   projectId,
 }: {
-  contract: { id: string; title: string; content: string; status: string; value: number | null; created_at: string };
+  contract: { id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; created_at: string };
   onBack: () => void;
   projectId: string;
 }) {
   const printRef = useRef<HTMLDivElement>(null);
   const badge = STATUS_CONFIG[contract.status as ContractStatus] ?? STATUS_CONFIG.draft;
 
+  // Calcular dias até vencimento
+  const expiryInfo = contract.expires_at ? (() => {
+    const today = new Date();
+    const expires = new Date(contract.expires_at + 'T12:00:00');
+    const diffDays = Math.ceil((expires.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    return { diffDays, expired: diffDays < 0 };
+  })() : null;
+
   /* ── estado parcelas ───────────────────────────────────── */
   const [showAddInstallment, setShowAddInstallment] = useState(false);
   const [showBatchForm, setShowBatchForm] = useState(false);
+  const [payingInstallment, setPayingInstallment] = useState<string | null>(null);
+  const [payDate, setPayDate] = useState(new Date().toISOString().split('T')[0] as string);
+  const [payMethod, setPayMethod] = useState('');
+  const [payNotes, setPayNotes] = useState('');
   const [instDesc, setInstDesc] = useState('');
   const [instValue, setInstValue] = useState('');
   const [instDate, setInstDate] = useState('');
@@ -602,10 +733,26 @@ function ContractView({
     });
   }
 
-  function handlePay(id: string) {
-    if (!companyId) return;
-    const today = new Date().toISOString().split('T')[0]!;
-    updateInstallment.mutate({ id, companyId, status: 'paid', paidAt: today });
+  function openPayModal(id: string) {
+    setPayingInstallment(id);
+    setPayDate(new Date().toISOString().split('T')[0] as string);
+    setPayMethod('');
+    setPayNotes('');
+  }
+
+  function handleConfirmPay() {
+    if (!companyId || !payingInstallment || !payMethod) return;
+    updateInstallment.mutate(
+      {
+        id: payingInstallment,
+        companyId,
+        status: 'paid',
+        paidAt: payDate,
+        paymentMethod: payMethod,
+        notes: payNotes.trim() || null,
+      },
+      { onSuccess: () => setPayingInstallment(null) },
+    );
   }
 
   function installmentStatusBadge(inst: { status: string; is_overdue: boolean }) {
@@ -753,6 +900,13 @@ function ContractView({
               </nav>
               <div className="flex items-center gap-2">
                 <Badge tone={badge.tone}>{badge.label}</Badge>
+                {expiryInfo && (
+                  expiryInfo.expired
+                    ? <Badge tone="error">Vencido há {Math.abs(expiryInfo.diffDays)} dias</Badge>
+                    : expiryInfo.diffDays <= 30
+                      ? <Badge tone="warning">Vence em {expiryInfo.diffDays} dias</Badge>
+                      : <Badge tone="neutral">Vence em {expiryInfo.diffDays} dias</Badge>
+                )}
                 <Button onClick={handlePrint}>
                   <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
                     <path d="M4 6V1h8v5M4 12H2V7h12v5h-2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -916,6 +1070,27 @@ function ContractView({
                     <p className="mt-0.5 text-[13px] font-medium text-[var(--color-text-primary)]">{formatDate(contract.created_at)}</p>
                   </div>
                 </div>
+
+                {/* Duração */}
+                {contract.duration_months != null && (
+                  <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#f0f4ff', color: '#6366f1' }}>
+                      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
+                        <path d="M8 4.5V8l2.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--color-brand-accent)' }}>Duração</p>
+                      <p className="mt-0.5 text-[13px] font-medium text-[var(--color-text-primary)]">{contract.duration_months} meses</p>
+                      {contract.starts_at && contract.expires_at && (
+                        <p className="mt-0.5 text-[11.5px] text-[var(--color-text-tertiary)]">
+                          {formatDate(contract.starts_at)} — {formatDate(contract.expires_at)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Ambientes */}
                 {rooms && rooms.length > 0 && (
@@ -1286,15 +1461,24 @@ function ContractView({
                       <td className="px-4 py-3 text-right font-medium text-[var(--color-text-primary)]">
                         {formatCurrency(inst.value)}
                       </td>
-                      <td className="px-4 py-3">{installmentStatusBadge(inst)}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col gap-0.5">
+                          {installmentStatusBadge(inst)}
+                          {inst.status === 'paid' && inst.paid_at && (
+                            <span className="text-[11px] text-[var(--color-text-tertiary)]">
+                              {new Date(inst.paid_at + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
+                              {inst.payment_method && ` · ${inst.payment_method}`}
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           {inst.status === 'pending' && (
                             <button
                               type="button"
-                              onClick={() => handlePay(inst.id)}
-                              disabled={updateInstallment.isPending}
-                              className="inline-flex h-7 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-success-300)] bg-[var(--color-success-50)] px-2.5 text-[11px] font-medium text-[var(--color-success-700)] transition-colors hover:bg-[var(--color-success-100)] disabled:opacity-50"
+                              onClick={() => openPayModal(inst.id)}
+                              className="inline-flex h-7 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-success-300)] bg-[var(--color-success-50)] px-2.5 text-[11px] font-medium text-[var(--color-success-700)] transition-colors hover:bg-[var(--color-success-100)]"
                             >
                               Pagar
                             </button>
@@ -1332,6 +1516,87 @@ function ContractView({
             </div>
           )}
         </div>
+
+        {/* Modal de pagamento */}
+        {payingInstallment && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
+            <div
+              className="mx-4 w-full max-w-[420px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]"
+              style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-success-100)] text-[var(--color-success-700)]">
+                  <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                    <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
+                    <path d="M5.5 8l2 2 3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-[var(--font-display)] text-[17px] font-semibold text-[var(--color-text-primary)]">
+                    Registrar pagamento
+                  </h3>
+                  <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+                    Informe os dados do pagamento recebido.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Data do pagamento *</label>
+                  <Input
+                    type="date"
+                    value={payDate}
+                    onChange={(e) => setPayDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Método *</label>
+                  <Select
+                    value={payMethod}
+                    onChange={setPayMethod}
+                    options={[
+                      { value: '', label: 'Selecione' },
+                      { value: 'PIX', label: 'PIX' },
+                      { value: 'Boleto', label: 'Boleto' },
+                      { value: 'Transferência', label: 'Transferência' },
+                      { value: 'Cartão', label: 'Cartão' },
+                    ]}
+                    placeholder="Selecione o método"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                    Observação
+                    <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-tertiary)]">opcional</span>
+                  </label>
+                  <textarea
+                    value={payNotes}
+                    onChange={(e) => setPayNotes(e.target.value)}
+                    placeholder="Alguma observação sobre o pagamento…"
+                    rows={2}
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 py-2 text-[13px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-tertiary)] focus:border-[var(--color-border-focus)]"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-6 flex items-center justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setPayingInstallment(null)} disabled={updateInstallment.isPending}>
+                  Cancelar
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleConfirmPay}
+                  disabled={updateInstallment.isPending || !payMethod || !payDate}
+                >
+                  {updateInstallment.isPending ? 'Salvando…' : 'Confirmar pagamento'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

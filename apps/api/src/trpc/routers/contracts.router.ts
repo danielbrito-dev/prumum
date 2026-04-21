@@ -25,6 +25,12 @@ function formatAddress(prefix: string, obj: Record<string, string | null>): stri
   return parts.join(', ');
 }
 
+const numberWords: Record<number, string> = { 6: 'seis', 12: 'doze', 18: 'dezoito', 24: 'vinte e quatro' };
+function formatDuration(months: number): string {
+  const word = numberWords[months] ?? String(months);
+  return `${months} (${word}) meses`;
+}
+
 export const contractsRouter = router({
   list: authedProcedure
     .input(z.object({ companyId: z.string().uuid(), projectId: z.string().uuid().optional() }))
@@ -32,7 +38,7 @@ export const contractsRouter = router({
       await requireCompanyRole(ctx.supabase, input.companyId);
       let query = ctx.supabase
         .from('contracts')
-        .select('id, title, status, value, signature_status, created_at, updated_at')
+        .select('id, title, status, value, starts_at, expires_at, duration_months, signature_status, created_at, updated_at')
         .eq('company_id', input.companyId)
         .order('created_at', { ascending: false });
       if (input.projectId) query = query.eq('project_id', input.projectId);
@@ -63,18 +69,31 @@ export const contractsRouter = router({
       templateId: z.string().uuid(),
       title: z.string().trim().min(1),
       value: z.number().optional(),
+      durationMonths: z.number().int().min(1).optional(),
+      startsAt: z.string().optional(), // YYYY-MM-DD
+      serviceIds: z.array(z.object({
+        serviceId: z.string().uuid(),
+        customPrice: z.number().optional(),
+      })).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       await requireCompanyRole(ctx.supabase, input.companyId);
 
       // Fetch all data needed for variable substitution
-      const [templateRes, companyRes, clientRes, projectRes, roomsRes, userRes] = await Promise.all([
+      const [templateRes, companyRes, clientRes, projectRes, roomsRes, userRes, servicesRes] = await Promise.all([
         ctx.supabase.from('contract_templates').select('content').eq('id', input.templateId).single(),
         ctx.supabase.from('companies').select('*').eq('id', input.companyId).single(),
         ctx.supabase.from('clients').select('*').eq('id', input.clientId).single(),
         ctx.supabase.from('projects').select('*').eq('id', input.projectId).single(),
         ctx.supabase.from('project_rooms').select('name').eq('project_id', input.projectId).order('sort_order', { ascending: true }),
         ctx.supabase.from('users').select('name, title').eq('id', ctx.user.id).single(),
+        // Buscar serviços selecionados para substituição de variáveis
+        input.serviceIds && input.serviceIds.length > 0
+          ? ctx.supabase
+              .from('services')
+              .select('id, name, category, default_price')
+              .in('id', input.serviceIds.map((s) => s.serviceId))
+          : Promise.resolve({ data: [] as { id: string; name: string; category: string | null; default_price: number | null }[], error: null }),
       ]);
 
       if (!templateRes.data) throw new TRPCError({ code: 'NOT_FOUND', message: 'Template não encontrado.' });
@@ -87,6 +106,33 @@ export const contractsRouter = router({
       const project = projectRes.data;
       const rooms = (roomsRes.data ?? []).map((r: { name: string }) => r.name);
       const user = userRes.data;
+      const selectedServices = servicesRes.data ?? [];
+
+      // Calcular expires_at a partir de starts_at + duration_months
+      let expiresAt: string | null = null;
+      if (input.startsAt && input.durationMonths) {
+        const start = new Date(input.startsAt + 'T12:00:00Z');
+        start.setMonth(start.getMonth() + input.durationMonths);
+        expiresAt = start.toISOString().split('T')[0] as string;
+      }
+
+      // Formatar lista de serviços agrupados por categoria
+      let servicesText = 'Não especificado';
+      if (selectedServices.length > 0 && input.serviceIds) {
+        const priceMap = new Map(input.serviceIds.map((s) => [s.serviceId, s.customPrice]));
+        const grouped: Record<string, string[]> = {};
+        for (const svc of selectedServices) {
+          const cat = svc.category ?? 'GERAL';
+          if (!grouped[cat]) grouped[cat] = [];
+          const customPrice = priceMap.get(svc.id);
+          const price = customPrice ?? svc.default_price;
+          const priceStr = price != null ? ` — ${formatCurrency(price)}` : '';
+          grouped[cat]!.push(`• ${svc.name}${priceStr}`);
+        }
+        servicesText = Object.entries(grouped)
+          .map(([cat, items]) => `${cat}:\n${items.join('\n')}`)
+          .join('\n\n');
+      }
 
       // Variable substitution
       let content = templateRes.data.content;
@@ -112,6 +158,10 @@ export const contractsRouter = router({
         'contrato_valor': input.value ? formatCurrency(input.value) : 'A definir',
         'contrato_data': formatDatePtBr(new Date().toISOString()),
         'contrato_cidade': company.address_city ?? project.address_city ?? 'Recife',
+        'contrato_servicos': servicesText,
+        'contrato_duracao': input.durationMonths ? formatDuration(input.durationMonths) : 'A definir',
+        'contrato_inicio': input.startsAt ? formatDatePtBr(input.startsAt) : 'A definir',
+        'contrato_vencimento': expiresAt ? formatDatePtBr(expiresAt) : 'A definir',
         // Responsável
         'responsavel_nome': user?.name ?? '',
         'responsavel_titulo': user?.title ?? 'Arquiteto(a)',
@@ -132,12 +182,28 @@ export const contractsRouter = router({
           title: input.title,
           content,
           value: input.value ?? null,
+          starts_at: input.startsAt ?? null,
+          expires_at: expiresAt,
+          duration_months: input.durationMonths ?? null,
           created_by_user_id: ctx.user.id,
         })
-        .select('id, title, content, status, value, created_at')
+        .select('id, title, content, status, value, starts_at, expires_at, duration_months, created_at')
         .single();
 
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao gerar contrato.' });
+
+      // Inserir serviços vinculados ao contrato
+      if (data && input.serviceIds && input.serviceIds.length > 0) {
+        const rows = input.serviceIds.map((s, i) => ({
+          contract_id: data.id,
+          service_id: s.serviceId,
+          company_id: input.companyId,
+          custom_price: s.customPrice ?? null,
+          sort_order: i,
+        }));
+        await ctx.supabase.from('contract_services').insert(rows);
+      }
+
       return data;
     }),
 

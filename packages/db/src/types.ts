@@ -985,6 +985,12 @@ export interface Database {
           content: string;
           status: string;
           value: number | null;
+          starts_at: string | null;
+          expires_at: string | null;
+          duration_months: number | null;
+          paused_at: string | null;
+          pause_reason: string | null;
+          max_pause_months: number | null;
           signature_provider: string | null;
           signature_external_id: string | null;
           signature_status: string | null;
@@ -1005,6 +1011,12 @@ export interface Database {
           content: string;
           status?: string;
           value?: number | null;
+          starts_at?: string | null;
+          expires_at?: string | null;
+          duration_months?: number | null;
+          paused_at?: string | null;
+          pause_reason?: string | null;
+          max_pause_months?: number | null;
           signature_provider?: string | null;
           signature_external_id?: string | null;
           signature_status?: string | null;
@@ -1018,12 +1030,47 @@ export interface Database {
           content?: string;
           status?: string;
           value?: number | null;
+          starts_at?: string | null;
+          expires_at?: string | null;
+          duration_months?: number | null;
+          paused_at?: string | null;
+          pause_reason?: string | null;
+          max_pause_months?: number | null;
           signature_provider?: string | null;
           signature_external_id?: string | null;
           signature_status?: string | null;
           signature_url?: string | null;
           signed_at?: string | null;
           sent_at?: string | null;
+        };
+        Relationships: [];
+      };
+
+      contract_services: {
+        Row: {
+          id: string;
+          contract_id: string;
+          service_id: string;
+          company_id: string;
+          custom_name: string | null;
+          custom_price: number | null;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          contract_id: string;
+          service_id: string;
+          company_id: string;
+          custom_name?: string | null;
+          custom_price?: number | null;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          custom_name?: string | null;
+          custom_price?: number | null;
+          sort_order?: number;
         };
         Relationships: [];
       };

@@ -501,6 +501,17 @@ function ContractView({
   const printRef = useRef<HTMLDivElement>(null);
   const badge = STATUS_CONFIG[contract.status as ContractStatus] ?? STATUS_CONFIG.draft;
 
+  /* ── estado parcelas ───────────────────────────────────── */
+  const [showAddInstallment, setShowAddInstallment] = useState(false);
+  const [showBatchForm, setShowBatchForm] = useState(false);
+  const [instDesc, setInstDesc] = useState('');
+  const [instValue, setInstValue] = useState('');
+  const [instDate, setInstDate] = useState('');
+  const [batchTotal, setBatchTotal] = useState('');
+  const [batchCount, setBatchCount] = useState('4');
+  const [batchStart, setBatchStart] = useState('');
+  const [batchInterval, setBatchInterval] = useState('30');
+
   const { data: companies } = trpc.companies.listMine.useQuery();
   const companyId = companies?.[0]?.id ?? null;
 
@@ -525,6 +536,84 @@ function ContractView({
     { projectId, companyId: companyId! },
     { enabled: !!companyId },
   );
+
+  const utils = trpc.useUtils();
+
+  const { data: installments, isLoading: loadingInstallments } = trpc.contractInstallments.list.useQuery(
+    { contractId: contract.id, companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const createInstallment = trpc.contractInstallments.create.useMutation({
+    onSuccess: () => {
+      utils.contractInstallments.list.invalidate();
+      setShowAddInstallment(false);
+      setInstDesc('');
+      setInstValue('');
+      setInstDate('');
+    },
+  });
+
+  const createBatchInstallment = trpc.contractInstallments.createBatch.useMutation({
+    onSuccess: () => {
+      utils.contractInstallments.list.invalidate();
+      setShowBatchForm(false);
+      setBatchTotal('');
+      setBatchCount('4');
+      setBatchStart('');
+      setBatchInterval('30');
+    },
+  });
+
+  const updateInstallment = trpc.contractInstallments.update.useMutation({
+    onSuccess: () => utils.contractInstallments.list.invalidate(),
+  });
+
+  const deleteInstallment = trpc.contractInstallments.delete.useMutation({
+    onSuccess: () => utils.contractInstallments.list.invalidate(),
+  });
+
+  function handleAddInstallment() {
+    if (!companyId || !instDesc.trim() || !instDate) return;
+    const val = parseFloat(instValue.replace(/[^\d.,]/g, '').replace(',', '.'));
+    if (isNaN(val) || val <= 0) return;
+    createInstallment.mutate({
+      contractId: contract.id,
+      companyId,
+      description: instDesc.trim(),
+      value: val,
+      dueDate: instDate,
+    });
+  }
+
+  function handleCreateBatch() {
+    if (!companyId || !batchStart) return;
+    const total = parseFloat(batchTotal.replace(/[^\d.,]/g, '').replace(',', '.'));
+    const n = parseInt(batchCount, 10);
+    const interval = parseInt(batchInterval, 10);
+    if (isNaN(total) || total <= 0 || isNaN(n) || n < 1) return;
+    createBatchInstallment.mutate({
+      contractId: contract.id,
+      companyId,
+      totalValue: total,
+      numberOfInstallments: n,
+      startDate: batchStart,
+      intervalDays: isNaN(interval) || interval < 1 ? 30 : interval,
+    });
+  }
+
+  function handlePay(id: string) {
+    if (!companyId) return;
+    const today = new Date().toISOString().split('T')[0]!;
+    updateInstallment.mutate({ id, companyId, status: 'paid', paidAt: today });
+  }
+
+  function installmentStatusBadge(inst: { status: string; is_overdue: boolean }) {
+    if (inst.status === 'paid') return <Badge tone="success">Pago</Badge>;
+    if (inst.status === 'cancelled') return <Badge tone="neutral">Cancelado</Badge>;
+    if (inst.is_overdue) return <Badge tone="error">Vencido</Badge>;
+    return <Badge tone="warning">Pendente</Badge>;
+  }
 
   function handlePrint() {
     window.print();
@@ -1027,6 +1116,222 @@ function ContractView({
             )}
           </div>
         </Reveal>
+
+        {/* ── PARCELAS / CONTAS A RECEBER ─────────────────── */}
+        <div className="no-print flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+              Parcelas / Contas a receber
+            </h2>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => { setShowBatchForm((v) => !v); setShowAddInstallment(false); }}
+              >
+                Dividir em parcelas
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => { setShowAddInstallment((v) => !v); setShowBatchForm(false); }}
+              >
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
+                  <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                Parcela
+              </Button>
+            </div>
+          </div>
+
+          {/* Formulário: dividir em parcelas */}
+          {showBatchForm && (
+            <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+              <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">Dividir em parcelas</span>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Valor total *</label>
+                  <Input
+                    value={batchTotal}
+                    onChange={(e) => setBatchTotal(e.target.value)}
+                    placeholder="R$ 0,00"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Nº de parcelas</label>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={batchCount}
+                    onChange={(e) => setBatchCount(e.target.value)}
+                    placeholder="4"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Data inicial *</label>
+                  <Input
+                    type="date"
+                    value={batchStart}
+                    onChange={(e) => setBatchStart(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Intervalo (dias)</label>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={batchInterval}
+                    onChange={(e) => setBatchInterval(e.target.value)}
+                    placeholder="30"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  size="sm"
+                  onClick={handleCreateBatch}
+                  disabled={createBatchInstallment.isPending || !batchTotal || !batchStart}
+                >
+                  {createBatchInstallment.isPending ? 'Gerando…' : 'Gerar parcelas'}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setShowBatchForm(false)}>
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Formulário: parcela individual */}
+          {showAddInstallment && (
+            <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+              <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">Nova parcela</span>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="flex flex-col gap-1.5 sm:col-span-1">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Descrição *</label>
+                  <Input
+                    value={instDesc}
+                    onChange={(e) => setInstDesc(e.target.value)}
+                    placeholder="Ex: Sinal"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Valor *</label>
+                  <Input
+                    value={instValue}
+                    onChange={(e) => setInstValue(e.target.value)}
+                    placeholder="R$ 0,00"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Vencimento *</label>
+                  <Input
+                    type="date"
+                    value={instDate}
+                    onChange={(e) => setInstDate(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  size="sm"
+                  onClick={handleAddInstallment}
+                  disabled={createInstallment.isPending || !instDesc.trim() || !instValue || !instDate}
+                >
+                  {createInstallment.isPending ? 'Salvando…' : 'Adicionar'}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setShowAddInstallment(false)}>
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Loading */}
+          {loadingInstallments && (
+            <div className="flex flex-col gap-2">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-12 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface-subtle)]" />
+              ))}
+            </div>
+          )}
+
+          {/* Empty state */}
+          {!loadingInstallments && installments && installments.length === 0 && (
+            <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] py-10 text-center">
+              <p className="text-[13px] text-[var(--color-text-secondary)]">
+                Nenhuma parcela cadastrada. Use &ldquo;Dividir em parcelas&rdquo; para gerar automaticamente.
+              </p>
+            </div>
+          )}
+
+          {/* Lista de parcelas */}
+          {!loadingInstallments && installments && installments.length > 0 && (
+            <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)]">
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr className="border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)]">
+                    <th className="px-4 py-2.5 text-left font-medium text-[var(--color-text-tertiary)]">Descrição</th>
+                    <th className="px-4 py-2.5 text-left font-medium text-[var(--color-text-tertiary)]">Vencimento</th>
+                    <th className="px-4 py-2.5 text-right font-medium text-[var(--color-text-tertiary)]">Valor</th>
+                    <th className="px-4 py-2.5 text-left font-medium text-[var(--color-text-tertiary)]">Status</th>
+                    <th className="px-4 py-2.5" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {installments.map((inst) => (
+                    <tr key={inst.id} className="border-b border-[var(--color-border-default)] last:border-b-0">
+                      <td className="px-4 py-3 text-[var(--color-text-primary)]">{inst.description}</td>
+                      <td className="px-4 py-3 text-[var(--color-text-secondary)]">
+                        {new Date(inst.due_date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium text-[var(--color-text-primary)]">
+                        {formatCurrency(inst.value)}
+                      </td>
+                      <td className="px-4 py-3">{installmentStatusBadge(inst)}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1">
+                          {inst.status === 'pending' && (
+                            <button
+                              type="button"
+                              onClick={() => handlePay(inst.id)}
+                              disabled={updateInstallment.isPending}
+                              className="inline-flex h-7 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-success-300)] bg-[var(--color-success-50)] px-2.5 text-[11px] font-medium text-[var(--color-success-700)] transition-colors hover:bg-[var(--color-success-100)] disabled:opacity-50"
+                            >
+                              Pagar
+                            </button>
+                          )}
+                          {inst.status === 'pending' && (
+                            <button
+                              type="button"
+                              onClick={() => deleteInstallment.mutate({ id: inst.id, companyId: companyId! })}
+                              disabled={deleteInstallment.isPending}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)] disabled:opacity-50"
+                              title="Excluir"
+                            >
+                              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                                <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)]">
+                    <td colSpan={2} className="px-4 py-2.5 text-[12px] text-[var(--color-text-tertiary)]">
+                      {installments.filter((i) => i.status === 'paid').length} de {installments.length} paga{installments.filter((i) => i.status === 'paid').length !== 1 ? 's' : ''}
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-[13px] font-semibold text-[var(--color-text-primary)]">
+                      Total: {formatCurrency(installments.reduce((sum, i) => sum + i.value, 0))}
+                    </td>
+                    <td colSpan={2} />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

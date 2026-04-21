@@ -46,6 +46,15 @@ function ContractIcon() {
   );
 }
 
+function ServiceIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+      <path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M5.5 8h5M8 5.5v5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /* ── helpers ──────────────────────────────────────────────── */
 
 const tabs = [
@@ -53,6 +62,7 @@ const tabs = [
   { id: 'endereco', label: 'Endereço', icon: <MapIcon /> },
   { id: 'financeiro', label: 'Financeiro', icon: <CreditCardIcon /> },
   { id: 'contratos', label: 'Contratos', icon: <ContractIcon /> },
+  { id: 'servicos', label: 'Serviços', icon: <ServiceIcon /> },
 ];
 
 function formatCurrency(value: number): string {
@@ -846,6 +856,238 @@ export default function ConfiguracoesPage() {
         <Reveal delay={isOwner ? 80 : 120}>
           <ContractTemplatesTab companyId={companyId} isOwner={isOwner} />
         </Reveal>
+      )}
+
+      {/* ── TAB: SERVIÇOS ─────────────────────────────────── */}
+      {activeTab === 'servicos' && companyId && (
+        <Reveal delay={isOwner ? 80 : 120}>
+          <ServicesTab companyId={companyId} isOwner={isOwner} />
+        </Reveal>
+      )}
+    </div>
+  );
+}
+
+/* ── Services Tab ───────────────────────────────────────── */
+
+function ServicesTab({ companyId, isOwner }: { companyId: string; isOwner: boolean }) {
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newCategory, setNewCategory] = useState('');
+  const [newDescription, setNewDescription] = useState('');
+  const [newPrice, setNewPrice] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const utils = trpc.useUtils();
+
+  const { data: services, isLoading } = trpc.services.list.useQuery({ companyId });
+
+  const createService = trpc.services.create.useMutation({
+    onSuccess: () => {
+      utils.services.list.invalidate();
+      setCreating(false);
+      setNewName('');
+      setNewCategory('');
+      setNewDescription('');
+      setNewPrice('');
+      setError(null);
+    },
+    onError: (err) => setError(err.message),
+  });
+
+  const archiveService = trpc.services.archive.useMutation({
+    onSuccess: () => utils.services.list.invalidate(),
+  });
+
+  function handleCreate() {
+    setError(null);
+    if (!newName.trim()) {
+      setError('O nome do serviço é obrigatório.');
+      return;
+    }
+    const price = newPrice.trim()
+      ? parseFloat(newPrice.replace(/[^\d.,]/g, '').replace(',', '.'))
+      : undefined;
+    createService.mutate({
+      companyId,
+      name: newName.trim(),
+      category: newCategory.trim() || undefined,
+      description: newDescription.trim() || undefined,
+      defaultPrice: price && !isNaN(price) ? price : undefined,
+    });
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-4">
+        {[1, 2].map((i) => (
+          <div key={i} className="h-20 animate-pulse rounded-[var(--radius-lg)] bg-[var(--color-bg-surface-subtle)]" />
+        ))}
+      </div>
+    );
+  }
+
+  // Agrupar por categoria
+  const grouped = new Map<string, typeof services>();
+  for (const svc of services ?? []) {
+    const cat = svc.category ?? 'Outros';
+    if (!grouped.has(cat)) grouped.set(cat, []);
+    grouped.get(cat)!.push(svc);
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+            Serviços
+          </h2>
+          <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+            Catálogo de serviços oferecidos pelo escritório.
+          </p>
+        </div>
+        {isOwner && !creating && (
+          <Button onClick={() => setCreating(true)}>
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Novo serviço
+          </Button>
+        )}
+      </div>
+
+      {/* Formulário de criação */}
+      {creating && (
+        <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-[14px] font-semibold text-[var(--color-text-primary)]">Novo serviço</span>
+            <button
+              type="button"
+              onClick={() => { setCreating(false); setError(null); setNewName(''); setNewCategory(''); setNewDescription(''); setNewPrice(''); }}
+              className="text-[13px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            >
+              Cancelar
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="svc-name">Nome *</Label>
+            <Input
+              id="svc-name"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Ex: Projeto de interiores"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="svc-category">Categoria</Label>
+            <Input
+              id="svc-category"
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              placeholder="Ex: PROJETOS"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="svc-description">Descrição</Label>
+            <Input
+              id="svc-description"
+              value={newDescription}
+              onChange={(e) => setNewDescription(e.target.value)}
+              placeholder="Descrição opcional"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="svc-price">Preço padrão</Label>
+            <Input
+              id="svc-price"
+              value={newPrice}
+              onChange={(e) => setNewPrice(e.target.value)}
+              placeholder="R$ 0,00"
+            />
+          </div>
+
+          {error && <ErrorCard message={error} />}
+
+          <div className="flex items-center gap-3 border-t border-[var(--color-border-default)] pt-4">
+            <Button onClick={handleCreate} disabled={createService.isPending}>
+              {createService.isPending ? 'Salvando…' : 'Criar serviço'}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!creating && services && services.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] py-14 text-center">
+          <p className="text-[14px] text-[var(--color-text-secondary)]">
+            Nenhum serviço cadastrado ainda.
+          </p>
+          {isOwner && (
+            <Button onClick={() => setCreating(true)} variant="ghost">
+              Criar primeiro serviço
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Lista agrupada por categoria */}
+      {services && services.length > 0 && (
+        <div className="flex flex-col gap-6">
+          {Array.from(grouped.entries()).map(([category, items]) => (
+            <div key={category} className="flex flex-col gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-tertiary)]">
+                {category}
+              </span>
+              <div className="flex flex-col gap-1.5">
+                {items?.map((svc) => (
+                  <div
+                    key={svc.id}
+                    className="flex flex-col gap-1 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-3 transition-all duration-150 hover:border-[var(--color-border-strong)] sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[14px] font-medium text-[var(--color-text-primary)]">
+                          {svc.name}
+                        </span>
+                        {!svc.company_id && <Badge tone="info">Sistema</Badge>}
+                      </div>
+                      {svc.description && (
+                        <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
+                          {svc.description}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-3">
+                      {svc.default_price != null && (
+                        <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">
+                          {formatCurrency(svc.default_price)}
+                        </span>
+                      )}
+                      {isOwner && !!svc.company_id && (
+                        <button
+                          type="button"
+                          onClick={() => archiveService.mutate({ id: svc.id, companyId })}
+                          disabled={archiveService.isPending}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)]"
+                          title="Arquivar"
+                        >
+                          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                            <path d="M2 4h12M5.5 4V2.5h5V4M6.5 7v5M9.5 7v5M3.5 4l.5 9.5h8l.5-9.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

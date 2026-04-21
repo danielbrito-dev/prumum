@@ -59,6 +59,8 @@ export default function EditarEntregaPage() {
             category: item.category ?? '',
             contentType: item.content_type as 'file' | 'image' | 'pdf' | 'spreadsheet' | 'link' | 'rich_text',
             visibility: item.visibility as 'internal' | 'client',
+            stageId: item.stage_id ?? null,
+            serviceId: item.service_id ?? null,
           }}
         />
       </div>

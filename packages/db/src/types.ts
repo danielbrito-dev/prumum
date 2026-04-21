@@ -612,6 +612,8 @@ export interface Database {
           visibility: FileVisibility;
           created_by_user_id: string | null;
           published_at: string | null;
+          stage_id: string | null;
+          service_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -627,6 +629,8 @@ export interface Database {
           visibility?: FileVisibility;
           created_by_user_id?: string | null;
           published_at?: string | null;
+          stage_id?: string | null;
+          service_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -639,6 +643,8 @@ export interface Database {
           visibility?: FileVisibility;
           created_by_user_id?: string | null;
           published_at?: string | null;
+          stage_id?: string | null;
+          service_id?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -1106,6 +1112,42 @@ export interface Database {
           custom_name?: string | null;
           custom_price?: number | null;
           sort_order?: number;
+        };
+        Relationships: [];
+      };
+
+      contract_addenda: {
+        Row: {
+          id: string;
+          contract_id: string;
+          company_id: string;
+          title: string;
+          description: string | null;
+          additional_value: number | null;
+          change_type: string;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          contract_id: string;
+          company_id: string;
+          title: string;
+          description?: string | null;
+          additional_value?: number | null;
+          change_type?: string;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          description?: string | null;
+          additional_value?: number | null;
+          change_type?: string;
+          status?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };

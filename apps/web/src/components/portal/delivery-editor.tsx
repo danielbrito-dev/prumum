@@ -43,6 +43,8 @@ interface DeliveryEditorProps {
     category: string;
     contentType: DeliveryContentType;
     visibility: FileVisibility;
+    stageId?: string | null;
+    serviceId?: string | null;
   };
 }
 
@@ -57,12 +59,22 @@ export function DeliveryEditor({ companyId, projectId, itemId, sectionType = 'de
   const [category, setCategory] = useState(initialData?.category ?? '');
   const [contentType, setContentType] = useState<DeliveryContentType>(initialData?.contentType ?? 'file');
   const [visibility, setVisibility] = useState<FileVisibility>(initialData?.visibility ?? 'internal');
+  const [stageId, setStageId] = useState<string>(initialData?.stageId ?? '');
+  const [serviceId, setServiceId] = useState<string>(initialData?.serviceId ?? '');
   const [linkUrl, setLinkUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pendingFiles, setPendingFiles] = useState(0);
   const [saving, setSaving] = useState(false);
 
   const { data: existingCategories } = trpc.portalDeliveries.listCategories.useQuery({ companyId });
+
+  const { data: stages } = trpc.projectStages.list.useQuery(
+    { projectId, companyId },
+  );
+
+  const { data: services } = trpc.services.list.useQuery(
+    { companyId },
+  );
 
   const { data: assets } = trpc.portalDeliveryAssets.list.useQuery(
     { deliveryItemId: itemId!, companyId },
@@ -107,6 +119,8 @@ export function DeliveryEditor({ companyId, projectId, itemId, sectionType = 'de
           category: category.trim() || null,
           contentType,
           visibility,
+          stageId: stageId || null,
+          serviceId: serviceId || null,
         });
       } else {
         const created = await createDelivery.mutateAsync({
@@ -118,6 +132,8 @@ export function DeliveryEditor({ companyId, projectId, itemId, sectionType = 'de
           contentType,
           visibility,
           sectionType,
+          stageId: stageId || null,
+          serviceId: serviceId || null,
         });
         savedItemId = created.id;
       }
@@ -279,6 +295,44 @@ export function DeliveryEditor({ companyId, projectId, itemId, sectionType = 'de
               />
             </div>
           </div>
+          {/* Fase e Serviço (opcionais) */}
+          <div className="grid gap-5 md:grid-cols-2">
+            {stages && stages.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="stageId">
+                  Fase <span className="text-[11px] text-[var(--color-text-tertiary)]">opcional</span>
+                </Label>
+                <Select
+                  id="stageId"
+                  value={stageId}
+                  onChange={setStageId}
+                  options={[
+                    { value: '', label: 'Nenhuma' },
+                    ...stages.map((s) => ({ value: s.id, label: s.name })),
+                  ]}
+                  placeholder="Vincular a uma fase"
+                />
+              </div>
+            )}
+            {services && services.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="serviceId">
+                  Serviço <span className="text-[11px] text-[var(--color-text-tertiary)]">opcional</span>
+                </Label>
+                <Select
+                  id="serviceId"
+                  value={serviceId}
+                  onChange={setServiceId}
+                  options={[
+                    { value: '', label: 'Nenhum' },
+                    ...services.map((s) => ({ value: s.id, label: s.name })),
+                  ]}
+                  placeholder="Vincular a um serviço"
+                />
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-col gap-2">
             <Label>Visibilidade</Label>
             <VisibilityToggle value={visibility} onChange={setVisibility} />

@@ -1517,6 +1517,9 @@ function ContractView({
           )}
         </div>
 
+        {/* ── ADITIVOS CONTRATUAIS ─────────────────────── */}
+        <AddendaSection contractId={contract.id} companyId={companyId} />
+
         {/* Modal de pagamento */}
         {payingInstallment && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
@@ -1599,5 +1602,223 @@ function ContractView({
         )}
       </div>
     </>
+  );
+}
+
+/* ── Aditivos contratuais ──────────────────────────────── */
+
+const ADDENDUM_TYPE_CONFIG: Record<string, { label: string; tone: 'info' | 'warning' }> = {
+  minor: { label: 'Ajuste', tone: 'info' },
+  major: { label: 'Rescopo', tone: 'warning' },
+};
+
+const ADDENDUM_STATUS_CONFIG: Record<string, { label: string; tone: 'neutral' | 'success' | 'error' }> = {
+  draft: { label: 'Rascunho', tone: 'neutral' },
+  approved: { label: 'Aprovado', tone: 'success' },
+  cancelled: { label: 'Cancelado', tone: 'error' },
+};
+
+function AddendaSection({ contractId, companyId }: { contractId: string; companyId: string | null }) {
+  const [showForm, setShowForm] = useState(false);
+  const [adTitle, setAdTitle] = useState('');
+  const [adDesc, setAdDesc] = useState('');
+  const [adType, setAdType] = useState<'minor' | 'major'>('minor');
+  const [adValue, setAdValue] = useState('');
+  const [adGenInstallment, setAdGenInstallment] = useState(false);
+
+  const utils = trpc.useUtils();
+
+  const { data: addenda, isLoading } = trpc.contractAddenda.list.useQuery(
+    { contractId, companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const createAddendum = trpc.contractAddenda.create.useMutation({
+    onSuccess: () => {
+      utils.contractAddenda.list.invalidate();
+      utils.contractInstallments.list.invalidate();
+      setShowForm(false);
+      setAdTitle('');
+      setAdDesc('');
+      setAdType('minor');
+      setAdValue('');
+      setAdGenInstallment(false);
+    },
+  });
+
+  const deleteAddendum = trpc.contractAddenda.delete.useMutation({
+    onSuccess: () => utils.contractAddenda.list.invalidate(),
+  });
+
+  function handleCreate() {
+    if (!companyId || !adTitle.trim()) return;
+    const val = adValue.trim() ? parseFloat(adValue.replace(/[^\d.,]/g, '').replace(',', '.')) : undefined;
+    createAddendum.mutate({
+      contractId,
+      companyId,
+      title: adTitle.trim(),
+      description: adDesc.trim() || undefined,
+      changeType: adType,
+      additionalValue: val && !isNaN(val) ? val : undefined,
+      generateInstallment: adGenInstallment,
+    });
+  }
+
+  if (!companyId) return null;
+
+  return (
+    <div className="no-print flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+          Aditivos
+        </h2>
+        <Button
+          size="sm"
+          onClick={() => setShowForm((v) => !v)}
+        >
+          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
+            <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          Novo aditivo
+        </Button>
+      </div>
+
+      {/* Formulário */}
+      {showForm && (
+        <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+          <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">Novo aditivo</span>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Título *</label>
+              <Input
+                value={adTitle}
+                onChange={(e) => setAdTitle(e.target.value)}
+                placeholder="Ex: Adição de banheiro social"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                Descrição
+                <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-tertiary)]">opcional</span>
+              </label>
+              <textarea
+                value={adDesc}
+                onChange={(e) => setAdDesc(e.target.value)}
+                placeholder="Detalhes do aditivo…"
+                rows={2}
+                className="w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 py-2 text-[13px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-tertiary)] focus:border-[var(--color-border-focus)]"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Tipo</label>
+              <Select
+                value={adType}
+                onChange={(v) => setAdType(v as 'minor' | 'major')}
+                options={[
+                  { value: 'minor', label: 'Ajuste' },
+                  { value: 'major', label: 'Rescopo' },
+                ]}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                Valor adicional
+                <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-tertiary)]">opcional</span>
+              </label>
+              <Input
+                value={adValue}
+                onChange={(e) => setAdValue(e.target.value)}
+                placeholder="R$ 0,00"
+              />
+            </div>
+          </div>
+          <label className="flex items-center gap-2.5 rounded-[var(--radius-md)] px-1 py-1">
+            <input
+              type="checkbox"
+              checked={adGenInstallment}
+              onChange={(e) => setAdGenInstallment(e.target.checked)}
+              className="h-4 w-4 rounded border-[var(--color-border-default)] accent-[var(--color-brand-primary)]"
+            />
+            <span className="text-[13px] text-[var(--color-text-primary)]">Gerar parcela de cobrança</span>
+          </label>
+          <div className="flex items-center gap-2 pt-1">
+            <Button
+              size="sm"
+              onClick={handleCreate}
+              disabled={createAddendum.isPending || !adTitle.trim()}
+            >
+              {createAddendum.isPending ? 'Salvando…' : 'Adicionar'}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setShowForm(false)}>
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Loading */}
+      {isLoading && (
+        <div className="flex flex-col gap-2">
+          {[1, 2].map((i) => (
+            <div key={i} className="h-12 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface-subtle)]" />
+          ))}
+        </div>
+      )}
+
+      {/* Empty */}
+      {!isLoading && addenda && addenda.length === 0 && !showForm && (
+        <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] py-10 text-center">
+          <p className="text-[13px] text-[var(--color-text-secondary)]">
+            Nenhum aditivo registrado.
+          </p>
+        </div>
+      )}
+
+      {/* Lista */}
+      {!isLoading && addenda && addenda.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {addenda.map((ad) => {
+            const typeBadge = ADDENDUM_TYPE_CONFIG[ad.change_type] ?? ADDENDUM_TYPE_CONFIG.minor!;
+            const statusBadge = ADDENDUM_STATUS_CONFIG[ad.status] ?? ADDENDUM_STATUS_CONFIG.draft!;
+            return (
+              <div
+                key={ad.id}
+                className="flex flex-col gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate text-[14px] font-medium text-[var(--color-text-primary)]">{ad.title}</span>
+                  {ad.description && (
+                    <span className="truncate text-[12px] text-[var(--color-text-tertiary)]">{ad.description}</span>
+                  )}
+                  <span className="text-[12px] text-[var(--color-text-tertiary)]">
+                    {new Date(ad.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    {ad.additional_value != null && ad.additional_value > 0 && (
+                      <> · {formatCurrency(ad.additional_value)}</>
+                    )}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Badge tone={typeBadge.tone}>{typeBadge.label}</Badge>
+                  <Badge tone={statusBadge.tone}>{statusBadge.label}</Badge>
+                  {ad.status === 'draft' && (
+                    <button
+                      type="button"
+                      onClick={() => deleteAddendum.mutate({ id: ad.id, companyId: companyId! })}
+                      disabled={deleteAddendum.isPending}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)] disabled:opacity-50"
+                      title="Excluir"
+                    >
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                        <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

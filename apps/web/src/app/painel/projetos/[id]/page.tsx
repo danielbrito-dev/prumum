@@ -129,9 +129,19 @@ export default function ProjectDetailPage() {
     { enabled: !!companyId },
   );
 
+  const stagesQuery = trpc.projectStages.list.useQuery(
+    { projectId: id, companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
   const isLoading = companiesQuery.isLoading || (!!companyId && projectsQuery.isLoading);
   const project = projectsQuery.data?.find((p) => p.id === id);
   const client = project ? clientsQuery.data?.find((c) => c.id === project.client_id) : null;
+
+  const stages = stagesQuery.data ?? [];
+  const totalStages = stages.length;
+  const doneStages = stages.filter((s) => s.status === 'done').length;
+  const progressPct = totalStages > 0 ? Math.round((doneStages / totalStages) * 100) : 0;
 
   if (isLoading) {
     return (
@@ -262,6 +272,29 @@ export default function ProjectDetailPage() {
                   </div>
                 )}
               </div>
+
+              {/* Progresso do projeto */}
+              {totalStages > 0 && (
+                <div className="mt-4 flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                      {doneStages} de {totalStages} fase{totalStages !== 1 ? 's' : ''} concluída{doneStages !== 1 ? 's' : ''} ({progressPct}%)
+                    </span>
+                    {progressPct === 100 && (
+                      <Badge tone="success">Projeto pode ser concluído</Badge>
+                    )}
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-bg-surface-subtle)]">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${progressPct}%`,
+                        backgroundColor: progressPct === 100 ? 'var(--color-success-500)' : 'var(--color-brand-accent)',
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <Link

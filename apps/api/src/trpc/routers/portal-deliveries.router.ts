@@ -48,7 +48,7 @@ export const portalDeliveriesRouter = router({
       let query = ctx.supabase
         .from('project_delivery_items')
         .select(
-          'id, company_id, project_id, section_type, category, title, description, content_type, visibility, created_by_user_id, published_at, created_at, updated_at',
+          'id, company_id, project_id, section_type, category, title, description, content_type, visibility, created_by_user_id, published_at, stage_id, service_id, created_at, updated_at',
         )
         .eq('company_id', input.companyId)
         .eq('project_id', input.projectId)
@@ -88,6 +88,8 @@ export const portalDeliveriesRouter = router({
             'construction_manual',
           ])
           .optional(),
+        stageId: z.string().uuid().nullable().optional(),
+        serviceId: z.string().uuid().nullable().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -105,9 +107,11 @@ export const portalDeliveriesRouter = router({
           visibility: input.visibility as FileVisibility,
           section_type: (input.sectionType ?? 'deliveries') as PortalSectionType,
           created_by_user_id: ctx.user.id,
+          stage_id: input.stageId ?? null,
+          service_id: input.serviceId ?? null,
         })
         .select(
-          'id, company_id, project_id, section_type, category, title, description, content_type, visibility, created_by_user_id, published_at, created_at, updated_at',
+          'id, company_id, project_id, section_type, category, title, description, content_type, visibility, created_by_user_id, published_at, stage_id, service_id, created_at, updated_at',
         )
         .single();
 
@@ -143,6 +147,8 @@ export const portalDeliveriesRouter = router({
         contentType: z.enum(['file', 'image', 'pdf', 'spreadsheet', 'link', 'rich_text']).optional(),
         visibility: z.enum(['internal', 'client']).optional(),
         published_at: z.string().nullable().optional(),
+        stageId: z.string().uuid().nullable().optional(),
+        serviceId: z.string().uuid().nullable().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -157,11 +163,13 @@ export const portalDeliveriesRouter = router({
           ...(input.contentType !== undefined && { content_type: input.contentType as DeliveryContentType }),
           ...(input.visibility !== undefined && { visibility: input.visibility as FileVisibility }),
           ...(input.published_at !== undefined && { published_at: input.published_at }),
+          ...(input.stageId !== undefined && { stage_id: input.stageId }),
+          ...(input.serviceId !== undefined && { service_id: input.serviceId }),
         })
         .eq('id', input.id)
         .eq('company_id', input.companyId)
         .select(
-          'id, company_id, project_id, section_type, category, title, description, content_type, visibility, created_by_user_id, published_at, created_at, updated_at',
+          'id, company_id, project_id, section_type, category, title, description, content_type, visibility, created_by_user_id, published_at, stage_id, service_id, created_at, updated_at',
         )
         .single();
 

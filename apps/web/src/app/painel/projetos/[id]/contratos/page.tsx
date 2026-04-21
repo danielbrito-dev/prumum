@@ -9,13 +9,15 @@ import { Reveal } from '@/components/site/reveal';
 
 /* ── helpers ─────────────────────────────────────────────── */
 
-type ContractStatus = 'draft' | 'sent' | 'signed' | 'cancelled';
+type ContractStatus = 'draft' | 'sent' | 'signed' | 'cancelled' | 'on_hold' | 'rescinded';
 
 const STATUS_CONFIG: Record<ContractStatus, { tone: 'neutral' | 'success' | 'warning' | 'info' | 'error'; label: string }> = {
   draft: { tone: 'neutral', label: 'Rascunho' },
   sent: { tone: 'info', label: 'Enviado' },
   signed: { tone: 'success', label: 'Assinado' },
   cancelled: { tone: 'error', label: 'Cancelado' },
+  on_hold: { tone: 'warning', label: 'Em espera' },
+  rescinded: { tone: 'error', label: 'Rescindido' },
 };
 
 const statusFilterOptions = [
@@ -23,7 +25,9 @@ const statusFilterOptions = [
   { value: 'draft', label: 'Rascunho' },
   { value: 'sent', label: 'Enviado' },
   { value: 'signed', label: 'Assinado' },
+  { value: 'on_hold', label: 'Em espera' },
   { value: 'cancelled', label: 'Cancelado' },
+  { value: 'rescinded', label: 'Rescindido' },
 ];
 
 function formatDate(iso: string) {
@@ -68,7 +72,7 @@ export default function ContratosPage() {
     onSuccess: (data) => {
       utils.contracts.list.invalidate();
       setShowNewForm(false);
-      setViewingContract(data);
+      setViewingContract({ ...data, paused_at: null, pause_reason: null, max_pause_months: null });
     },
     onError: (err) => setCreateError(err.message),
   });
@@ -92,7 +96,7 @@ export default function ContratosPage() {
   const [startsAt, setStartsAt] = useState('');
   const [selectedServices, setSelectedServices] = useState<{ serviceId: string; customPrice?: number }[]>([]);
   const [createError, setCreateError] = useState<string | null>(null);
-  const [viewingContract, setViewingContract] = useState<{ id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; created_at: string } | null>(null);
+  const [viewingContract, setViewingContract] = useState<{ id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; paused_at: string | null; pause_reason: string | null; max_pause_months: number | null; created_at: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; title: string } | null>(null);
 
   const filtered = useMemo(() => {
@@ -558,7 +562,7 @@ function ViewContractButton({
 }: {
   contractId: string;
   companyId: string;
-  onView: (c: { id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; created_at: string }) => void;
+  onView: (c: { id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; paused_at: string | null; pause_reason: string | null; max_pause_months: number | null; created_at: string }) => void;
 }) {
   const [loading, setLoading] = useState(false);
   const utils = trpc.useUtils();
@@ -576,6 +580,9 @@ function ViewContractButton({
         starts_at: data.starts_at ?? null,
         expires_at: data.expires_at ?? null,
         duration_months: data.duration_months ? Number(data.duration_months) : null,
+        paused_at: (data as Record<string, unknown>).paused_at as string | null ?? null,
+        pause_reason: (data as Record<string, unknown>).pause_reason as string | null ?? null,
+        max_pause_months: (data as Record<string, unknown>).max_pause_months ? Number((data as Record<string, unknown>).max_pause_months) : null,
         created_at: data.created_at,
       });
     } finally {
@@ -613,7 +620,7 @@ function ContractView({
   onBack,
   projectId,
 }: {
-  contract: { id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; created_at: string };
+  contract: { id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; paused_at: string | null; pause_reason: string | null; max_pause_months: number | null; created_at: string };
   onBack: () => void;
   projectId: string;
 }) {
@@ -642,6 +649,12 @@ function ContractView({
   const [batchCount, setBatchCount] = useState('4');
   const [batchStart, setBatchStart] = useState('');
   const [batchInterval, setBatchInterval] = useState('30');
+
+  /* ── estado pausa / rescisão ───────────────────────────── */
+  const [showPauseModal, setShowPauseModal] = useState(false);
+  const [pauseReason, setPauseReason] = useState('');
+  const [showRescindModal, setShowRescindModal] = useState(false);
+  const [rescindGenPenalty, setRescindGenPenalty] = useState(true);
 
   const { data: companies } = trpc.companies.listMine.useQuery();
   const companyId = companies?.[0]?.id ?? null;
@@ -702,6 +715,26 @@ function ContractView({
 
   const deleteInstallment = trpc.contractInstallments.delete.useMutation({
     onSuccess: () => utils.contractInstallments.list.invalidate(),
+  });
+
+  const updateContract = trpc.contracts.update.useMutation({
+    onSuccess: () => {
+      utils.contracts.list.invalidate();
+      utils.contracts.get.invalidate();
+      setShowPauseModal(false);
+      setPauseReason('');
+      onBack();
+    },
+  });
+
+  const rescindContract = trpc.contracts.rescind.useMutation({
+    onSuccess: () => {
+      utils.contracts.list.invalidate();
+      utils.contracts.get.invalidate();
+      utils.contractInstallments.list.invalidate();
+      setShowRescindModal(false);
+      onBack();
+    },
   });
 
   function handleAddInstallment() {
@@ -907,6 +940,40 @@ function ContractView({
                       ? <Badge tone="warning">Vence em {expiryInfo.diffDays} dias</Badge>
                       : <Badge tone="neutral">Vence em {expiryInfo.diffDays} dias</Badge>
                 )}
+                {/* Ações de status */}
+                {contract.status === 'signed' && (
+                  <Button variant="ghost" size="sm" onClick={() => setShowPauseModal(true)}>
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
+                      <rect x="3" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+                      <rect x="9.5" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+                    </svg>
+                    Pausar contrato
+                  </Button>
+                )}
+                {contract.status === 'on_hold' && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (!companyId) return;
+                      updateContract.mutate({ id: contract.id, companyId, status: 'signed' });
+                    }}
+                    disabled={updateContract.isPending}
+                  >
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
+                      <path d="M4 3l9 5-9 5V3z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                    </svg>
+                    {updateContract.isPending ? 'Retomando...' : 'Retomar contrato'}
+                  </Button>
+                )}
+                {(contract.status === 'signed' || contract.status === 'on_hold') && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRescindModal(true)}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-error-300)] bg-[var(--color-error-50)] px-3 text-[12px] font-medium text-[var(--color-error-700)] transition-colors hover:bg-[var(--color-error-100)]"
+                  >
+                    Rescindir
+                  </button>
+                )}
                 <Button onClick={handlePrint}>
                   <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
                     <path d="M4 6V1h8v5M4 12H2V7h12v5h-2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -917,6 +984,51 @@ function ContractView({
               </div>
             </div>
           </Reveal>
+
+          {/* Info de pausa */}
+          {contract.status === 'on_hold' && contract.paused_at && (
+            <Reveal delay={20}>
+              <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--color-warning-200)] bg-[var(--color-warning-50)] p-4">
+                <div className="flex items-center gap-2">
+                  <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-warning-700)]" fill="none">
+                    <rect x="3" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+                    <rect x="9.5" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+                  </svg>
+                  <span className="text-[13px] font-semibold text-[var(--color-warning-700)]">
+                    Contrato pausado desde {new Date(contract.paused_at + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}
+                  </span>
+                </div>
+                {contract.pause_reason && (
+                  <p className="text-[13px] text-[var(--color-warning-700)]">
+                    Motivo: {contract.pause_reason}
+                  </p>
+                )}
+                {(() => {
+                  const pausedDate = new Date(contract.paused_at + 'T12:00:00');
+                  const daysPaused = Math.ceil((Date.now() - pausedDate.getTime()) / (1000 * 60 * 60 * 24));
+                  const maxDays = (contract.max_pause_months ?? 5) * 30;
+                  return (
+                    <>
+                      <p className="text-[12px] text-[var(--color-warning-600)]">
+                        {daysPaused} dia{daysPaused !== 1 ? 's' : ''} em pausa
+                      </p>
+                      {daysPaused > maxDays && (
+                        <div className="mt-1 flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-300)] bg-[var(--color-warning-100)] p-3">
+                          <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-warning-700)]" fill="none">
+                            <path d="M8 1.5L1 14h14L8 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                            <path d="M8 6v4M8 12v.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                          </svg>
+                          <p className="text-[12px] font-medium text-[var(--color-warning-700)]">
+                            Contrato pausado ha {daysPaused} dias. Apos {contract.max_pause_months ?? 5} meses e necessario reajuste.
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            </Reveal>
+          )}
         </div>
 
         {/* Contrato imprimível */}
@@ -1519,6 +1631,143 @@ function ContractView({
 
         {/* ── ADITIVOS CONTRATUAIS ─────────────────────── */}
         <AddendaSection contractId={contract.id} companyId={companyId} />
+
+        {/* Modal de pausa */}
+        {showPauseModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
+            <div
+              className="mx-4 w-full max-w-[420px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]"
+              style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-warning-100)] text-[var(--color-warning-700)]">
+                  <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                    <rect x="3" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+                    <rect x="9.5" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-[var(--font-display)] text-[17px] font-semibold text-[var(--color-text-primary)]">
+                    Pausar contrato
+                  </h3>
+                  <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+                    O projeto sera marcado como pausado.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                    Motivo da pausa
+                    <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-tertiary)]">opcional</span>
+                  </label>
+                  <textarea
+                    value={pauseReason}
+                    onChange={(e) => setPauseReason(e.target.value)}
+                    placeholder="Ex: Cliente solicitou pausa por viagem..."
+                    rows={3}
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 py-2 text-[13px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-tertiary)] focus:border-[var(--color-border-focus)]"
+                  />
+                </div>
+              </div>
+              <div className="mt-6 flex items-center justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => { setShowPauseModal(false); setPauseReason(''); }} disabled={updateContract.isPending}>
+                  Cancelar
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    if (!companyId) return;
+                    updateContract.mutate({
+                      id: contract.id,
+                      companyId,
+                      status: 'on_hold',
+                      pauseReason: pauseReason.trim() || undefined,
+                    });
+                  }}
+                  disabled={updateContract.isPending}
+                >
+                  {updateContract.isPending ? 'Pausando...' : 'Confirmar pausa'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal de rescisão */}
+        {showRescindModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
+            <div
+              className="mx-4 w-full max-w-[440px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]"
+              style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-error-100)] text-[var(--color-error-700)]">
+                  <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                    <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.2" />
+                    <path d="M8 5v3.5M8 10.5v.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-[var(--font-display)] text-[17px] font-semibold text-[var(--color-text-primary)]">
+                    Rescindir contrato
+                  </h3>
+                  <p className="mt-1 text-[13px] leading-[1.5] text-[var(--color-text-secondary)]">
+                    A rescisao do contrato implica multa de 10% sobre o valor total. O projeto sera arquivado.
+                  </p>
+                </div>
+              </div>
+
+              {contract.value != null && contract.value > 0 && (
+                <div className="mt-4 flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-error-200)] bg-[var(--color-error-50)] p-4">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-error-100)] text-[var(--color-error-700)]">
+                    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
+                      <path d="M8 4.5v7M6 6.5c0-.8.9-1.5 2-1.5s2 .7 2 1.5-.9 1.5-2 1.5-2 .7-2 1.5.9 1.5 2 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-error-600)]">Multa rescisoria (10%)</p>
+                    <p className="mt-0.5 text-[15px] font-bold text-[var(--color-error-700)]">{formatCurrency(contract.value * 0.10)}</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4">
+                <label className="flex items-center gap-2.5 rounded-[var(--radius-md)] px-1 py-1">
+                  <input
+                    type="checkbox"
+                    checked={rescindGenPenalty}
+                    onChange={(e) => setRescindGenPenalty(e.target.checked)}
+                    className="h-4 w-4 rounded border-[var(--color-border-default)] accent-[var(--color-brand-primary)]"
+                  />
+                  <span className="text-[13px] text-[var(--color-text-primary)]">Gerar parcela de multa</span>
+                </label>
+              </div>
+
+              <div className="mt-6 flex items-center justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setShowRescindModal(false)} disabled={rescindContract.isPending}>
+                  Cancelar
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!companyId) return;
+                    rescindContract.mutate({
+                      id: contract.id,
+                      companyId,
+                      generatePenaltyInstallment: rescindGenPenalty,
+                    });
+                  }}
+                  disabled={rescindContract.isPending}
+                  className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-error-500)] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[var(--color-error-700)] disabled:opacity-40"
+                >
+                  {rescindContract.isPending ? 'Rescindindo...' : 'Confirmar rescisao'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Modal de pagamento */}
         {payingInstallment && (

@@ -38,7 +38,7 @@ export const contractsRouter = router({
       await requireCompanyRole(ctx.supabase, input.companyId);
       let query = ctx.supabase
         .from('contracts')
-        .select('id, title, status, value, starts_at, expires_at, duration_months, signature_status, created_at, updated_at')
+        .select('id, title, status, value, starts_at, expires_at, duration_months, signature_status, paused_at, created_at, updated_at')
         .eq('company_id', input.companyId)
         .order('created_at', { ascending: false });
       if (input.projectId) query = query.eq('project_id', input.projectId);
@@ -213,8 +213,9 @@ export const contractsRouter = router({
       companyId: z.string().uuid(),
       title: z.string().trim().min(1).optional(),
       content: z.string().optional(),
-      status: z.enum(['draft', 'sent', 'signed', 'cancelled']).optional(),
+      status: z.enum(['draft', 'sent', 'signed', 'cancelled', 'on_hold', 'rescinded']).optional(),
       value: z.number().nullable().optional(),
+      pauseReason: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       await requireCompanyRole(ctx.supabase, input.companyId);
@@ -231,10 +232,23 @@ export const contractsRouter = router({
 
       // Automação: registrar timestamps de transição de status
       const nowIso = new Date().toISOString();
+      const todayDate = nowIso.split('T')[0] as string;
       const sentAtUpdate =
         input.status === 'sent' && previousStatus !== 'sent' ? { sent_at: nowIso } : {};
       const signedAtUpdate =
         input.status === 'signed' && previousStatus !== 'signed' ? { signed_at: nowIso } : {};
+
+      // Pausa: setar paused_at e pause_reason ao entrar em on_hold
+      const pauseUpdate =
+        input.status === 'on_hold' && previousStatus !== 'on_hold'
+          ? { paused_at: todayDate, ...(input.pauseReason ? { pause_reason: input.pauseReason } : {}) }
+          : {};
+
+      // Retomada: limpar paused_at e pause_reason ao sair de on_hold
+      const resumeUpdate =
+        previousStatus === 'on_hold' && input.status && input.status !== 'on_hold'
+          ? { paused_at: null, pause_reason: null }
+          : {};
 
       const { data, error } = await ctx.supabase
         .from('contracts')
@@ -245,6 +259,8 @@ export const contractsRouter = router({
           ...(input.value !== undefined && { value: input.value }),
           ...sentAtUpdate,
           ...signedAtUpdate,
+          ...pauseUpdate,
+          ...resumeUpdate,
         })
         .eq('id', input.id)
         .eq('company_id', input.companyId)
@@ -261,6 +277,96 @@ export const contractsRouter = router({
           .eq('id', current.project_id)
           .eq('company_id', input.companyId)
           .eq('status', 'draft'); // só promove se ainda estiver em draft
+      }
+
+      // Automação: contrato pausado → pausar projeto
+      if (input.status === 'on_hold' && previousStatus !== 'on_hold' && current?.project_id) {
+        await ctx.supabase
+          .from('projects')
+          .update({ status: 'paused' })
+          .eq('id', current.project_id)
+          .eq('company_id', input.companyId);
+      }
+
+      // Automação: retomada de pausa → reativar projeto
+      if (previousStatus === 'on_hold' && input.status === 'signed' && current?.project_id) {
+        await ctx.supabase
+          .from('projects')
+          .update({ status: 'active' })
+          .eq('id', current.project_id)
+          .eq('company_id', input.companyId);
+      }
+
+      return data;
+    }),
+
+  rescind: authedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      companyId: z.string().uuid(),
+      generatePenaltyInstallment: z.boolean().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      // Buscar contrato para calcular multa
+      const { data: contract, error: fetchErr } = await ctx.supabase
+        .from('contracts')
+        .select('id, value, project_id, status')
+        .eq('id', input.id)
+        .eq('company_id', input.companyId)
+        .single();
+
+      if (fetchErr || !contract) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Contrato não encontrado.' });
+      }
+
+      if (!['signed', 'on_hold'].includes(contract.status)) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Apenas contratos assinados ou pausados podem ser rescindidos.' });
+      }
+
+      const penalty = (contract.value ?? 0) * 0.10;
+
+      // Atualizar status para rescindido
+      const { data, error } = await ctx.supabase
+        .from('contracts')
+        .update({ status: 'rescinded', paused_at: null, pause_reason: null })
+        .eq('id', input.id)
+        .eq('company_id', input.companyId)
+        .select('id, title, status, value')
+        .single();
+
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao rescindir contrato.' });
+
+      // Arquivar projeto
+      if (contract.project_id) {
+        await ctx.supabase
+          .from('projects')
+          .update({ status: 'archived' })
+          .eq('id', contract.project_id)
+          .eq('company_id', input.companyId);
+      }
+
+      // Gerar parcela de multa rescisória (10%)
+      if (input.generatePenaltyInstallment && penalty > 0) {
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 30);
+        const dueDateStr = dueDate.toISOString().split('T')[0] as string;
+
+        // Próximo sort_order
+        const { count } = await ctx.supabase
+          .from('contract_installments')
+          .select('id', { count: 'exact', head: true })
+          .eq('contract_id', input.id);
+
+        await ctx.supabase.from('contract_installments').insert({
+          contract_id: input.id,
+          company_id: input.companyId,
+          description: 'Multa rescisória (10%)',
+          value: Math.round(penalty * 100) / 100,
+          due_date: dueDateStr,
+          sort_order: (count ?? 0) + 1,
+        });
       }
 
       return data;

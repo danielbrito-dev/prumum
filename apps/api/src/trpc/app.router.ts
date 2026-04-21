@@ -25,6 +25,7 @@ import { contractTemplatesRouter } from './routers/contract-templates.router';
 import { contractsRouter } from './routers/contracts.router';
 import { servicesRouter } from './routers/services.router';
 import { contractInstallmentsRouter } from './routers/contract-installments.router';
+import { projectStagesRouter } from './routers/project-stages.router';
 
 export const appRouter = router({
   health: healthRouter,
@@ -53,6 +54,7 @@ export const appRouter = router({
   contracts: contractsRouter,
   services: servicesRouter,
   contractInstallments: contractInstallmentsRouter,
+  projectStages: projectStagesRouter,
 });
 
 export type AppRouter = typeof appRouter;

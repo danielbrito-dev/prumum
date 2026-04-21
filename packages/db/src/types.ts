@@ -484,6 +484,10 @@ export interface Database {
           status: StageStatus;
           due_at: string | null;
           completed_at: string | null;
+          approval_status: string | null;
+          approval_deadline: string | null;
+          approved_at: string | null;
+          approved_by_user_id: string | null;
         };
         Insert: {
           id?: string;
@@ -493,6 +497,10 @@ export interface Database {
           status?: StageStatus;
           due_at?: string | null;
           completed_at?: string | null;
+          approval_status?: string | null;
+          approval_deadline?: string | null;
+          approved_at?: string | null;
+          approved_by_user_id?: string | null;
         };
         Update: {
           name?: string;
@@ -500,6 +508,33 @@ export interface Database {
           status?: StageStatus;
           due_at?: string | null;
           completed_at?: string | null;
+          approval_status?: string | null;
+          approval_deadline?: string | null;
+          approved_at?: string | null;
+          approved_by_user_id?: string | null;
+        };
+        Relationships: [];
+      };
+
+      project_stage_services: {
+        Row: {
+          id: string;
+          stage_id: string;
+          service_id: string;
+          company_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          stage_id: string;
+          service_id: string;
+          company_id: string;
+          created_at?: string;
+        };
+        Update: {
+          stage_id?: string;
+          service_id?: string;
+          company_id?: string;
         };
         Relationships: [];
       };

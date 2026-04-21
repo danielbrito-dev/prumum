@@ -349,9 +349,191 @@ export default function ProjectDetailPage() {
         </div>
       </Reveal>
 
+      {/* Fases do projeto */}
+      {companyId && <StagesSection projectId={id} companyId={companyId} />}
+
       {/* Cômodos do projeto */}
       {companyId && <RoomsSection projectId={id} companyId={companyId} />}
     </div>
+  );
+}
+
+/* ── Fases ──────────────────────────────────────────────── */
+
+const APPROVAL_CONFIG: Record<string, { tone: 'neutral' | 'success' | 'warning' | 'info'; label: string }> = {
+  pending: { tone: 'neutral', label: 'Pendente' },
+  approved: { tone: 'success', label: 'Aprovada' },
+  revision_requested: { tone: 'warning', label: 'Revisão solicitada' },
+};
+
+const STAGE_STATUS_CONFIG: Record<string, { tone: 'neutral' | 'success' | 'warning' | 'info'; label: string }> = {
+  pending: { tone: 'neutral', label: 'Pendente' },
+  in_progress: { tone: 'info', label: 'Em andamento' },
+  done: { tone: 'success', label: 'Concluída' },
+};
+
+function StagesSection({ projectId, companyId }: { projectId: string; companyId: string }) {
+  const [newStage, setNewStage] = useState('');
+
+  const utils = trpc.useUtils();
+
+  const { data: stages, isLoading } = trpc.projectStages.list.useQuery(
+    { projectId, companyId },
+  );
+
+  const createStage = trpc.projectStages.create.useMutation({
+    onSuccess: () => {
+      utils.projectStages.list.invalidate();
+      setNewStage('');
+    },
+  });
+
+  const approveStage = trpc.projectStages.approve.useMutation({
+    onSuccess: () => utils.projectStages.list.invalidate(),
+  });
+
+  const requestRevision = trpc.projectStages.requestRevision.useMutation({
+    onSuccess: () => utils.projectStages.list.invalidate(),
+  });
+
+  const deleteStage = trpc.projectStages.delete.useMutation({
+    onSuccess: () => utils.projectStages.list.invalidate(),
+  });
+
+  function handleAdd() {
+    if (!newStage.trim()) return;
+    createStage.mutate({ projectId, companyId, name: newStage.trim() });
+  }
+
+  return (
+    <Reveal delay={140}>
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center gap-3">
+          <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--color-brand-accent)' }}>
+            Fases do projeto
+          </p>
+          <span className="h-px flex-1 bg-[var(--color-border-default)]" />
+        </div>
+
+        {/* Adicionar fase */}
+        <div className="flex gap-2">
+          <div className="flex-1" style={{ maxWidth: '320px' }}>
+            <Input
+              placeholder="Nome da fase (ex: Estudo preliminar…)"
+              value={newStage}
+              onChange={(e) => setNewStage(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
+            />
+          </div>
+          <Button
+            onClick={handleAdd}
+            disabled={createStage.isPending || !newStage.trim()}
+          >
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Adicionar
+          </Button>
+        </div>
+
+        {/* Loading */}
+        {isLoading && (
+          <div className="flex flex-col gap-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-14 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface-subtle)]" />
+            ))}
+          </div>
+        )}
+
+        {/* Empty */}
+        {!isLoading && stages && stages.length === 0 && (
+          <p className="text-[13px] text-[var(--color-text-tertiary)]">
+            Nenhuma fase cadastrada. Adicione fases para organizar o andamento do projeto.
+          </p>
+        )}
+
+        {/* Lista de fases */}
+        {!isLoading && stages && stages.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {stages.map((stage) => {
+              const stageStatusBadge = STAGE_STATUS_CONFIG[stage.status] ?? { tone: 'neutral' as const, label: 'Pendente' };
+              const approvalBadge = APPROVAL_CONFIG[stage.approval_status ?? 'pending'] ?? { tone: 'neutral' as const, label: 'Pendente' };
+              return (
+                <div
+                  key={stage.id}
+                  className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-3 transition-colors hover:border-[var(--color-border-strong)]"
+                >
+                  {/* Order number */}
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-surface-subtle)] text-[12px] font-semibold text-[var(--color-text-tertiary)]">
+                    {stage.order_index}
+                  </span>
+
+                  {/* Stage info */}
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[14px] font-medium text-[var(--color-text-primary)]">
+                      {stage.name}
+                    </span>
+                    {stage.due_at && (
+                      <span className="ml-2 text-[12px] text-[var(--color-text-tertiary)]">
+                        Prazo: {formatDate(stage.due_at)}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Badges */}
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge tone={stageStatusBadge.tone}>{stageStatusBadge.label}</Badge>
+                    <Badge tone={approvalBadge.tone}>{approvalBadge.label}</Badge>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                    {stage.approval_status !== 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => approveStage.mutate({ stageId: stage.id, companyId })}
+                        disabled={approveStage.isPending}
+                        title="Aprovar fase"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-success-600)] transition-colors hover:bg-[var(--color-success-100)]"
+                      >
+                        <svg viewBox="0 0 12 12" className="h-3.5 w-3.5" fill="none">
+                          <path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                    )}
+                    {stage.approval_status !== 'revision_requested' && stage.approval_status !== 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => requestRevision.mutate({ stageId: stage.id, companyId })}
+                        disabled={requestRevision.isPending}
+                        title="Solicitar revisao"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-warning-600)] transition-colors hover:bg-[var(--color-warning-100)]"
+                      >
+                        <svg viewBox="0 0 12 12" className="h-3.5 w-3.5" fill="none">
+                          <path d="M6 2v5M6 9v.01" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => deleteStage.mutate({ id: stage.id, companyId })}
+                      disabled={deleteStage.isPending}
+                      title="Excluir fase"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-tertiary)] transition-colors hover:text-[var(--color-error-600)] hover:bg-[var(--color-error-100)]"
+                    >
+                      <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none">
+                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </Reveal>
   );
 }
 

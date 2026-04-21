@@ -136,7 +136,7 @@ export const clientPortalRouter = router({
     .query(async ({ ctx, input }) => {
       const { data, error } = await ctx.supabase
         .from('project_stages')
-        .select('id, name, order_index, status, due_at, completed_at')
+        .select('id, name, order_index, status, due_at, completed_at, approval_status, approval_deadline, approved_at')
         .eq('project_id', input.projectId)
         .order('order_index', { ascending: true });
 

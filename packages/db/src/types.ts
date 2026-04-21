@@ -864,6 +864,88 @@ export interface Database {
         Relationships: [];
       };
 
+      services: {
+        Row: {
+          id: string;
+          company_id: string | null; // NULL = serviço do sistema
+          name: string;
+          description: string | null;
+          category: string | null;
+          default_price: number | null;
+          sort_order: number;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id?: string | null;
+          name: string;
+          description?: string | null;
+          category?: string | null;
+          default_price?: number | null;
+          sort_order?: number;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          description?: string | null;
+          category?: string | null;
+          default_price?: number | null;
+          sort_order?: number;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      contract_installments: {
+        Row: {
+          id: string;
+          contract_id: string;
+          company_id: string;
+          description: string;
+          value: number;
+          due_date: string;
+          status: string;
+          paid_at: string | null;
+          payment_method: string | null;
+          notes: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          contract_id: string;
+          company_id: string;
+          description: string;
+          value: number;
+          due_date: string;
+          status?: string;
+          paid_at?: string | null;
+          payment_method?: string | null;
+          notes?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          description?: string;
+          value?: number;
+          due_date?: string;
+          status?: string;
+          paid_at?: string | null;
+          payment_method?: string | null;
+          notes?: string | null;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
       contract_templates: {
         Row: {
           id: string;

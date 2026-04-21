@@ -23,6 +23,8 @@ import { adminEmailsRouter } from './routers/admin-emails.router';
 import { projectRoomsRouter } from './routers/project-rooms.router';
 import { contractTemplatesRouter } from './routers/contract-templates.router';
 import { contractsRouter } from './routers/contracts.router';
+import { servicesRouter } from './routers/services.router';
+import { contractInstallmentsRouter } from './routers/contract-installments.router';
 
 export const appRouter = router({
   health: healthRouter,
@@ -49,6 +51,8 @@ export const appRouter = router({
   projectRooms: projectRoomsRouter,
   contractTemplates: contractTemplatesRouter,
   contracts: contractsRouter,
+  services: servicesRouter,
+  contractInstallments: contractInstallmentsRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -152,6 +152,24 @@ export const contractsRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       await requireCompanyRole(ctx.supabase, input.companyId);
+
+      // Buscar status atual antes de atualizar (para detectar transições)
+      const { data: current } = await ctx.supabase
+        .from('contracts')
+        .select('status, project_id')
+        .eq('id', input.id)
+        .eq('company_id', input.companyId)
+        .single();
+
+      const previousStatus = current?.status;
+
+      // Automação: registrar timestamps de transição de status
+      const nowIso = new Date().toISOString();
+      const sentAtUpdate =
+        input.status === 'sent' && previousStatus !== 'sent' ? { sent_at: nowIso } : {};
+      const signedAtUpdate =
+        input.status === 'signed' && previousStatus !== 'signed' ? { signed_at: nowIso } : {};
+
       const { data, error } = await ctx.supabase
         .from('contracts')
         .update({
@@ -159,12 +177,26 @@ export const contractsRouter = router({
           ...(input.content !== undefined && { content: input.content }),
           ...(input.status !== undefined && { status: input.status }),
           ...(input.value !== undefined && { value: input.value }),
+          ...sentAtUpdate,
+          ...signedAtUpdate,
         })
         .eq('id', input.id)
         .eq('company_id', input.companyId)
         .select('id, title, content, status, value')
         .single();
+
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao atualizar.' });
+
+      // Automação: contrato assinado → ativar projeto (draft → active)
+      if (input.status === 'signed' && previousStatus !== 'signed' && current?.project_id) {
+        await ctx.supabase
+          .from('projects')
+          .update({ status: 'active' })
+          .eq('id', current.project_id)
+          .eq('company_id', input.companyId)
+          .eq('status', 'draft'); // só promove se ainda estiver em draft
+      }
+
       return data;
     }),
 

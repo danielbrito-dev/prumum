@@ -92,7 +92,7 @@ export default function ProjectTasksPage() {
 
   /* ── state ─────────────────────────────────────────── */
 
-  const [view, setView] = useState<ViewMode>('list');
+  const [view, setView] = useState<ViewMode>('kanban');
   const [filterStage, setFilterStage] = useState<string>('');
   const [filterAssignee, setFilterAssignee] = useState<string>('');
   const [filterStatus, setFilterStatus] = useState<string>('');
@@ -314,8 +314,8 @@ export default function ProjectTasksPage() {
               role="tablist"
             >
               {([
-                { value: 'list', label: 'Lista' },
                 { value: 'kanban', label: 'Kanban' },
+                { value: 'list', label: 'Lista' },
               ] as const).map((opt) => {
                 const active = view === opt.value;
                 return (

@@ -4,17 +4,19 @@ import { randomBytes, createHash } from 'node:crypto';
 import { router, authedProcedure, publicProcedure } from '../trpc';
 import { createServiceSupabase } from '../../supabase';
 import { requireCompanyRole } from '../authz';
+import { sendTeamInviteEmail, sendClientInviteEmail } from '../../services/email.service';
 
 const createTeamInviteInput = z.object({
   companyId: z.string().uuid(),
   email: z.string().email(),
-  role: z.enum(['admin', 'member']),
+  role: z.enum(['admin', 'manager', 'member']),
 });
 
 const createClientInviteInput = z.object({
   companyId: z.string().uuid(),
   clientId: z.string().uuid(),
   email: z.string().email(),
+  label: z.string().trim().optional(),
 });
 
 const tokenInput = z.object({ token: z.string().min(8) });
@@ -73,11 +75,20 @@ export const invitesRouter = router({
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
 
       const webUrl = process.env.WEB_URL ?? 'http://localhost:3000';
-      return {
-        id: data.id,
-        url: `${webUrl}/aceitar/${raw}`,
-        expiresAt: data.expires_at,
-      };
+      const url = `${webUrl}/aceitar/${raw}`;
+
+      const { data: company } = await ctx.supabase.from('companies').select('name').eq('id', input.companyId).single();
+      const { data: inviter } = await ctx.supabase.from('users').select('name').eq('id', ctx.user.id).single();
+
+      sendTeamInviteEmail({
+        to: input.email,
+        companyName: company?.name ?? 'Sua empresa',
+        inviterName: inviter?.name ?? 'Um administrador',
+        role: input.role,
+        acceptUrl: url,
+      }).catch(console.error);
+
+      return { id: data.id, url, expiresAt: data.expires_at };
     }),
 
   /**
@@ -98,6 +109,7 @@ export const invitesRouter = router({
           email: input.email.toLowerCase(),
           kind: 'client',
           client_id: input.clientId,
+          label: input.label ?? null,
           token: hash,
           invited_by_user_id: ctx.user.id,
         })
@@ -107,11 +119,20 @@ export const invitesRouter = router({
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
 
       const webUrl = process.env.WEB_URL ?? 'http://localhost:3000';
-      return {
-        id: data.id,
-        url: `${webUrl}/aceitar/${raw}`,
-        expiresAt: data.expires_at,
-      };
+      const url = `${webUrl}/aceitar/${raw}`;
+
+      const { data: company } = await ctx.supabase.from('companies').select('name').eq('id', input.companyId).single();
+      const { data: client } = await ctx.supabase.from('clients').select('name').eq('id', input.clientId).single();
+
+      sendClientInviteEmail({
+        to: input.email,
+        companyName: company?.name ?? 'Seu escritório',
+        label: input.label ?? undefined,
+        clientName: client?.name ?? '',
+        acceptUrl: url,
+      }).catch(console.error);
+
+      return { id: data.id, url, expiresAt: data.expires_at };
     }),
 
   /**
@@ -134,12 +155,14 @@ export const invitesRouter = router({
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Convite inválido.' });
     }
 
-    if (data.status !== 'pending') {
-      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este convite já foi usado ou cancelado.' });
+    if (data.status === 'accepted') {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este convite já foi aceito. Se você já tem acesso, faça login normalmente.' });
     }
-
-    if (new Date(data.expires_at).getTime() < Date.now()) {
-      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este convite expirou.' });
+    if (data.status === 'cancelled') {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este convite foi cancelado. Um novo convite pode ter sido enviado para o seu e-mail — verifique sua caixa de entrada.' });
+    }
+    if (data.status === 'expired' || new Date(data.expires_at).getTime() < Date.now()) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este convite expirou. Solicite um novo ao administrador.' });
     }
 
     return data;
@@ -156,7 +179,7 @@ export const invitesRouter = router({
 
     const { data: invite, error: inviteErr } = await service
       .from('invites')
-      .select('id, company_id, email, kind, role, client_id, status, expires_at')
+      .select('id, company_id, email, kind, role, client_id, label, status, expires_at')
       .eq('token', hash)
       .single();
 
@@ -179,10 +202,23 @@ export const invitesRouter = router({
     }
 
     // Garante perfil em public.users.
+    // Só cria se não existe — não sobrescreve nome de user existente.
+    const { data: existingUser } = await service
+      .from('users')
+      .select('id, name')
+      .eq('id', ctx.user.id)
+      .maybeSingle();
+
+    const userName =
+      existingUser?.name ??
+      ctx.user.user_metadata?.name ??
+      invite.label ??
+      invite.email.split('@')[0];
+
     await service.from('users').upsert(
       {
         id: ctx.user.id,
-        name: ctx.user.user_metadata?.name ?? invite.email.split('@')[0],
+        name: userName,
         email: ctx.user.email ?? invite.email,
       },
       { onConflict: 'id' },
@@ -210,6 +246,7 @@ export const invitesRouter = router({
             company_id: invite.company_id,
             client_id: invite.client_id!,
             access_role: 'client_viewer',
+            label: invite.label ?? null,
             status: 'active',
           },
           { onConflict: 'client_id,user_id' },
@@ -227,6 +264,88 @@ export const invitesRouter = router({
       companyId: invite.company_id,
     };
   }),
+
+  /**
+   * Aceita convite criando conta (signup) no mesmo request — server-side.
+   * Usa admin.createUser com email_confirm:true pra pular confirmação.
+   * Retorna o access_token pra o frontend autenticar o browser.
+   */
+  acceptWithSignup: publicProcedure
+    .input(z.object({
+      token: z.string().min(8),
+      name: z.string().trim().min(1),
+      password: z.string().min(6),
+    }))
+    .mutation(async ({ input }) => {
+      const hash = createHash('sha256').update(input.token).digest('hex');
+      const service = createServiceSupabase();
+
+      // Buscar convite
+      const { data: invite, error: inviteErr } = await service
+        .from('invites')
+        .select('id, company_id, email, kind, role, client_id, label, status, expires_at')
+        .eq('token', hash)
+        .single();
+
+      if (inviteErr || !invite) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Convite inválido.' });
+      }
+      if (invite.status !== 'pending') {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este convite já foi usado ou cancelado.' });
+      }
+      if (new Date(invite.expires_at).getTime() < Date.now()) {
+        await service.from('invites').update({ status: 'expired' }).eq('id', invite.id);
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este convite expirou.' });
+      }
+
+      // Criar user via admin API (email já confirmado)
+      const { data: authData, error: createErr } = await service.auth.admin.createUser({
+        email: invite.email,
+        password: input.password,
+        email_confirm: true,
+        user_metadata: { name: input.name },
+      });
+
+      if (createErr) {
+        const msg = createErr.message?.toLowerCase() ?? '';
+        if (msg.includes('already') || msg.includes('exists') || msg.includes('duplicate')) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Já existe uma conta com este e-mail. Tente fazer login.' });
+        }
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao criar conta.' });
+      }
+
+      const userId = authData.user.id;
+
+      // Garantir perfil em public.users
+      await service.from('users').upsert(
+        { id: userId, name: input.name, email: invite.email },
+        { onConflict: 'id' },
+      );
+
+      // Criar membership ou client_access
+      if (invite.kind === 'team') {
+        await service.from('memberships').upsert(
+          { user_id: userId, company_id: invite.company_id, role: invite.role!, status: 'active' },
+          { onConflict: 'user_id,company_id' },
+        );
+      } else {
+        await service.from('client_access').upsert(
+          { user_id: userId, company_id: invite.company_id, client_id: invite.client_id!, access_role: 'client_viewer', label: invite.label ?? null, status: 'active' },
+          { onConflict: 'client_id,user_id' },
+        );
+      }
+
+      // Marcar convite como aceito
+      await service.from('invites').update({ status: 'accepted', accepted_at: new Date().toISOString() }).eq('id', invite.id);
+
+      // Gerar session pro user (pra o frontend autenticar o browser)
+      // Não tem admin.generateLink pra login, então retorna dados pra o frontend fazer signIn
+      return {
+        kind: invite.kind,
+        companyId: invite.company_id,
+        email: invite.email,
+      };
+    }),
 
   /**
    * Cancela um convite pendente.

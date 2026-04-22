@@ -1,0 +1,32 @@
+{
+  "name": "@prumum/admin",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3001 --turbopack",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@prumum/api": "workspace:*",
+    "@prumum/config": "workspace:*",
+    "@prumum/db": "workspace:*",
+    "@prumum/ui": "workspace:*",
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.49.4",
+    "@tanstack/react-query": "^5.74.4",
+    "@trpc/client": "^11.1.2",
+    "@trpc/react-query": "^11.1.2",
+    "next": "^16.0.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "superjson": "^2.2.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.8.3"
+  }
+}

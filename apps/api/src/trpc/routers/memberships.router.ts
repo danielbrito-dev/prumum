@@ -3,7 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { router, authedProcedure } from '../trpc';
 import { requireCompanyRole } from '../authz';
 
-const roleEnum = z.enum(['owner', 'admin', 'member']);
+const roleEnum = z.enum(['owner', 'admin', 'manager', 'member']);
 
 const changeRoleInput = z.object({
   membershipId: z.string().uuid(),

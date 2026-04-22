@@ -8,7 +8,7 @@ import type { Database } from '@prumum/db';
 
 type CookiesToSet = Array<{ name: string; value: string; options: CookieOptions }>;
 
-export async function proxy(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
@@ -37,9 +37,18 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith('/painel') && !user) {
+
+  // /painel/* e /onboarding/* — exige sessão, redireciona pro login do escritório
+  if ((pathname.startsWith('/painel') || pathname.startsWith('/onboarding')) && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/entrar';
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // /cliente/* — exige sessão (exceto /cliente/entrar), redireciona pro login do cliente
+  if (pathname.startsWith('/cliente') && !pathname.startsWith('/cliente/entrar') && !user) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = '/cliente/entrar';
     return NextResponse.redirect(loginUrl);
   }
 

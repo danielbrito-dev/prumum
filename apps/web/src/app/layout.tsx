@@ -63,7 +63,15 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       className={`${inter.variable} ${manrope.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('prumum-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body>
         <TrpcProvider>{children}</TrpcProvider>
         <CookieBanner />

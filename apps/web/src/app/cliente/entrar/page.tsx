@@ -58,7 +58,7 @@ export default function ClienteEntrarPage() {
                   </span>
                 </h1>
                 <p className="mt-5 max-w-[420px] text-[15.5px] leading-[1.65] text-[var(--color-text-secondary)]">
-                  Acesse o portal exclusivo preparado pelo seu escritório de arquitetura para acompanhar fotos, entregas, materiais e o andamento da sua obra.
+                  Acesse o portal exclusivo preparado pelo seu escritório de arquitetura para acompanhar fotos, materiais e o andamento da sua obra.
                 </p>
               </Reveal>
             </div>

@@ -119,11 +119,11 @@ export default function ClienteEntregasPage() {
         <div className="flex items-center gap-3">
           <span className="h-px w-8" style={{ backgroundColor: SECTION_COLOR }} />
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: SECTION_COLOR }}>
-            Entregas
+            Materiais
           </p>
         </div>
         <h1 className="mt-3 font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
-          Entregas do projeto
+          Materiais do projeto
         </h1>
         <p className="mt-2 text-[14px] leading-[1.6] text-[var(--color-text-secondary)]">
           Aqui você encontra os materiais e documentos técnicos produzidos pela equipe — detalhamento,
@@ -160,7 +160,7 @@ export default function ClienteEntregasPage() {
             </svg>
           </div>
           <p className="text-[15px] text-[var(--color-text-secondary)]">
-            O escritório ainda não compartilhou entregas.
+            O escritório ainda não compartilhou materiais.
           </p>
           <p className="max-w-[360px] text-[13px] text-[var(--color-text-tertiary)]">
             Quando materiais forem disponibilizados, aparecerão aqui.
@@ -177,7 +177,7 @@ export default function ClienteEntregasPage() {
               className="text-[11px] font-semibold"
               style={{ color: SECTION_COLOR, backgroundColor: SECTION_TINT, padding: '2px 8px', borderRadius: '999px' }}
             >
-              {items.length} {items.length === 1 ? 'entrega' : 'entregas'}
+              {items.length} {items.length === 1 ? 'item' : 'itens'}
             </span>
           </div>
 

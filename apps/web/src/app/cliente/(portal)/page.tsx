@@ -100,7 +100,7 @@ export default function ClienteHome() {
               ) : 'Seus projetos'}
             </h1>
             <p className="mt-3 max-w-[480px] text-[15px] leading-[1.6] text-[var(--color-text-secondary)]">
-              Acompanhe o andamento dos seus projetos, veja fotos da obra, entregas e muito mais.
+              Acompanhe o andamento dos seus projetos, veja fotos da obra, materiais e muito mais.
             </p>
           </div>
         </div>

@@ -201,7 +201,7 @@ export default function EntregasPage() {
             <span>/</span>
             <Link href={`/painel/projetos/${id}`} className="hover:text-[var(--color-text-primary)]">{id.slice(0, 8)}</Link>
             <span>/</span>
-            <span className="text-[var(--color-text-secondary)]">Entregas</span>
+            <span className="text-[var(--color-text-secondary)]">Materiais</span>
           </nav>
           <Link
             href={`/painel/projetos/${id}`}
@@ -219,19 +219,19 @@ export default function EntregasPage() {
       <Reveal delay={40}>
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
-            <p className="technical-label">Entregas</p>
+            <p className="technical-label">Materiais</p>
             <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
-              Entregas do projeto
+              Materiais do projeto
             </h1>
             <p className="text-[14px] text-[var(--color-text-secondary)]">
-              Materiais e documentos organizados por categoria. Defina a visibilidade de cada item.
+              Arquivos e documentos organizados por categoria. Defina a visibilidade de cada item.
             </p>
           </div>
           <ButtonLink href={`/painel/projetos/${id}/portal/entregas/nova`}>
             <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
               <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
-            Nova
+            Novo
           </ButtonLink>
         </header>
       </Reveal>
@@ -280,8 +280,8 @@ export default function EntregasPage() {
       {/* Empty */}
       {!isLoading && deliveries && deliveries.length === 0 && (
         <div className="flex flex-col items-center gap-4 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] py-20 text-center">
-          <p className="text-[var(--color-text-secondary)]">Nenhuma entrega cadastrada ainda.</p>
-          <ButtonLink href={`/painel/projetos/${id}/portal/entregas/nova`}>Adicionar primeira entrega</ButtonLink>
+          <p className="text-[var(--color-text-secondary)]">Nenhum material cadastrado ainda.</p>
+          <ButtonLink href={`/painel/projetos/${id}/portal/entregas/nova`}>Adicionar primeiro material</ButtonLink>
         </div>
       )}
 

@@ -17,16 +17,16 @@ export default function NovaEntregaPage() {
         <span>/</span>
         <Link href={`/painel/projetos/${id}`} className="hover:text-[var(--color-text-primary)]">{id.slice(0, 8)}</Link>
         <span>/</span>
-        <Link href={`/painel/projetos/${id}/portal/entregas`} className="hover:text-[var(--color-text-primary)]">Entregas</Link>
+        <Link href={`/painel/projetos/${id}/portal/entregas`} className="hover:text-[var(--color-text-primary)]">Materiais</Link>
         <span>/</span>
         <span className="text-[var(--color-text-secondary)]">Nova</span>
       </nav>
 
       <h1 className="mt-4 font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
-        Nova entrega
+        Novo material
       </h1>
       <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
-        Cadastre um material ou documento para este projeto.
+        Cadastre um arquivo ou documento para este projeto.
       </p>
 
       <div className="mt-8">

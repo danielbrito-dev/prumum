@@ -288,7 +288,7 @@ export default function ProjetosPage() {
               Nenhum projeto cadastrado
             </p>
             <p className="text-[13px] text-[var(--color-text-secondary)]">
-              Crie seu primeiro projeto para comecar a organizar entregas, diarios e compras.
+              Crie seu primeiro projeto para comecar a organizar materiais, diarios e compras.
             </p>
           </div>
           <ButtonLink href="/painel/projetos/novo">Criar primeiro projeto</ButtonLink>

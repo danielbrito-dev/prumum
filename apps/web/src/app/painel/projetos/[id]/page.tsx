@@ -32,8 +32,8 @@ function formatDate(iso: string | null) {
 const portalSections = [
   {
     href: 'portal/entregas',
-    title: 'Entregas',
-    description: 'Materiais e documentos técnicos do projeto',
+    title: 'Materiais',
+    description: 'Arquivos e documentos técnicos do projeto',
     icon: (
       <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
         <path d="M6 2h8.5L19 6.5V22H6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />

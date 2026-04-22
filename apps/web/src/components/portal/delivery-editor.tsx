@@ -157,7 +157,7 @@ export function DeliveryEditor({ companyId, projectId, itemId, sectionType = 'de
             // eslint-disable-next-line no-console
             console.error('[delivery-editor] Asset register failed, rolling back:', assetErr);
             await fileUploadRef.current.rollback(uploadedPaths);
-            setError('Entrega salva mas falha ao registrar anexos. Os arquivos foram removidos. Tente novamente.');
+            setError('Material salvo mas falha ao registrar anexos. Os arquivos foram removidos. Tente novamente.');
             setSaving(false);
             return;
           }
@@ -223,7 +223,7 @@ export function DeliveryEditor({ companyId, projectId, itemId, sectionType = 'de
       ? `Salvar e enviar ${pendingFiles} anexo${pendingFiles !== 1 ? 's' : ''}`
       : isEdit
         ? 'Salvar alterações'
-        : 'Criar entrega';
+        : 'Criar material';
 
   const tabs = [
     {

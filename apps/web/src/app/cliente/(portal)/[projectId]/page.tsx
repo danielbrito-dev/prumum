@@ -20,8 +20,8 @@ const portalSections = [
   },
   {
     href: 'entregas',
-    title: 'Entregas',
-    description: 'Materiais e documentos compartilhados pelo escritório.',
+    title: 'Materiais',
+    description: 'Arquivos e documentos técnicos compartilhados pelo escritório.',
     icon: (
       <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
         <path d="M6 2h8.5L19 6.5V22H6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -172,7 +172,7 @@ export default function ClienteProjectOverviewPage() {
           Acompanhamento do projeto
         </h1>
         <p className="text-[14px] text-[var(--color-text-secondary)]">
-          Explore as seções abaixo para ver entregas, registros, imagens e muito mais.
+          Explore as seções abaixo para ver materiais, registros, imagens e muito mais.
         </p>
       </header>
 

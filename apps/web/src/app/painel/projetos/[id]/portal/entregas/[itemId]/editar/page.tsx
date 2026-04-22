@@ -36,13 +36,13 @@ export default function EditarEntregaPage() {
         <span>/</span>
         <Link href={`/painel/projetos/${projectId}`} className="hover:text-[var(--color-text-primary)]">{projectId.slice(0, 8)}</Link>
         <span>/</span>
-        <Link href={`/painel/projetos/${projectId}/portal/entregas`} className="hover:text-[var(--color-text-primary)]">Entregas</Link>
+        <Link href={`/painel/projetos/${projectId}/portal/entregas`} className="hover:text-[var(--color-text-primary)]">Materiais</Link>
         <span>/</span>
         <span className="text-[var(--color-text-secondary)]">Editar</span>
       </nav>
 
       <h1 className="mt-4 font-[var(--font-display)] text-[28px] font-semibold tracking-tight text-[var(--color-text-primary)]">
-        Editar entrega
+        Editar material
       </h1>
       <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
         {item.title}

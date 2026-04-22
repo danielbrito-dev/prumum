@@ -33,7 +33,7 @@ const sectionLinks = [
   },
   {
     href: '/entregas',
-    label: 'Entregas',
+    label: 'Materiais',
     icon: (
       <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
         <path d="M5 2h7l4 4v12H5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />

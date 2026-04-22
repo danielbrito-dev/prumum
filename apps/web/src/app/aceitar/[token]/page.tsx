@@ -91,7 +91,7 @@ export default async function AceitarPage({
                   </span>
                 </h1>
                 <p className="mt-5 max-w-[420px] text-[15.5px] leading-[1.65] text-[var(--color-text-secondary)]">
-                  Seu escritório de arquitetura preparou um portal exclusivo para você acompanhar a realização do seu projeto — fotos da obra, materiais, entregas e muito mais.
+                  Seu escritório de arquitetura preparou um portal exclusivo para você acompanhar a realização do seu projeto — fotos da obra, materiais, documentos e muito mais.
                 </p>
               </Reveal>
             </div>

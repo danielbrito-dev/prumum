@@ -75,21 +75,21 @@ type DateColor = {
 
 const dateColorPalette: DateColor[] = [
   // azul
-  { box: 'var(--color-chip-info-fg)', boxText: '#fff', badge: 'var(--color-chip-info-fg)', badgeText: '#fff', accent: 'var(--color-chip-info-fg)', tint: 'var(--color-chip-info-bg)' },
+  { box: 'var(--color-chip-info-fg)', boxText: 'var(--color-text-inverse)', badge: 'var(--color-chip-info-fg)', badgeText: 'var(--color-text-inverse)', accent: 'var(--color-chip-info-fg)', tint: 'var(--color-chip-info-bg)' },
   // verde
-  { box: 'var(--color-chip-success-fg)', boxText: '#fff', badge: 'var(--color-chip-success-fg)', badgeText: '#fff', accent: 'var(--color-chip-success-fg)', tint: 'var(--color-chip-success-bg)' },
+  { box: 'var(--color-chip-success-fg)', boxText: 'var(--color-text-inverse)', badge: 'var(--color-chip-success-fg)', badgeText: 'var(--color-text-inverse)', accent: 'var(--color-chip-success-fg)', tint: 'var(--color-chip-success-bg)' },
   // âmbar
-  { box: 'var(--color-chip-warning-fg)', boxText: '#fff', badge: 'var(--color-chip-warning-fg)', badgeText: '#fff', accent: 'var(--color-chip-warning-fg)', tint: 'var(--color-chip-warning-bg)' },
+  { box: 'var(--color-chip-warning-fg)', boxText: 'var(--color-text-inverse)', badge: 'var(--color-chip-warning-fg)', badgeText: 'var(--color-text-inverse)', accent: 'var(--color-chip-warning-fg)', tint: 'var(--color-chip-warning-bg)' },
   // vermelho
-  { box: 'var(--color-chip-error-fg)', boxText: '#fff', badge: 'var(--color-chip-error-fg)', badgeText: '#fff', accent: 'var(--color-chip-error-fg)', tint: 'var(--color-chip-error-bg)' },
+  { box: 'var(--color-chip-error-fg)', boxText: 'var(--color-text-inverse)', badge: 'var(--color-chip-error-fg)', badgeText: 'var(--color-text-inverse)', accent: 'var(--color-chip-error-fg)', tint: 'var(--color-chip-error-bg)' },
   // terracotta
-  { box: 'var(--color-chip-accent-fg)', boxText: '#fff', badge: 'var(--color-chip-accent-fg)', badgeText: '#fff', accent: 'var(--color-chip-accent-fg)', tint: 'var(--color-chip-accent-bg)' },
+  { box: 'var(--color-chip-accent-fg)', boxText: 'var(--color-text-inverse)', badge: 'var(--color-chip-accent-fg)', badgeText: 'var(--color-text-inverse)', accent: 'var(--color-chip-accent-fg)', tint: 'var(--color-chip-accent-bg)' },
 ];
 
 const todayColor: DateColor = {
-  box: '#2f3a4a', boxText: '#fff',
-  badge: '#2f3a4a', badgeText: '#fff',
-  accent: '#2f3a4a',
+  box: 'var(--color-brand-primary)', boxText: 'var(--color-text-inverse)',
+  badge: 'var(--color-brand-primary)', badgeText: 'var(--color-text-inverse)',
+  accent: 'var(--color-brand-primary)',
   tint: 'var(--color-chip-neutral-bg)',
 };
 
@@ -300,7 +300,14 @@ export default function DiarioPage() {
               <div
                 key={group.date}
                 className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)] transition-all"
-                style={isToday ? { borderColor: '#2f3a4a66', boxShadow: '0 0 12px -4px #2f3a4a33' } : undefined}
+                style={
+                  isToday
+                    ? {
+                        borderColor: 'color-mix(in oklab, var(--color-brand-primary) 40%, transparent)',
+                        boxShadow: '0 0 12px -4px color-mix(in oklab, var(--color-brand-primary) 20%, transparent)',
+                      }
+                    : undefined
+                }
               >
                 {/* header clicável */}
                 <button

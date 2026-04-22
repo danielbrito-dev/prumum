@@ -307,20 +307,20 @@ export default function PainelHome() {
           <Link
             href="/painel/configuracoes"
             className="flex items-center gap-3 rounded-[var(--radius-lg)] border px-4 py-3 transition-all hover:shadow-[var(--shadow-sm)]"
-            style={{ borderColor: '#c58a1c40', backgroundColor: '#fff7e6' }}
+            style={{ borderColor: 'var(--color-chip-warning-fg)40', backgroundColor: 'var(--color-chip-warning-bg)' }}
           >
             <span className="text-[18px]">⭐</span>
             <span className="min-w-0 text-[13px] text-[var(--color-text-secondary)]">
               <span className="font-medium text-[var(--color-text-primary)]">Embaixador Prumum</span>
               {' · Cupom: '}
-              <span className="font-mono font-semibold" style={{ color: '#c46a4a' }}>{ambassadorInfo.couponCode}</span>
+              <span className="font-mono font-semibold" style={{ color: 'var(--color-chip-accent-fg)' }}>{ambassadorInfo.couponCode}</span>
               {' · '}
               {ambassadorInfo.activeReferrals} indicado{ambassadorInfo.activeReferrals !== 1 ? 's' : ''}
             </span>
-            <span className="ml-auto shrink-0 text-[12px] font-medium" style={{ color: '#c58a1c' }}>
+            <span className="ml-auto shrink-0 text-[12px] font-medium" style={{ color: 'var(--color-chip-warning-fg)' }}>
               Indicar mais
             </span>
-            <span className="shrink-0" style={{ color: '#c58a1c' }}>
+            <span className="shrink-0" style={{ color: 'var(--color-chip-warning-fg)' }}>
               <ArrowRightIcon className="h-3 w-3" />
             </span>
           </Link>
@@ -392,7 +392,7 @@ export default function PainelHome() {
               <div className="flex flex-col items-center gap-3 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-border-default)] py-12 text-center">
                 <div
                   className="flex h-12 w-12 items-center justify-center rounded-full"
-                  style={{ backgroundColor: '#ecfdf3', color: '#2e7d5b' }}
+                  style={{ backgroundColor: 'var(--color-chip-success-bg)', color: 'var(--color-chip-success-fg)' }}
                 >
                   <CheckCircleIcon className="h-6 w-6" />
                 </div>
@@ -668,9 +668,9 @@ function SummaryCard({
 }) {
   const palette =
     tone === 'warning'
-      ? { color: '#c58a1c', bg: '#fff7e6' }
+      ? { color: 'var(--color-chip-warning-fg)', bg: 'var(--color-chip-warning-bg)' }
       : tone === 'info'
-        ? { color: '#3b82f6', bg: '#eff8ff' }
+        ? { color: 'var(--color-chip-info-fg)', bg: 'var(--color-chip-info-bg)' }
         : { color: 'var(--color-brand-accent)', bg: 'color-mix(in oklab, var(--color-brand-accent) 12%, transparent)' };
 
   const hintColor =
@@ -788,9 +788,9 @@ function TaskBucket({
     tone === 'error'
       ? { color: 'var(--color-error-600)', bg: 'var(--color-error-100)' }
       : tone === 'warning'
-        ? { color: '#c58a1c', bg: '#fff7e6' }
+        ? { color: 'var(--color-chip-warning-fg)', bg: 'var(--color-chip-warning-bg)' }
         : tone === 'info'
-          ? { color: '#3b82f6', bg: '#eff8ff' }
+          ? { color: 'var(--color-chip-info-fg)', bg: 'var(--color-chip-info-bg)' }
           : { color: 'var(--color-text-tertiary)', bg: 'var(--color-bg-surface-subtle)' };
 
   return (
@@ -873,8 +873,8 @@ function MeetingItem({ meeting }: { meeting: Meeting }) {
       <div
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
         style={{
-          backgroundColor: isVisit ? '#fdf0ec' : '#eff8ff',
-          color: isVisit ? '#c46a4a' : '#3b82f6',
+          backgroundColor: isVisit ? 'var(--color-chip-accent-bg)' : 'var(--color-chip-info-bg)',
+          color: isVisit ? 'var(--color-chip-accent-fg)' : 'var(--color-chip-info-fg)',
         }}
       >
         {isVisit ? <VisitIcon className="h-4 w-4" /> : <CalendarIcon className="h-4 w-4" />}

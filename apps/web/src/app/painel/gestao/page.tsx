@@ -637,9 +637,9 @@ function MetricCard({
     tone === 'success'
       ? { color: 'var(--color-success-600)', bg: 'var(--color-success-100)' }
       : tone === 'info'
-        ? { color: '#3b82f6', bg: '#eff8ff' }
+        ? { color: 'var(--color-chip-info-fg)', bg: 'var(--color-chip-info-bg)' }
         : tone === 'warning'
-          ? { color: '#c58a1c', bg: '#fff7e6' }
+          ? { color: 'var(--color-chip-warning-fg)', bg: 'var(--color-chip-warning-bg)' }
           : tone === 'error'
             ? { color: 'var(--color-error-600)', bg: 'var(--color-error-100)' }
             : tone === 'accent'

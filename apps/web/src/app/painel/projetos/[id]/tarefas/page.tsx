@@ -459,8 +459,8 @@ export default function ProjectTasksPage() {
       {/* Empty */}
       {!isLoading && tasks.length === 0 && (
         <div className="flex flex-col items-center gap-4 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-border-default)] py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: '#fdf0ec' }}>
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" style={{ color: '#c46a4a' }}>
+          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-chip-accent-bg)' }}>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" style={{ color: 'var(--color-chip-accent-fg)' }}>
               <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
               <path d="M8 12l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

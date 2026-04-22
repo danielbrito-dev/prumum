@@ -9,8 +9,8 @@ import { Reveal } from '@/components/site/reveal';
 
 /* ── constants ──────────────────────────────────────────── */
 
-const SECTION_COLOR = '#2e7d5b';
-const SECTION_TINT = '#ecfdf3';
+const SECTION_COLOR = 'var(--color-chip-success-fg)';
+const SECTION_TINT = 'var(--color-chip-success-bg)';
 
 /* ── helpers ─────────────────────────────────────────────── */
 

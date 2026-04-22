@@ -388,7 +388,7 @@ export default function ProjectMeetingsPage() {
       {/* Empty */}
       {!isLoading && meetings.length === 0 && (
         <div className="flex flex-col items-center gap-4 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-border-default)] py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: '#eff8ff' }}>
+          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-chip-info-bg)' }}>
             <CalendarIcon className="h-6 w-6" />
           </div>
           <p className="text-[15px] text-[var(--color-text-secondary)]">Nenhuma reunião por aqui ainda.</p>
@@ -643,8 +643,8 @@ function MeetingCard({
         <div
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
           style={{
-            backgroundColor: isVisit ? '#fdf0ec' : '#eff8ff',
-            color: isVisit ? '#c46a4a' : '#3b82f6',
+            backgroundColor: isVisit ? 'var(--color-chip-accent-bg)' : 'var(--color-chip-info-bg)',
+            color: isVisit ? 'var(--color-chip-accent-fg)' : 'var(--color-chip-info-fg)',
           }}
           aria-hidden="true"
         >
@@ -699,7 +699,7 @@ function MeetingCard({
               >
                 <span
                   className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-semibold uppercase text-white"
-                  style={{ backgroundColor: isClient ? '#2e7d5b' : '#5b6b7f' }}
+                  style={{ backgroundColor: isClient ? 'var(--color-chip-success-fg)' : '#5b6b7f' }}
                 >
                   {initialsOf(label)}
                 </span>
@@ -987,7 +987,7 @@ function MeetingFormModal(props: MeetingFormProps) {
                     >
                       <span
                         className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-semibold uppercase text-white"
-                        style={{ backgroundColor: isClient ? '#2e7d5b' : '#5b6b7f' }}
+                        style={{ backgroundColor: isClient ? 'var(--color-chip-success-fg)' : '#5b6b7f' }}
                       >
                         {initialsOf(label)}
                       </span>
@@ -1023,7 +1023,7 @@ function MeetingFormModal(props: MeetingFormProps) {
                     >
                       <span
                         className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-semibold uppercase text-white"
-                        style={{ backgroundColor: isClient ? '#2e7d5b' : '#5b6b7f' }}
+                        style={{ backgroundColor: isClient ? 'var(--color-chip-success-fg)' : '#5b6b7f' }}
                       >
                         {initialsOf(label)}
                       </span>

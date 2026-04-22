@@ -41,8 +41,8 @@ const portalSections = [
         <path d="M9 13h6M9 16h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
-    color: '#b54747',
-    bg: '#fef3f2',
+    color: 'var(--color-chip-error-fg)',
+    bg: 'var(--color-chip-error-bg)',
   },
   {
     href: 'portal/diario',
@@ -56,8 +56,8 @@ const portalSections = [
         <path d="M8 14h4M8 17h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
-    color: '#c46a4a',
-    bg: '#fdf0ec',
+    color: 'var(--color-chip-accent-fg)',
+    bg: 'var(--color-chip-accent-bg)',
   },
   {
     href: 'portal/imagens',
@@ -70,8 +70,8 @@ const portalSections = [
         <path d="M3 16l5-5 4 4 3-3 6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
-    color: '#3b82f6',
-    bg: '#eff8ff',
+    color: 'var(--color-chip-info-fg)',
+    bg: 'var(--color-chip-info-bg)',
   },
   {
     href: 'portal/compras',
@@ -84,8 +84,8 @@ const portalSections = [
         <path d="M16 10a4 4 0 0 1-8 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
-    color: '#2e7d5b',
-    bg: '#ecfdf3',
+    color: 'var(--color-chip-success-fg)',
+    bg: 'var(--color-chip-success-bg)',
   },
   {
     href: 'portal/manual-cliente',
@@ -98,8 +98,8 @@ const portalSections = [
         <path d="M8 7h8M8 11h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
-    color: '#c58a1c',
-    bg: '#fff7e6',
+    color: 'var(--color-chip-warning-fg)',
+    bg: 'var(--color-chip-warning-bg)',
   },
   {
     href: 'portal/manual-obra',
@@ -224,8 +224,8 @@ export default function ProjectDetailPage() {
     return (
       <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-8">
         <div className="flex flex-col items-center gap-4 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-border-default)] py-20 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: '#fef3f2' }}>
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" style={{ color: '#b54747' }}>
+          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-chip-error-bg)' }}>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" style={{ color: 'var(--color-chip-error-fg)' }}>
               <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" />
               <path d="M12 7v6M12 16v.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
@@ -297,8 +297,8 @@ export default function ProjectDetailPage() {
               <div className="mt-4 flex flex-col gap-2">
                 {(project.address_street || project.address_city) && (
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: '#eff8ff' }}>
-                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: '#3b82f6' }}>
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: 'var(--color-chip-info-bg)' }}>
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: 'var(--color-chip-info-fg)' }}>
                         <path d="M8 1.5a4.5 4.5 0 0 1 4.5 4.5c0 3.5-4.5 8.5-4.5 8.5S3.5 9.5 3.5 6A4.5 4.5 0 0 1 8 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
                         <circle cx="8" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.2" />
                       </svg>
@@ -312,8 +312,8 @@ export default function ProjectDetailPage() {
 
                 {client && (
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: '#ecfdf3' }}>
-                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: '#2e7d5b' }}>
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: 'var(--color-chip-success-bg)' }}>
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: 'var(--color-chip-success-fg)' }}>
                         <circle cx="8" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.2" />
                         <path d="M3 14c0-2.8 2.2-5 5-5s5 2.2 5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                       </svg>
@@ -327,8 +327,8 @@ export default function ProjectDetailPage() {
 
                 {(project.started_at || project.due_at || project.construction_starts_at) && (
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: '#fff7e6' }}>
-                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: '#c58a1c' }}>
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: 'var(--color-chip-warning-bg)' }}>
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: 'var(--color-chip-warning-fg)' }}>
                         <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
                         <path d="M8 4.5v4l2.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
@@ -356,7 +356,7 @@ export default function ProjectDetailPage() {
                         key={room.id}
                         className="inline-flex items-center gap-1.5 rounded-[var(--radius-full)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-text-secondary)]"
                       >
-                        <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" style={{ color: '#3b82f6' }}>
+                        <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" style={{ color: 'var(--color-chip-info-fg)' }}>
                           <path d="M2 13h12M4 13V7l4-3 4 3v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                           <path d="M7 13v-3h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
                         </svg>
@@ -403,7 +403,7 @@ export default function ProjectDetailPage() {
             <div className="flex items-center gap-3">
               <div
                 className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)]"
-                style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}
+                style={{ backgroundColor: 'var(--color-chip-warning-bg)', color: 'var(--color-chip-warning-fg)' }}
               >
                 <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                   <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
@@ -421,8 +421,8 @@ export default function ProjectDetailPage() {
                   <div
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
                     style={{
-                      backgroundColor: nextSteps.nextMeeting.kind === 'visit' ? '#fdf0ec' : '#eff8ff',
-                      color: nextSteps.nextMeeting.kind === 'visit' ? '#c46a4a' : '#3b82f6',
+                      backgroundColor: nextSteps.nextMeeting.kind === 'visit' ? 'var(--color-chip-accent-bg)' : 'var(--color-chip-info-bg)',
+                      color: nextSteps.nextMeeting.kind === 'visit' ? 'var(--color-chip-accent-fg)' : 'var(--color-chip-info-fg)',
                     }}
                   >
                     {nextSteps.nextMeeting.kind === 'visit' ? (
@@ -461,7 +461,7 @@ export default function ProjectDetailPage() {
                 >
                   <div
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
-                    style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}
+                    style={{ backgroundColor: 'var(--color-chip-warning-bg)', color: 'var(--color-chip-warning-fg)' }}
                   >
                     <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
                       <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
@@ -493,8 +493,8 @@ export default function ProjectDetailPage() {
                     <div
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
                       style={{
-                        backgroundColor: isOverdue ? 'var(--color-error-100)' : '#fdf0ec',
-                        color: isOverdue ? 'var(--color-error-600)' : '#c46a4a',
+                        backgroundColor: isOverdue ? 'var(--color-error-100)' : 'var(--color-chip-accent-bg)',
+                        color: isOverdue ? 'var(--color-error-600)' : 'var(--color-chip-accent-fg)',
                       }}
                     >
                       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
@@ -540,7 +540,7 @@ export default function ProjectDetailPage() {
                 <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]">
                   <div
                     className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
-                    style={{ backgroundColor: '#fdf0ec', color: '#c46a4a' }}
+                    style={{ backgroundColor: 'var(--color-chip-accent-bg)', color: 'var(--color-chip-accent-fg)' }}
                   >
                     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
                       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
@@ -554,7 +554,7 @@ export default function ProjectDetailPage() {
                     {tasksCount > 0 && (
                       <span
                         className="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold"
-                        style={{ backgroundColor: '#fdf0ec', color: '#c46a4a' }}
+                        style={{ backgroundColor: 'var(--color-chip-accent-bg)', color: 'var(--color-chip-accent-fg)' }}
                       >
                         {tasksCount}
                       </span>
@@ -606,7 +606,7 @@ export default function ProjectDetailPage() {
                 <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]">
                   <div
                     className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
-                    style={{ backgroundColor: '#eff8ff', color: '#3b82f6' }}
+                    style={{ backgroundColor: 'var(--color-chip-info-bg)', color: 'var(--color-chip-info-fg)' }}
                   >
                     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
                       <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
@@ -620,7 +620,7 @@ export default function ProjectDetailPage() {
                     {upcomingMeetingsCount > 0 && (
                       <span
                         className="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold"
-                        style={{ backgroundColor: '#eff8ff', color: '#3b82f6' }}
+                        style={{ backgroundColor: 'var(--color-chip-info-bg)', color: 'var(--color-chip-info-fg)' }}
                       >
                         {upcomingMeetingsCount}
                       </span>

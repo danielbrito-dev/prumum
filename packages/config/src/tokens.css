@@ -1,6 +1,6 @@
 /*
  * Prumum — Design Tokens
- * Fonte de verdade: docs/ui/design-tokens.md
+ * Fonte de verdade: docs/ui/design-tokens.md + docs/ui/dark-mode-spec.md
  *
  * Tailwind v4 lê via @theme no CSS consumidor.
  * Sempre usar var(--token) em vez de valores hex soltos.
@@ -26,26 +26,41 @@
   --color-neutral-900: #101828;
 
   /* --- Color: Semantic --- */
+  --color-success-50: #f3faf5;
   --color-success-100: #ecfdf3;
+  --color-success-200: #c9ecd6;
   --color-success-500: #2e7d5b;
+  --color-success-600: #1f5d43;
   --color-success-700: #1f5d43;
 
+  --color-warning-50: #fffbf0;
   --color-warning-100: #fff7e6;
+  --color-warning-200: #fce8b7;
   --color-warning-500: #c58a1c;
+  --color-warning-600: #8a6112;
   --color-warning-700: #8a6112;
 
+  --color-error-50: #fef7f7;
   --color-error-100: #fef3f2;
+  --color-error-200: #fddbdb;
   --color-error-500: #b54747;
+  --color-error-600: #8f2d2d;
   --color-error-700: #8f2d2d;
 
+  --color-info-50: #f7fbff;
   --color-info-100: #eff8ff;
+  --color-info-200: #d4e7fb;
+  --color-info-300: #b6d4f7;
   --color-info-500: #3b82f6;
+  --color-info-600: #1d4ed8;
   --color-info-700: #1d4ed8;
 
   /* --- Color: Background / Surface --- */
   --color-bg-canvas: #f7f6f2;
   --color-bg-surface: #ffffff;
   --color-bg-surface-subtle: #f9fafb;
+  --color-bg-surface-elevated: #ffffff;
+  --color-bg-surface-hover: #f3f4f6;
   --color-bg-brand: #2f3a4a;
   --color-bg-disabled: #f2f4f7;
 
@@ -61,9 +76,29 @@
   /* --- Color: Border --- */
   --color-border-default: #e5e7eb;
   --color-border-strong: #d0d5dd;
+  --color-border-subtle: #f0f2f5;
   --color-border-brand: #2f3a4a;
   --color-border-focus: #2f3a4a;
   --color-border-error: #b54747;
+
+  /*
+   * --- Chip tokens ---
+   * Pares bg/fg usados para "halos" coloridos de ícones e pills em cards.
+   * Cada família troca de valor no dark para preservar suavidade e
+   * evitar blocos chapados brancos sobre fundo escuro.
+   */
+  --color-chip-info-bg: #eff8ff;
+  --color-chip-info-fg: #3b82f6;
+  --color-chip-success-bg: #ecfdf3;
+  --color-chip-success-fg: #2e7d5b;
+  --color-chip-warning-bg: #fff7e6;
+  --color-chip-warning-fg: #c58a1c;
+  --color-chip-error-bg: #fef3f2;
+  --color-chip-error-fg: #b54747;
+  --color-chip-accent-bg: #fdf0ec;
+  --color-chip-accent-fg: #c46a4a;
+  --color-chip-neutral-bg: #f4f5f7;
+  --color-chip-neutral-fg: #475467;
 
   /* --- Typography --- */
   --font-sans:
@@ -105,12 +140,16 @@
 /*
  * Dark mode tokens — spec: docs/ui/dark-mode-spec.md
  * Ativado via data-theme="dark" no <html>.
+ *
+ * Princípio: grafite profundo com camadas escalonadas. Canvas mais fundo,
+ * surface elevada, elevated um passo a mais para modais. Chips com
+ * saturação baixa sobre fundos grafite (nunca blocos brancos).
  */
 [data-theme='dark'] {
   /* Brand */
-  --color-brand-primary: #8c9aaf;
+  --color-brand-primary: #aab6c8;
   --color-brand-secondary: #a1a8b3;
-  --color-brand-accent: #d08a70;
+  --color-brand-accent: #d9967c;
 
   /* Neutral */
   --color-neutral-0: #ffffff;
@@ -125,52 +164,85 @@
   --color-neutral-800: #1f2630;
   --color-neutral-900: #141a22;
 
-  /* Semantic */
-  --color-success-100: #13261d;
-  --color-success-500: #59b583;
+  /* Semantic — valores 50/200 também viram escalas escuras correspondentes */
+  --color-success-50: #0f1d16;
+  --color-success-100: #14291e;
+  --color-success-200: #1f4a35;
+  --color-success-500: #7ed6a7;
+  --color-success-600: #9fe6bf;
   --color-success-700: #7ed6a7;
 
+  --color-warning-50: #1f1a0b;
   --color-warning-100: #2b220f;
-  --color-warning-500: #c89b35;
+  --color-warning-200: #4a3914;
+  --color-warning-500: #e2be68;
+  --color-warning-600: #f0d087;
   --color-warning-700: #e2be68;
 
+  --color-error-50: #1f1214;
   --color-error-100: #2c1719;
-  --color-error-500: #c76a6a;
+  --color-error-200: #4a2326;
+  --color-error-500: #e18a8a;
+  --color-error-600: #ef9e9e;
   --color-error-700: #e18a8a;
 
+  --color-info-50: #111c2b;
   --color-info-100: #152236;
-  --color-info-500: #6ea3f7;
+  --color-info-200: #1d355a;
+  --color-info-500: #8eb8ff;
+  --color-info-600: #a9c9ff;
   --color-info-700: #8eb8ff;
 
-  /* Background / Surface */
-  --color-bg-canvas: #0f141b;
-  --color-bg-surface: #141a22;
-  --color-bg-surface-subtle: #1a2029;
-  --color-bg-brand: #8c9aaf;
+  /* Background / Surface — camadas com passos maiores pra dar profundidade */
+  --color-bg-canvas: #0b1118;
+  --color-bg-surface: #151c25;
+  --color-bg-surface-subtle: #1b2430;
+  --color-bg-surface-elevated: #212a37;
+  --color-bg-surface-hover: #1f2835;
+  --color-bg-brand: #2f3a4a;
   --color-bg-disabled: #202833;
 
   /* Text */
-  --color-text-primary: #f5f7fa;
-  --color-text-secondary: #c5cdd8;
-  --color-text-tertiary: #9aa6b6;
-  --color-text-inverse: #0f141b;
-  --color-text-brand: #aab6c8;
+  --color-text-primary: #eceff5;
+  --color-text-secondary: #b6c0cf;
+  --color-text-tertiary: #8a95a6;
+  --color-text-inverse: #0b1118;
+  --color-text-brand: #c5d1e2;
   --color-text-error: #e18a8a;
   --color-text-success: #7ed6a7;
 
-  /* Border */
-  --color-border-default: #2a3340;
-  --color-border-strong: #344054;
-  --color-border-brand: #8c9aaf;
-  --color-border-focus: #aab6c8;
+  /* Border — sutilmente mais claras pra cards se lerem */
+  --color-border-subtle: #222a35;
+  --color-border-default: #2e3849;
+  --color-border-strong: #3a455a;
+  --color-border-brand: #aab6c8;
+  --color-border-focus: #c5d1e2;
   --color-border-error: #d97a7a;
 
-  /* Shadow (mais profundas no dark) */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.20);
-  --shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.22);
-  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.26);
-  --shadow-lg: 0 16px 32px rgba(0, 0, 0, 0.30);
-  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.35);
+  /* Chips — halos de ícones/pills. Tons escuros saturados dentro de bordas
+     quase invisíveis; fg mantém legibilidade sem gritar. */
+  --color-chip-info-bg: #142337;
+  --color-chip-info-fg: #9ec3ff;
+  --color-chip-success-bg: #152a20;
+  --color-chip-success-fg: #8cdcae;
+  --color-chip-warning-bg: #2a2110;
+  --color-chip-warning-fg: #ecc877;
+  --color-chip-error-bg: #2e191a;
+  --color-chip-error-fg: #ea9898;
+  --color-chip-accent-bg: #2a1d16;
+  --color-chip-accent-fg: #e3a58c;
+  --color-chip-neutral-bg: #1e2632;
+  --color-chip-neutral-fg: #b6c0cf;
+
+  /*
+   * Shadow — sombra externa mais funda + highlight sutil no topo (inset)
+   * pra separar o card do canvas e sugerir luz vinda de cima.
+   */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  --shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-xl: 0 24px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
   color-scheme: dark;
 }
@@ -202,6 +274,6 @@
   }
 
   [data-theme='dark'] *:focus-visible {
-    outline-color: rgba(170, 182, 200, 0.32);
+    outline-color: rgba(197, 209, 226, 0.32);
   }
 }

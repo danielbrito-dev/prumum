@@ -480,6 +480,34 @@ export default function ProjectDetailPage() {
               </Link>
             </Reveal>
 
+            {/* Horas card */}
+            <Reveal delay={97 + portalSections.length * 30}>
+              <Link href={`/painel/projetos/${id}/horas`}>
+                <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]">
+                  <div
+                    className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
+                    style={{ backgroundColor: '#eef3f8', color: '#6b8ca8' }}
+                  >
+                    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
+                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
+                      <path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                  <h3 className="mt-4 text-[15px] font-semibold text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--color-brand-accent)]">
+                    Horas
+                  </h3>
+                  <p className="mt-1 text-[13px] leading-[1.5] text-[var(--color-text-secondary)]">
+                    Apontamentos de tempo do time no projeto
+                  </p>
+                  <div className="absolute right-5 top-6 opacity-0 transition-all duration-200 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100">
+                    <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-text-tertiary)]" fill="none">
+                      <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </div>
+              </Link>
+            </Reveal>
+
             {/* Contratos card */}
             <Reveal delay={100 + portalSections.length * 30}>
               <Link href={`/painel/projetos/${id}/contratos`}>

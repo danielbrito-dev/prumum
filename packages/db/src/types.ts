@@ -1445,6 +1445,45 @@ export interface Database {
         Relationships: [];
       };
 
+      time_entries: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          task_id: string | null;
+          user_id: string;
+          started_at: string;
+          ended_at: string | null;
+          duration_minutes: number | null;
+          description: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          task_id?: string | null;
+          user_id: string;
+          started_at: string;
+          ended_at?: string | null;
+          duration_minutes?: number | null;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          project_id?: string;
+          task_id?: string | null;
+          started_at?: string;
+          ended_at?: string | null;
+          duration_minutes?: number | null;
+          description?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
       meeting_participants: {
         Row: {
           id: string;

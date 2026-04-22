@@ -32,6 +32,7 @@ import { companyStagesRouter } from './routers/company-stages.router';
 import { receiptsRouter } from './routers/receipts.router';
 import { tasksRouter } from './routers/tasks.router';
 import { meetingsRouter } from './routers/meetings.router';
+import { timeEntriesRouter } from './routers/time-entries.router';
 
 export const appRouter = router({
   health: healthRouter,
@@ -67,6 +68,7 @@ export const appRouter = router({
   receipts: receiptsRouter,
   tasks: tasksRouter,
   meetings: meetingsRouter,
+  timeEntries: timeEntriesRouter,
 });
 
 export type AppRouter = typeof appRouter;

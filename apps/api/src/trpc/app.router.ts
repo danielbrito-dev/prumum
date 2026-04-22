@@ -27,6 +27,11 @@ import { servicesRouter } from './routers/services.router';
 import { contractInstallmentsRouter } from './routers/contract-installments.router';
 import { projectStagesRouter } from './routers/project-stages.router';
 import { contractAddendaRouter } from './routers/contract-addenda.router';
+import { companyRoomsRouter } from './routers/company-rooms.router';
+import { companyStagesRouter } from './routers/company-stages.router';
+import { receiptsRouter } from './routers/receipts.router';
+import { tasksRouter } from './routers/tasks.router';
+import { meetingsRouter } from './routers/meetings.router';
 
 export const appRouter = router({
   health: healthRouter,
@@ -57,6 +62,11 @@ export const appRouter = router({
   contractInstallments: contractInstallmentsRouter,
   projectStages: projectStagesRouter,
   contractAddenda: contractAddendaRouter,
+  companyRooms: companyRoomsRouter,
+  companyStages: companyStagesRouter,
+  receipts: receiptsRouter,
+  tasks: tasksRouter,
+  meetings: meetingsRouter,
 });
 
 export type AppRouter = typeof appRouter;

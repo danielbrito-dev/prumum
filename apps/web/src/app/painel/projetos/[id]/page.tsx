@@ -2,10 +2,15 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Badge, Button, Input } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
+import {
+  PROJECT_PRIORITY_LABELS,
+  PROJECT_PRIORITY_TONES,
+  PROJECT_TYPE_LABELS,
+} from '@/lib/project-labels';
 
 /* ── helpers ─────────────────────────────────────────────── */
 
@@ -129,19 +134,39 @@ export default function ProjectDetailPage() {
     { enabled: !!companyId },
   );
 
-  const stagesQuery = trpc.projectStages.list.useQuery(
+  const companyStagesQuery = trpc.companyStages.list.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const roomsQuery = trpc.projectRooms.list.useQuery(
     { projectId: id, companyId: companyId! },
     { enabled: !!companyId },
   );
+
+  const tasksQuery = trpc.tasks.list.useQuery(
+    { companyId: companyId!, projectId: id },
+    { enabled: !!companyId },
+  );
+  const tasksCount = tasksQuery.data?.length ?? 0;
+
+  const meetingsQuery = trpc.meetings.list.useQuery(
+    { companyId: companyId!, projectId: id, status: 'scheduled' },
+    { enabled: !!companyId },
+  );
+  const upcomingMeetingsCount = useMemo(() => {
+    const list = meetingsQuery.data ?? [];
+    const now = new Date().toISOString();
+    return list.filter((m) => m.scheduled_at >= now).length;
+  }, [meetingsQuery.data]);
 
   const isLoading = companiesQuery.isLoading || (!!companyId && projectsQuery.isLoading);
   const project = projectsQuery.data?.find((p) => p.id === id);
   const client = project ? clientsQuery.data?.find((c) => c.id === project.client_id) : null;
 
-  const stages = stagesQuery.data ?? [];
-  const totalStages = stages.length;
-  const doneStages = stages.filter((s) => s.status === 'done').length;
-  const progressPct = totalStages > 0 ? Math.round((doneStages / totalStages) * 100) : 0;
+  const currentStage = project?.current_stage_id
+    ? companyStagesQuery.data?.find((s) => s.id === project.current_stage_id)
+    : null;
 
   if (isLoading) {
     return (
@@ -217,11 +242,23 @@ export default function ProjectDetailPage() {
           />
           <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <h1 className="min-w-0 truncate font-[var(--font-display)] text-[24px] font-semibold leading-tight tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
                   {project.name}
                 </h1>
-                <span className="shrink-0"><Badge tone={badge.tone}>{badge.label}</Badge></span>
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <Badge tone={badge.tone}>{badge.label}</Badge>
+                  {project.project_type && (
+                    <Badge tone="neutral">
+                      {PROJECT_TYPE_LABELS[project.project_type] ?? project.project_type}
+                    </Badge>
+                  )}
+                  {project.priority && project.priority !== 'medium' && (
+                    <Badge tone={PROJECT_PRIORITY_TONES[project.priority] ?? 'neutral'}>
+                      {PROJECT_PRIORITY_LABELS[project.priority] ?? project.priority}
+                    </Badge>
+                  )}
+                </div>
               </div>
 
               {/* Info rows */}
@@ -256,7 +293,7 @@ export default function ProjectDetailPage() {
                   </div>
                 )}
 
-                {(project.started_at || project.due_at) && (
+                {(project.started_at || project.due_at || project.construction_starts_at) && (
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: '#fff7e6' }}>
                       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: '#c58a1c' }}>
@@ -268,31 +305,48 @@ export default function ProjectDetailPage() {
                       {project.started_at && <>Início: {formatDate(project.started_at)}</>}
                       {project.started_at && project.due_at && ' · '}
                       {project.due_at && <>Previsão: {formatDate(project.due_at)}</>}
+                      {(project.started_at || project.due_at) && project.construction_starts_at && ' · '}
+                      {project.construction_starts_at && <>Obra: {formatDate(project.construction_starts_at)}</>}
                     </span>
                   </div>
                 )}
               </div>
 
-              {/* Progresso do projeto */}
-              {totalStages > 0 && (
+              {/* Cômodos do projeto */}
+              {roomsQuery.data && roomsQuery.data.length > 0 && (
                 <div className="mt-4 flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">
-                      {doneStages} de {totalStages} fase{totalStages !== 1 ? 's' : ''} concluída{doneStages !== 1 ? 's' : ''} ({progressPct}%)
-                    </span>
-                    {progressPct === 100 && (
-                      <Badge tone="success">Projeto pode ser concluído</Badge>
-                    )}
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-tertiary)]">
+                    Cômodos
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {roomsQuery.data.map((room) => (
+                      <span
+                        key={room.id}
+                        className="inline-flex items-center gap-1.5 rounded-[var(--radius-full)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-text-secondary)]"
+                      >
+                        <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" style={{ color: '#3b82f6' }}>
+                          <path d="M2 13h12M4 13V7l4-3 4 3v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M7 13v-3h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                        </svg>
+                        {room.name}
+                      </span>
+                    ))}
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-bg-surface-subtle)]">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${progressPct}%`,
-                        backgroundColor: progressPct === 100 ? 'var(--color-success-500)' : 'var(--color-brand-accent)',
-                      }}
-                    />
+                </div>
+              )}
+
+              {/* Fase atual do projeto */}
+              {currentStage && (
+                <div className="mt-4 flex items-center gap-2.5">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: 'color-mix(in oklab, var(--color-brand-accent) 14%, transparent)' }}>
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: 'var(--color-brand-accent)' }}>
+                      <path d="M3 3h7l3 3v7H3z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                      <path d="M10 3v3h3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M6 9l2 2 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                   </div>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-tertiary)]">Fase atual</span>
+                  <span className="text-[13px] font-medium text-[var(--color-text-primary)]">{currentStage.name}</span>
                 </div>
               )}
             </div>
@@ -322,6 +376,44 @@ export default function ProjectDetailPage() {
           </div>
 
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Tarefas card (interno do time) */}
+            <Reveal delay={90}>
+              <Link href={`/painel/projetos/${id}/tarefas`}>
+                <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]">
+                  <div
+                    className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
+                    style={{ backgroundColor: '#fdf0ec', color: '#c46a4a' }}
+                  >
+                    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
+                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
+                      <path d="M8 12l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                  <div className="mt-4 flex items-center gap-2">
+                    <h3 className="text-[15px] font-semibold text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--color-brand-accent)]">
+                      Tarefas
+                    </h3>
+                    {tasksCount > 0 && (
+                      <span
+                        className="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold"
+                        style={{ backgroundColor: '#fdf0ec', color: '#c46a4a' }}
+                      >
+                        {tasksCount}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[13px] leading-[1.5] text-[var(--color-text-secondary)]">
+                    Acompanhe as tarefas internas do time
+                  </p>
+                  <div className="absolute right-5 top-6 opacity-0 transition-all duration-200 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100">
+                    <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-text-tertiary)]" fill="none">
+                      <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </div>
+              </Link>
+            </Reveal>
+
             {portalSections.map((section, index) => (
               <Reveal key={section.href} delay={100 + index * 30}>
                 <Link href={`/painel/projetos/${id}/${section.href}`}>
@@ -349,6 +441,44 @@ export default function ProjectDetailPage() {
                 </Link>
               </Reveal>
             ))}
+
+            {/* Reuniões card */}
+            <Reveal delay={95 + portalSections.length * 30}>
+              <Link href={`/painel/projetos/${id}/reunioes`}>
+                <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]">
+                  <div
+                    className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
+                    style={{ backgroundColor: '#eff8ff', color: '#3b82f6' }}
+                  >
+                    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
+                      <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
+                      <path d="M3 10h18M8 2v4M16 2v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                  <div className="mt-4 flex items-center gap-2">
+                    <h3 className="text-[15px] font-semibold text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--color-brand-accent)]">
+                      Reuniões
+                    </h3>
+                    {upcomingMeetingsCount > 0 && (
+                      <span
+                        className="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold"
+                        style={{ backgroundColor: '#eff8ff', color: '#3b82f6' }}
+                      >
+                        {upcomingMeetingsCount}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[13px] leading-[1.5] text-[var(--color-text-secondary)]">
+                    Agende reuniões e visitas à obra
+                  </p>
+                  <div className="absolute right-5 top-6 opacity-0 transition-all duration-200 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100">
+                    <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-text-tertiary)]" fill="none">
+                      <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </div>
+              </Link>
+            </Reveal>
 
             {/* Contratos card */}
             <Reveal delay={100 + portalSections.length * 30}>
@@ -382,11 +512,6 @@ export default function ProjectDetailPage() {
         </div>
       </Reveal>
 
-      {/* Fases do projeto */}
-      {companyId && <StagesSection projectId={id} companyId={companyId} />}
-
-      {/* Cômodos do projeto */}
-      {companyId && <RoomsSection projectId={id} companyId={companyId} />}
     </div>
   );
 }
@@ -570,169 +695,3 @@ function StagesSection({ projectId, companyId }: { projectId: string; companyId:
   );
 }
 
-/* ── Cômodos ────────────────────────────────────────────── */
-
-function RoomsSection({ projectId, companyId }: { projectId: string; companyId: string }) {
-  const [newRoom, setNewRoom] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState('');
-
-  const utils = trpc.useUtils();
-
-  const { data: rooms, isLoading } = trpc.projectRooms.list.useQuery(
-    { projectId, companyId },
-  );
-
-  const createRoom = trpc.projectRooms.create.useMutation({
-    onSuccess: () => {
-      utils.projectRooms.list.invalidate();
-      setNewRoom('');
-    },
-  });
-
-  const updateRoom = trpc.projectRooms.update.useMutation({
-    onSuccess: () => {
-      utils.projectRooms.list.invalidate();
-      setEditingId(null);
-    },
-  });
-
-  const deleteRoom = trpc.projectRooms.delete.useMutation({
-    onSuccess: () => utils.projectRooms.list.invalidate(),
-  });
-
-  function handleAdd() {
-    if (!newRoom.trim()) return;
-    createRoom.mutate({ projectId, companyId, name: newRoom.trim() });
-  }
-
-  function handleEdit(id: string, currentName: string) {
-    setEditingId(id);
-    setEditName(currentName);
-  }
-
-  function handleSaveEdit(id: string) {
-    if (!editName.trim()) return;
-    updateRoom.mutate({ id, companyId, name: editName.trim() });
-  }
-
-  return (
-    <Reveal delay={160}>
-      <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-3">
-          <span className="h-px w-8 bg-[var(--color-brand-accent)]" />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--color-brand-accent)' }}>
-            Cômodos do projeto
-          </p>
-          <span className="h-px flex-1 bg-[var(--color-border-default)]" />
-        </div>
-
-        {/* Adicionar cômodo */}
-        <div className="flex gap-2">
-          <div className="flex-1" style={{ maxWidth: '320px' }}>
-            <Input
-              placeholder="Nome do cômodo (ex: Sala, Cozinha…)"
-              value={newRoom}
-              onChange={(e) => setNewRoom(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
-            />
-          </div>
-          <Button
-            onClick={handleAdd}
-            disabled={createRoom.isPending || !newRoom.trim()}
-          >
-            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
-              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            Adicionar
-          </Button>
-        </div>
-
-        {/* Loading */}
-        {isLoading && (
-          <div className="flex flex-wrap gap-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-9 w-28 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface-subtle)]" />
-            ))}
-          </div>
-        )}
-
-        {/* Lista */}
-        {!isLoading && rooms && rooms.length === 0 && (
-          <p className="text-[13px] text-[var(--color-text-tertiary)]">
-            Nenhum cômodo cadastrado. Adicione cômodos para usar nos contratos.
-          </p>
-        )}
-
-        {!isLoading && rooms && rooms.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {rooms.map((room) => (
-              <div key={room.id}>
-                {editingId === room.id ? (
-                  <div className="flex items-center gap-1">
-                    <input
-                      autoFocus
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleSaveEdit(room.id);
-                        if (e.key === 'Escape') setEditingId(null);
-                      }}
-                      className="h-9 w-32 rounded-[var(--radius-md)] border border-[var(--color-border-focus)] bg-[var(--color-bg-surface)] px-2.5 text-[13px] text-[var(--color-text-primary)] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleSaveEdit(room.id)}
-                      disabled={updateRoom.isPending}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-success-600)] transition-colors hover:bg-[var(--color-success-100)]"
-                    >
-                      <svg viewBox="0 0 12 12" className="h-3.5 w-3.5" fill="none">
-                        <path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingId(null)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)]"
-                    >
-                      <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none">
-                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                      </svg>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="group flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 py-2 text-[13px] font-medium text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-border-strong)]">
-                    <svg viewBox="0 0 16 16" className="mr-1 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" fill="none">
-                      <path d="M2 13h12M4 13V7l4-3 4 3v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M7 13v-3h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                    </svg>
-                    {room.name}
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(room.id, room.name)}
-                      className="ml-1 hidden h-5 w-5 items-center justify-center rounded text-[var(--color-text-tertiary)] transition-colors hover:text-[var(--color-text-primary)] group-hover:inline-flex"
-                    >
-                      <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none">
-                        <path d="M8.5 1.5l2 2M1 11l.7-2.8L8.5 1.5l2 2L3.8 10.3 1 11z" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteRoom.mutate({ id: room.id, companyId })}
-                      disabled={deleteRoom.isPending}
-                      className="hidden h-5 w-5 items-center justify-center rounded text-[var(--color-text-tertiary)] transition-colors hover:text-[var(--color-error-600)] group-hover:inline-flex"
-                    >
-                      <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none">
-                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                      </svg>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </Reveal>
-  );
-}

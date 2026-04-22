@@ -115,6 +115,7 @@ export interface Database {
           is_ambassador: boolean;
           ambassador_coupon_id: string | null;
           notify_client_on_new_item: boolean;
+          default_project_duration_days: number | null;
           status: CompanyStatus;
           plan: CompanyPlan;
           created_at: string;
@@ -138,6 +139,7 @@ export interface Database {
           is_ambassador?: boolean;
           ambassador_coupon_id?: string | null;
           notify_client_on_new_item?: boolean;
+          default_project_duration_days?: number | null;
           status?: CompanyStatus;
           plan?: CompanyPlan;
           created_at?: string;
@@ -160,6 +162,7 @@ export interface Database {
           is_ambassador?: boolean;
           ambassador_coupon_id?: string | null;
           notify_client_on_new_item?: boolean;
+          default_project_duration_days?: number | null;
           status?: CompanyStatus;
           plan?: CompanyPlan;
           updated_at?: string;
@@ -439,6 +442,10 @@ export interface Database {
           status: ProjectStatus;
           started_at: string | null;
           due_at: string | null;
+          current_stage_id: string | null;
+          project_type: string | null;
+          priority: string;
+          construction_starts_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -456,6 +463,10 @@ export interface Database {
           status?: ProjectStatus;
           started_at?: string | null;
           due_at?: string | null;
+          current_stage_id?: string | null;
+          project_type?: string | null;
+          priority?: string;
+          construction_starts_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -470,6 +481,10 @@ export interface Database {
           status?: ProjectStatus;
           started_at?: string | null;
           due_at?: string | null;
+          current_stage_id?: string | null;
+          project_type?: string | null;
+          priority?: string;
+          construction_starts_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -905,6 +920,71 @@ export interface Database {
         Relationships: [];
       };
 
+      company_rooms: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          description: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          description?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          description?: string | null;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      company_stages: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          description: string | null;
+          sort_order: number;
+          project_status_on_enter: ProjectStatus;
+          is_visible_to_client: boolean;
+          client_fallback_stage_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          description?: string | null;
+          sort_order?: number;
+          project_status_on_enter?: ProjectStatus;
+          is_visible_to_client?: boolean;
+          client_fallback_stage_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          description?: string | null;
+          sort_order?: number;
+          project_status_on_enter?: ProjectStatus;
+          is_visible_to_client?: boolean;
+          client_fallback_stage_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
       services: {
         Row: {
           id: string;
@@ -913,6 +993,7 @@ export interface Database {
           description: string | null;
           category: string | null;
           default_price: number | null;
+          default_duration_days: number | null;
           sort_order: number;
           status: string;
           created_at: string;
@@ -925,6 +1006,7 @@ export interface Database {
           description?: string | null;
           category?: string | null;
           default_price?: number | null;
+          default_duration_days?: number | null;
           sort_order?: number;
           status?: string;
           created_at?: string;
@@ -935,9 +1017,27 @@ export interface Database {
           description?: string | null;
           category?: string | null;
           default_price?: number | null;
+          default_duration_days?: number | null;
           sort_order?: number;
           status?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      company_disabled_services: {
+        Row: {
+          company_id: string;
+          service_id: string;
+          disabled_at: string;
+        };
+        Insert: {
+          company_id: string;
+          service_id: string;
+          disabled_at?: string;
+        };
+        Update: {
+          disabled_at?: string;
         };
         Relationships: [];
       };
@@ -990,27 +1090,30 @@ export interface Database {
       contract_templates: {
         Row: {
           id: string;
-          company_id: string;
+          company_id: string | null;
           name: string;
           content: string;
           is_default: boolean;
           status: string;
+          forked_from_id: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id?: string;
-          company_id: string;
+          company_id?: string | null;
           name: string;
           content: string;
           is_default?: boolean;
           status?: string;
+          forked_from_id?: string | null;
         };
         Update: {
           name?: string;
           content?: string;
           is_default?: boolean;
           status?: string;
+          forked_from_id?: string | null;
         };
         Relationships: [];
       };
@@ -1071,6 +1174,7 @@ export interface Database {
           content?: string;
           status?: string;
           value?: number | null;
+          template_id?: string | null;
           starts_at?: string | null;
           expires_at?: string | null;
           duration_months?: number | null;
@@ -1095,6 +1199,7 @@ export interface Database {
           company_id: string;
           custom_name: string | null;
           custom_price: number | null;
+          custom_duration_days: number | null;
           sort_order: number;
           created_at: string;
         };
@@ -1105,12 +1210,14 @@ export interface Database {
           company_id: string;
           custom_name?: string | null;
           custom_price?: number | null;
+          custom_duration_days?: number | null;
           sort_order?: number;
           created_at?: string;
         };
         Update: {
           custom_name?: string | null;
           custom_price?: number | null;
+          custom_duration_days?: number | null;
           sort_order?: number;
         };
         Relationships: [];
@@ -1152,6 +1259,54 @@ export interface Database {
         Relationships: [];
       };
 
+      receipts: {
+        Row: {
+          id: string;
+          company_id: string;
+          installment_id: string | null;
+          contract_id: string | null;
+          number: number;
+          payer_name: string;
+          payer_document: string | null;
+          amount: number;
+          reference: string | null;
+          payment_method: string | null;
+          notes: string | null;
+          emitted_at: string;
+          created_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          installment_id?: string | null;
+          contract_id?: string | null;
+          number: number;
+          payer_name: string;
+          payer_document?: string | null;
+          amount: number;
+          reference?: string | null;
+          payment_method?: string | null;
+          notes?: string | null;
+          emitted_at?: string;
+          created_by_user_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          payer_name?: string;
+          payer_document?: string | null;
+          amount?: number;
+          reference?: string | null;
+          payment_method?: string | null;
+          notes?: string | null;
+          emitted_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
       coupons: {
         Row: {
           id: string;
@@ -1185,6 +1340,132 @@ export interface Database {
           owner_email?: string | null;
           owner_pix_key?: string | null;
           status?: string;
+        };
+        Relationships: [];
+      };
+
+      tasks: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          stage_id: string | null;
+          title: string;
+          description: string | null;
+          assignee_user_id: string | null;
+          priority: string;
+          status: string;
+          blocked_reason: string | null;
+          due_at: string | null;
+          sort_order: number;
+          completed_at: string | null;
+          created_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          stage_id?: string | null;
+          title: string;
+          description?: string | null;
+          assignee_user_id?: string | null;
+          priority?: string;
+          status?: string;
+          blocked_reason?: string | null;
+          due_at?: string | null;
+          sort_order?: number;
+          completed_at?: string | null;
+          created_by_user_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          description?: string | null;
+          stage_id?: string | null;
+          assignee_user_id?: string | null;
+          priority?: string;
+          status?: string;
+          blocked_reason?: string | null;
+          due_at?: string | null;
+          sort_order?: number;
+          completed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      meetings: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string | null;
+          kind: string;
+          title: string;
+          scheduled_at: string;
+          duration_minutes: number | null;
+          location: string | null;
+          status: string;
+          summary: string | null;
+          next_steps: string | null;
+          created_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id?: string | null;
+          kind?: string;
+          title: string;
+          scheduled_at: string;
+          duration_minutes?: number | null;
+          location?: string | null;
+          status?: string;
+          summary?: string | null;
+          next_steps?: string | null;
+          created_by_user_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          project_id?: string | null;
+          kind?: string;
+          title?: string;
+          scheduled_at?: string;
+          duration_minutes?: number | null;
+          location?: string | null;
+          status?: string;
+          summary?: string | null;
+          next_steps?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      meeting_participants: {
+        Row: {
+          id: string;
+          meeting_id: string;
+          user_id: string | null;
+          client_id: string | null;
+          name: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          meeting_id: string;
+          user_id?: string | null;
+          client_id?: string | null;
+          name?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string | null;
+          client_id?: string | null;
+          name?: string | null;
         };
         Relationships: [];
       };

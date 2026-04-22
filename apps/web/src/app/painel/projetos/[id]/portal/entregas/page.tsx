@@ -34,7 +34,7 @@ const contentTypeMeta: Record<string, { label: string; bg: string; text: string;
   },
   pdf: {
     label: 'PDF',
-    bg: 'color-mix(in oklab, var(--color-error-500) 14%, white)',
+    bg: 'var(--color-chip-error-bg)',
     text: 'var(--color-error-500)',
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
@@ -67,7 +67,7 @@ const contentTypeMeta: Record<string, { label: string; bg: string; text: string;
   },
   rich_text: {
     label: 'Texto',
-    bg: 'color-mix(in oklab, var(--color-brand-accent) 14%, white)',
+    bg: 'var(--color-chip-accent-bg)',
     text: 'var(--color-brand-accent)',
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
@@ -366,7 +366,7 @@ export default function EntregasPage() {
                     <span
                       className="inline-flex items-center gap-1.5 rounded-[var(--radius-full)] px-2.5 py-1 text-[11px] font-medium"
                       style={{
-                        backgroundColor: 'color-mix(in oklab, var(--color-brand-accent) 15%, white)',
+                        backgroundColor: 'var(--color-chip-accent-bg)',
                         color: 'var(--color-brand-accent)',
                       }}
                     >
@@ -503,7 +503,7 @@ export default function EntregasPage() {
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                 style={{
                   backgroundColor: confirmToggle.current === 'client'
-                    ? 'color-mix(in oklab, var(--color-brand-accent) 15%, white)'
+                    ? 'var(--color-chip-accent-bg)'
                     : 'var(--color-success-100)',
                   color: confirmToggle.current === 'client'
                     ? 'var(--color-brand-accent)'

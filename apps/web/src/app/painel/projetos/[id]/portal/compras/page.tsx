@@ -9,19 +9,19 @@ import { Reveal } from '@/components/site/reveal';
 
 const contentTypeMeta: Record<string, { label: string; bg: string; text: string; icon: React.ReactNode }> = {
   pdf: {
-    label: 'PDF', bg: 'color-mix(in oklab, var(--color-error-500) 14%, white)', text: 'var(--color-error-500)',
+    label: 'PDF', bg: 'var(--color-chip-error-bg)', text: 'var(--color-chip-error-fg)',
     icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none"><path d="M6 2h8.5L19 6.5V22H6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><path d="M14 2v5h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M9 13h6M9 16h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>,
   },
   spreadsheet: {
-    label: 'Planilha', bg: 'var(--color-success-100)', text: 'var(--color-success-500)',
+    label: 'Planilha', bg: 'var(--color-chip-success-bg)', text: 'var(--color-chip-success-fg)',
     icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="M3 9h18M3 15h18M9 3v18" stroke="currentColor" strokeWidth="1.5" /></svg>,
   },
   link: {
-    label: 'Link', bg: 'var(--color-warning-100)', text: 'var(--color-warning-500)',
+    label: 'Link', bg: 'var(--color-chip-warning-bg)', text: 'var(--color-chip-warning-fg)',
     icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none"><path d="M10 14l4-4M8.5 13.5l-2.3 2.3a2.1 2.1 0 0 0 3 3l2.3-2.3M12.5 10.5l2.3-2.3a2.1 2.1 0 0 1 3 3L15.5 13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>,
   },
   file: {
-    label: 'Arquivo', bg: 'var(--color-neutral-200)', text: 'var(--color-neutral-600)',
+    label: 'Arquivo', bg: 'var(--color-chip-neutral-bg)', text: 'var(--color-chip-neutral-fg)',
     icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none"><path d="M6 2h8.5L19 6.5V22H6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><path d="M14 2v5h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   },
 };
@@ -190,7 +190,7 @@ export default function ComprasPage() {
                   {item.visibility === 'client' ? (
                     <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-full)] bg-[var(--color-success-100)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-success-700)]"><svg viewBox="0 0 8 8" className="h-2 w-2" fill="none"><path d="M1 4l2 2 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>Cliente</span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-full)] px-2.5 py-1 text-[11px] font-medium" style={{ backgroundColor: 'color-mix(in oklab, var(--color-brand-accent) 15%, white)', color: 'var(--color-brand-accent)' }}><svg viewBox="0 0 8 8" className="h-2 w-2" fill="none"><path d="M1 4h6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>Interno</span>
+                    <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-full)] px-2.5 py-1 text-[11px] font-medium" style={{ backgroundColor: 'var(--color-chip-accent-bg)', color: 'var(--color-chip-accent-fg)' }}><svg viewBox="0 0 8 8" className="h-2 w-2" fill="none"><path d="M1 4h6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>Interno</span>
                   )}
                 </button>
                 <Link href={`/painel/projetos/${id}/portal/compras/${item.id}/editar`} className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]" title="Editar">
@@ -233,7 +233,7 @@ export default function ComprasPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
           <div className="mx-4 w-full max-w-[420px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]" style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}>
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: confirmToggle.current === 'client' ? 'color-mix(in oklab, var(--color-brand-accent) 15%, white)' : 'var(--color-success-100)', color: confirmToggle.current === 'client' ? 'var(--color-brand-accent)' : 'var(--color-success-700)' }}>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: confirmToggle.current === 'client' ? 'var(--color-chip-accent-bg)' : 'var(--color-chip-success-bg)', color: confirmToggle.current === 'client' ? 'var(--color-chip-accent-fg)' : 'var(--color-chip-success-fg)' }}>
                 {confirmToggle.current === 'client' ? <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none"><path d="M2 8h12M8 2v12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" transform="rotate(45 8 8)" /></svg> : <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none"><path d="M3.5 8l3 3 6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}
               </div>
               <div>

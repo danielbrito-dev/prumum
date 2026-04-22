@@ -247,7 +247,7 @@ export default function DiarioPage() {
         <div className="flex flex-col gap-2">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] px-5 py-3.5">
-              <div className="h-10 w-10 animate-pulse rounded-[var(--radius-md)]" style={{ backgroundColor: 'color-mix(in oklab, var(--color-brand-accent) 8%, white)' }} />
+              <div className="h-10 w-10 animate-pulse rounded-[var(--radius-md)]" style={{ backgroundColor: 'var(--color-chip-accent-bg)' }} />
               <div className="flex flex-1 flex-col gap-1.5">
                 <div className="h-4 w-44 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
                 <div className="h-3 w-28 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-bg-surface-subtle)]" />
@@ -395,7 +395,7 @@ export default function DiarioPage() {
                                     Cliente
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-full)] px-2 py-0.5 text-[10px] font-medium" style={{ backgroundColor: 'color-mix(in oklab, var(--color-brand-accent) 15%, white)', color: 'var(--color-brand-accent)' }}>
+                                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-full)] px-2 py-0.5 text-[10px] font-medium" style={{ backgroundColor: 'var(--color-chip-accent-bg)', color: 'var(--color-brand-accent)' }}>
                                     <svg viewBox="0 0 8 8" className="h-2 w-2" fill="none"><path d="M1 4h6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
                                     Interno
                                   </span>
@@ -555,7 +555,7 @@ export default function DiarioPage() {
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                 style={{
                   backgroundColor: confirmToggle.current === 'client'
-                    ? 'color-mix(in oklab, var(--color-brand-accent) 15%, white)' : 'var(--color-success-100)',
+                    ? 'var(--color-chip-accent-bg)' : 'var(--color-success-100)',
                   color: confirmToggle.current === 'client' ? 'var(--color-brand-accent)' : 'var(--color-success-700)',
                 }}
               >

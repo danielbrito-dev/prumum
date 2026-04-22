@@ -337,7 +337,7 @@ export default function ImagensPage() {
                           Cliente
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-full)] px-2 py-0.5 text-[10px] font-medium" style={{ backgroundColor: 'color-mix(in oklab, var(--color-brand-accent) 15%, white)', color: 'var(--color-brand-accent)' }}>
+                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-full)] px-2 py-0.5 text-[10px] font-medium" style={{ backgroundColor: 'var(--color-chip-accent-bg)', color: 'var(--color-brand-accent)' }}>
                           <svg viewBox="0 0 8 8" className="h-2 w-2" fill="none"><path d="M1 4h6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
                           Interno
                         </span>
@@ -404,7 +404,7 @@ export default function ImagensPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
           <div className="mx-4 w-full max-w-[420px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]" style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}>
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: confirmToggle.current === 'client' ? 'color-mix(in oklab, var(--color-brand-accent) 15%, white)' : 'var(--color-success-100)', color: confirmToggle.current === 'client' ? 'var(--color-brand-accent)' : 'var(--color-success-700)' }}>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: confirmToggle.current === 'client' ? 'var(--color-chip-accent-bg)' : 'var(--color-success-100)', color: confirmToggle.current === 'client' ? 'var(--color-brand-accent)' : 'var(--color-success-700)' }}>
                 {confirmToggle.current === 'client' ? (
                   <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none"><path d="M2 8h12M8 2v12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" transform="rotate(45 8 8)" /></svg>
                 ) : (

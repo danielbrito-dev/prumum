@@ -23,10 +23,10 @@ const contentTypeOptions = [
 const assetMeta: Record<string, { label: string; color: string; bg: string }> = {
   file:        { label: 'ARQ', color: 'var(--color-neutral-600)',  bg: 'var(--color-neutral-200)' },
   image:       { label: 'IMG', color: 'var(--color-info-500)',     bg: 'var(--color-info-100)' },
-  pdf:         { label: 'PDF', color: 'var(--color-error-500)',    bg: 'color-mix(in oklab, var(--color-error-500) 14%, white)' },
+  pdf:         { label: 'PDF', color: 'var(--color-error-500)',    bg: 'var(--color-chip-error-bg)' },
   spreadsheet: { label: 'XLS', color: 'var(--color-success-500)',  bg: 'var(--color-success-100)' },
   link:        { label: 'URL', color: 'var(--color-warning-500)',  bg: 'var(--color-warning-100)' },
-  rich_text:   { label: 'TXT', color: 'var(--color-brand-accent)', bg: 'color-mix(in oklab, var(--color-brand-accent) 14%, white)' },
+  rich_text:   { label: 'TXT', color: 'var(--color-brand-accent)', bg: 'var(--color-chip-accent-bg)' },
 };
 
 interface DeliveryEditorProps {

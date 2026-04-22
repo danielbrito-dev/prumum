@@ -46,7 +46,7 @@ const contentTypeMeta: Record<string, { label: string; bg: string; text: string;
   },
   pdf: {
     label: 'PDF',
-    bg: 'color-mix(in oklab, var(--color-error-500) 14%, white)',
+    bg: 'var(--color-chip-error-bg)',
     text: 'var(--color-error-500)',
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
@@ -79,7 +79,7 @@ const contentTypeMeta: Record<string, { label: string; bg: string; text: string;
   },
   rich_text: {
     label: 'Texto',
-    bg: 'color-mix(in oklab, var(--color-brand-accent) 14%, white)',
+    bg: 'var(--color-chip-accent-bg)',
     text: 'var(--color-brand-accent)',
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">

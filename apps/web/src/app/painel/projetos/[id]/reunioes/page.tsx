@@ -7,6 +7,7 @@ import type { inferRouterOutputs } from '@trpc/server';
 import { Badge, Button, DateInput, Input, Select } from '@prumum/ui';
 import { trpc, type AppRouter } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   MEETING_KIND_LABELS,
   MEETING_KIND_OPTIONS,
@@ -166,6 +167,7 @@ export default function ProjectMeetingsPage() {
   const [showNew, setShowNew] = useState(false);
   const [newKindDefault, setNewKindDefault] = useState<MeetingKindValue>('meeting');
   const [editing, setEditing] = useState<Meeting | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<Meeting | null>(null);
 
   /* ── mutations ────────────────────────────────────────── */
 
@@ -546,14 +548,32 @@ export default function ProjectMeetingsPage() {
               { onSuccess: () => setEditing(null) },
             );
           }}
-          onDelete={() => {
-            if (confirm('Excluir esta reunião?')) {
-              deleteMeeting.mutate({ id: editing.id, companyId });
-            }
-          }}
+          onDelete={() => setDeleteCandidate(editing)}
           isSaving={updateMeeting.isPending}
         />
       )}
+
+      <ConfirmDialog
+        open={!!deleteCandidate}
+        tone="destructive"
+        title="Excluir reunião?"
+        description={deleteCandidate ? `"${deleteCandidate.title}" será removida permanentemente.` : undefined}
+        confirmLabel="Excluir"
+        loading={deleteMeeting.isPending}
+        onCancel={() => setDeleteCandidate(null)}
+        onConfirm={() => {
+          if (!companyId || !deleteCandidate) return;
+          deleteMeeting.mutate(
+            { id: deleteCandidate.id, companyId },
+            {
+              onSuccess: () => {
+                setDeleteCandidate(null);
+                if (editing?.id === deleteCandidate.id) setEditing(null);
+              },
+            },
+          );
+        }}
+      />
     </div>
   );
 }
@@ -857,6 +877,8 @@ function MeetingFormModal(props: MeetingFormProps) {
         aria-hidden="true"
       />
       <div
+        role="dialog"
+        aria-modal="true"
         className="relative z-10 w-full max-w-[640px] max-h-[90vh] overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-lg)]"
         style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
       >
@@ -911,8 +933,11 @@ function MeetingFormModal(props: MeetingFormProps) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Hora</label>
+              <label htmlFor="meeting-time" className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                Hora
+              </label>
               <input
+                id="meeting-time"
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}

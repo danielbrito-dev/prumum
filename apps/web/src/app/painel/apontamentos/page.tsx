@@ -5,6 +5,7 @@ import type { inferRouterOutputs } from '@trpc/server';
 import { Button, DateInput, Select } from '@prumum/ui';
 import { trpc, type AppRouter } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatMinutes } from '@/lib/project-labels';
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
@@ -139,6 +140,7 @@ export default function ApontamentosPage() {
 
   const [showManual, setShowManual] = useState(false);
   const [editing, setEditing] = useState<TimeEntry | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<TimeEntry | null>(null);
 
   const createManual = trpc.timeEntries.create.useMutation({
     onSuccess: () => {
@@ -384,14 +386,32 @@ export default function ApontamentosPage() {
               description: values.description || null,
             })
           }
-          onDelete={() => {
-            if (confirm('Excluir este apontamento?')) {
-              deleteEntry.mutate({ id: editing.id, companyId });
-            }
-          }}
+          onDelete={() => setDeleteCandidate(editing)}
           isSaving={updateEntry.isPending}
         />
       )}
+
+      <ConfirmDialog
+        open={!!deleteCandidate}
+        tone="destructive"
+        title="Excluir apontamento?"
+        description="O registro de horas será removido permanentemente."
+        confirmLabel="Excluir"
+        loading={deleteEntry.isPending}
+        onCancel={() => setDeleteCandidate(null)}
+        onConfirm={() => {
+          if (!companyId || !deleteCandidate) return;
+          deleteEntry.mutate(
+            { id: deleteCandidate.id, companyId },
+            {
+              onSuccess: () => {
+                setDeleteCandidate(null);
+                if (editing?.id === deleteCandidate.id) setEditing(null);
+              },
+            },
+          );
+        }}
+      />
     </div>
   );
 }
@@ -575,6 +595,8 @@ export function EntryFormModal(props: EntryFormProps) {
         aria-hidden="true"
       />
       <div
+        role="dialog"
+        aria-modal="true"
         className="relative z-10 w-full max-w-[560px] max-h-[90vh] overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-lg)]"
         style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
       >
@@ -628,8 +650,11 @@ export function EntryFormModal(props: EntryFormProps) {
               <DateInput value={date} onChange={(v) => { setDate(v); setEndDate(v); }} placeholder="dd/mm/aaaa" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Início</label>
+              <label htmlFor="entry-start-time" className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                Início
+              </label>
               <input
+                id="entry-start-time"
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
@@ -637,8 +662,11 @@ export function EntryFormModal(props: EntryFormProps) {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Fim</label>
+              <label htmlFor="entry-end-time" className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                Fim
+              </label>
               <input
+                id="entry-end-time"
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}

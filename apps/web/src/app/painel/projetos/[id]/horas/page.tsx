@@ -7,6 +7,7 @@ import type { inferRouterOutputs } from '@trpc/server';
 import { Button } from '@prumum/ui';
 import { trpc, type AppRouter } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatMinutes } from '@/lib/project-labels';
 import { EntryFormModal } from '@/app/painel/apontamentos/page';
 
@@ -84,6 +85,7 @@ export default function ProjectHorasPage() {
 
   const [showManual, setShowManual] = useState(false);
   const [editing, setEditing] = useState<TimeEntry | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<TimeEntry | null>(null);
 
   const createManual = trpc.timeEntries.create.useMutation({
     onSuccess: () => {
@@ -407,14 +409,32 @@ export default function ProjectHorasPage() {
               description: values.description || null,
             })
           }
-          onDelete={() => {
-            if (confirm('Excluir este apontamento?')) {
-              deleteEntry.mutate({ id: editing.id, companyId });
-            }
-          }}
+          onDelete={() => setDeleteCandidate(editing)}
           isSaving={updateEntry.isPending}
         />
       )}
+
+      <ConfirmDialog
+        open={!!deleteCandidate}
+        tone="destructive"
+        title="Excluir apontamento?"
+        description="O registro de horas será removido permanentemente."
+        confirmLabel="Excluir"
+        loading={deleteEntry.isPending}
+        onCancel={() => setDeleteCandidate(null)}
+        onConfirm={() => {
+          if (!companyId || !deleteCandidate) return;
+          deleteEntry.mutate(
+            { id: deleteCandidate.id, companyId },
+            {
+              onSuccess: () => {
+                setDeleteCandidate(null);
+                if (editing?.id === deleteCandidate.id) setEditing(null);
+              },
+            },
+          );
+        }}
+      />
     </div>
   );
 }

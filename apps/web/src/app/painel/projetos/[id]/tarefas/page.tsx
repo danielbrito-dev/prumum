@@ -7,6 +7,7 @@ import type { inferRouterOutputs } from '@trpc/server';
 import { Badge, Button, DateInput, Input, Select } from '@prumum/ui';
 import { trpc, type AppRouter } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   TASK_PRIORITY_LABELS,
   TASK_PRIORITY_OPTIONS,
@@ -109,6 +110,7 @@ export default function ProjectTasksPage() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [blockedPromptTask, setBlockedPromptTask] = useState<Task | null>(null);
   const [blockedReasonDraft, setBlockedReasonDraft] = useState('');
+  const [deleteCandidate, setDeleteCandidate] = useState<Task | null>(null);
 
   const tasksQuery = trpc.tasks.list.useQuery(
     {
@@ -502,11 +504,7 @@ export default function ProjectTasksPage() {
                     assigneeName={task.assignee_user_id ? memberMap.get(task.assignee_user_id) ?? null : null}
                     onToggleDone={() => handleToggleDone(task)}
                     onOpen={() => setEditingTask(task)}
-                    onDelete={() => {
-                      if (companyId && confirm('Excluir esta tarefa?')) {
-                        deleteTask.mutate({ id: task.id, companyId });
-                      }
-                    }}
+                    onDelete={() => setDeleteCandidate(task)}
                   />
                 ))}
               </div>
@@ -539,14 +537,33 @@ export default function ProjectTasksPage() {
               { onSuccess: () => setEditingTask(null) },
             );
           }}
-          onDelete={() => {
-            if (confirm('Excluir esta tarefa?')) {
-              deleteTask.mutate({ id: editingTask.id, companyId });
-            }
-          }}
+          onDelete={() => setDeleteCandidate(editingTask)}
           isSaving={updateTask.isPending}
         />
       )}
+
+      <ConfirmDialog
+        open={!!deleteCandidate}
+        tone="destructive"
+        title="Excluir tarefa?"
+        description={deleteCandidate ? `"${deleteCandidate.title}" será removida permanentemente.` : undefined}
+        confirmLabel="Excluir"
+        loading={deleteTask.isPending}
+        onCancel={() => setDeleteCandidate(null)}
+        onConfirm={() => {
+          if (!companyId || !deleteCandidate) return;
+          deleteTask.mutate(
+            { id: deleteCandidate.id, companyId },
+            {
+              onSuccess: () => {
+                setDeleteCandidate(null);
+                if (editingTask?.id === deleteCandidate.id) setEditingTask(null);
+              },
+            },
+          );
+        }}
+      />
+
 
       {/* Blocked reason modal */}
       {blockedPromptTask && (
@@ -557,6 +574,8 @@ export default function ProjectTasksPage() {
             aria-hidden="true"
           />
           <div
+            role="dialog"
+            aria-modal="true"
             className="relative z-10 w-full max-w-md rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-lg)]"
             style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
           >
@@ -973,16 +992,18 @@ function TaskEditModal({
   isSaving: boolean;
 }) {
   const utils = trpc.useUtils();
+  const [formError, setFormError] = useState<string | null>(null);
   const startTimer = trpc.timeEntries.start.useMutation({
     onSuccess: () => {
       utils.timeEntries.current.invalidate();
       utils.timeEntries.list.invalidate();
       onClose();
     },
-    onError: (err) => alert(err.message),
+    onError: (err) => setFormError(err.message),
   });
 
   function handleStartTimer() {
+    setFormError(null);
     startTimer.mutate({
       companyId,
       projectId: task.project_id,
@@ -1012,9 +1033,10 @@ function TaskEditModal({
   }, [onClose]);
 
   function handleSave() {
+    setFormError(null);
     if (!title.trim()) return;
     if (status === 'blocked' && !blockedReason.trim()) {
-      alert('Informe o motivo do bloqueio.');
+      setFormError('Informe o motivo do bloqueio.');
       return;
     }
     onSave({
@@ -1037,6 +1059,8 @@ function TaskEditModal({
         aria-hidden="true"
       />
       <div
+        role="dialog"
+        aria-modal="true"
         className="relative z-10 w-full max-w-[640px] max-h-[90vh] overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-lg)]"
         style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
       >
@@ -1125,6 +1149,16 @@ function TaskEditModal({
             </div>
           )}
         </div>
+
+        {formError && (
+          <div
+            role="alert"
+            className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-error-200)] bg-[var(--color-error-50)] px-4 py-2.5 text-[13px]"
+            style={{ color: 'var(--color-error-600)' }}
+          >
+            {formError}
+          </div>
+        )}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button

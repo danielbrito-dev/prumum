@@ -192,6 +192,8 @@ function StartTimerModal({ companyId, onClose }: { companyId: string; onClose: (
         aria-hidden="true"
       />
       <div
+        role="dialog"
+        aria-modal="true"
         className="relative z-10 w-full max-w-md rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-lg)]"
         style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
       >

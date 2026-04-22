@@ -22,6 +22,41 @@ export const projectStagesRouter = router({
       return data ?? [];
     }),
 
+  /**
+   * Lista fases aguardando aprovação do cliente ou revisão, em toda a company.
+   * Usado pelo dashboard gerencial.
+   */
+  listPendingApprovalForCompany: authedProcedure
+    .input(z.object({ companyId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await requireCompanyRole(ctx.supabase, input.companyId);
+
+      const { data: projects, error: projErr } = await ctx.supabase
+        .from('projects')
+        .select('id, name, client_id')
+        .eq('company_id', input.companyId);
+
+      if (projErr) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: projErr.message });
+      const projectList = projects ?? [];
+      if (projectList.length === 0) return [];
+
+      const projectIds = projectList.map((p) => p.id);
+      const { data: stages, error: stErr } = await ctx.supabase
+        .from('project_stages')
+        .select('id, project_id, name, status, due_at, approval_status, approval_deadline')
+        .in('project_id', projectIds)
+        .in('approval_status', ['pending', 'revision_requested'])
+        .order('approval_deadline', { ascending: true, nullsFirst: false });
+
+      if (stErr) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: stErr.message });
+
+      const projectMap = new Map(projectList.map((p) => [p.id, p.name] as const));
+      return (stages ?? []).map((s) => ({
+        ...s,
+        project_name: projectMap.get(s.project_id) ?? 'Projeto',
+      }));
+    }),
+
   create: authedProcedure
     .input(z.object({
       projectId: z.string().uuid(),

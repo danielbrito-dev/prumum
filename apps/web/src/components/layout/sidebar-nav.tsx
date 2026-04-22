@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { trpc } from '@/lib/trpc/client';
 
 type NavItem = {
   href: string;
@@ -14,6 +15,7 @@ type NavItem = {
 type NavGroup = {
   label: string | null;
   items: NavItem[];
+  requiresAdmin?: boolean;
 };
 
 const navGroups: NavGroup[] = [
@@ -33,6 +35,23 @@ const navGroups: NavGroup[] = [
           </svg>
         ),
         color: '#2F3A4A',
+      },
+    ],
+  },
+  {
+    label: 'Gestão',
+    requiresAdmin: true,
+    items: [
+      {
+        href: '/painel/gestao',
+        label: 'Visão gerencial',
+        icon: (
+          <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+            <path d="M3 17V8M9 17V4M15 17V11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M2 17h16" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+        ),
+        color: '#b54747',
       },
     ],
   },
@@ -162,9 +181,20 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 export function SidebarNav() {
   const pathname = usePathname();
 
+  const { data: me } = trpc.auth.me.useQuery();
+  const { data: companies } = trpc.companies.listMine.useQuery();
+  const companyId = companies?.[0]?.id ?? null;
+
+  const role = me?.memberships?.find(
+    (m) => (m.company as unknown as { id: string } | null)?.id === companyId && m.status === 'active',
+  )?.role;
+  const isAdmin = role === 'owner' || role === 'admin';
+
+  const visibleGroups = navGroups.filter((g) => !g.requiresAdmin || isAdmin);
+
   return (
     <nav className="flex flex-col gap-5">
-      {navGroups.map((group, gi) => (
+      {visibleGroups.map((group, gi) => (
         <div key={group.label ?? `group-${gi}`} className="flex flex-col gap-1">
           {group.label && (
             <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-tertiary)]">

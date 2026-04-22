@@ -235,7 +235,7 @@ export default function EquipePage() {
                       <span className="flex items-center gap-2 text-[15px] font-medium text-[var(--color-text-primary)]">
                         <span className="min-w-0 truncate">{name}</span>
                         {isSelf && (
-                          <span className="shrink-0 text-[11px] font-normal text-[var(--color-text-tertiary)]">(voce)</span>
+                          <span className="shrink-0 text-[11px] font-normal text-[var(--color-text-tertiary)]">(você)</span>
                         )}
                       </span>
                       <span className="truncate text-[13px] text-[var(--color-text-tertiary)]">

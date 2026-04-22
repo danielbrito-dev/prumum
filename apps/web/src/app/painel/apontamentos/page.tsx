@@ -272,7 +272,7 @@ export default function ApontamentosPage() {
                   { value: '__all__', label: 'Todos' },
                   ...memberOptions,
                 ]}
-                placeholder="Usuário"
+                placeholder="Pessoa"
               />
             )}
             <DateInput value={filterFrom} onChange={setFilterFrom} placeholder="De" />

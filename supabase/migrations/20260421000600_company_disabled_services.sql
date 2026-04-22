@@ -10,5 +10,6 @@ CREATE INDEX IF NOT EXISTS idx_company_disabled_services_company ON public.compa
 
 ALTER TABLE public.company_disabled_services ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "team_disabled_services_all" ON public.company_disabled_services;
 CREATE POLICY "team_disabled_services_all" ON public.company_disabled_services
   FOR ALL USING (company_id IN (SELECT public.current_user_company_ids()));

@@ -27,9 +27,11 @@ CREATE INDEX IF NOT EXISTS idx_meetings_status ON public.meetings(status);
 
 ALTER TABLE public.meetings ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "team_meetings_all" ON public.meetings;
 CREATE POLICY "team_meetings_all" ON public.meetings
   FOR ALL USING (company_id IN (SELECT public.current_user_company_ids()));
 
+DROP TRIGGER IF EXISTS set_updated_at_meetings ON public.meetings;
 CREATE TRIGGER set_updated_at_meetings
   BEFORE UPDATE ON public.meetings FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
@@ -54,6 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_meeting_participants_client ON public.meeting_par
 ALTER TABLE public.meeting_participants ENABLE ROW LEVEL SECURITY;
 
 -- Policy via JOIN com meetings (a tabela não tem company_id própria).
+DROP POLICY IF EXISTS "team_meeting_participants_all" ON public.meeting_participants;
 CREATE POLICY "team_meeting_participants_all" ON public.meeting_participants
   FOR ALL USING (
     meeting_id IN (

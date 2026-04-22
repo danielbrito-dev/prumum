@@ -851,7 +851,7 @@ function StagesSection({ projectId, companyId }: { projectId: string; companyId:
                         type="button"
                         onClick={() => requestRevision.mutate({ stageId: stage.id, companyId })}
                         disabled={requestRevision.isPending}
-                        title="Solicitar revisao"
+                        title="Solicitar revisão"
                         className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-warning-600)] transition-colors hover:bg-[var(--color-warning-100)]"
                       >
                         <svg viewBox="0 0 12 12" className="h-3.5 w-3.5" fill="none">

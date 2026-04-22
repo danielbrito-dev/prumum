@@ -1,6 +1,7 @@
 -- Logos de empresa no bucket project-files, path company-logos/{company_id}/
 -- Qualquer membro da empresa pode ler/escrever
 
+DROP POLICY IF EXISTS "team reads company logos" ON storage.objects;
 CREATE POLICY "team reads company logos" ON storage.objects
   FOR SELECT
   TO authenticated
@@ -10,6 +11,7 @@ CREATE POLICY "team reads company logos" ON storage.objects
     AND (storage.foldername(name))[2]::uuid IN (SELECT public.current_user_company_ids())
   );
 
+DROP POLICY IF EXISTS "team writes company logos" ON storage.objects;
 CREATE POLICY "team writes company logos" ON storage.objects
   FOR INSERT
   TO authenticated
@@ -19,6 +21,7 @@ CREATE POLICY "team writes company logos" ON storage.objects
     AND (storage.foldername(name))[2]::uuid IN (SELECT public.current_user_company_ids())
   );
 
+DROP POLICY IF EXISTS "team updates company logos" ON storage.objects;
 CREATE POLICY "team updates company logos" ON storage.objects
   FOR UPDATE
   TO authenticated
@@ -28,6 +31,7 @@ CREATE POLICY "team updates company logos" ON storage.objects
     AND (storage.foldername(name))[2]::uuid IN (SELECT public.current_user_company_ids())
   );
 
+DROP POLICY IF EXISTS "team deletes company logos" ON storage.objects;
 CREATE POLICY "team deletes company logos" ON storage.objects
   FOR DELETE
   TO authenticated
@@ -38,6 +42,7 @@ CREATE POLICY "team deletes company logos" ON storage.objects
   );
 
 -- Logos devem ser publicamente legíveis (aparecem no contrato, emails, etc.)
+DROP POLICY IF EXISTS "public reads company logos" ON storage.objects;
 CREATE POLICY "public reads company logos" ON storage.objects
   FOR SELECT
   TO anon

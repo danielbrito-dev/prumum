@@ -21,7 +21,7 @@ type Task = RouterOutputs['tasks']['listMine'][number];
 type ViewMode = 'kanban' | 'list';
 
 const STATUS_COLUMNS: ReadonlyArray<{ id: 'todo' | 'doing' | 'done' | 'blocked'; name: string }> = [
-  { id: 'todo', name: 'A Fazer' },
+  { id: 'todo', name: 'A fazer' },
   { id: 'doing', name: 'Em andamento' },
   { id: 'done', name: 'Concluído' },
   { id: 'blocked', name: 'Travado' },

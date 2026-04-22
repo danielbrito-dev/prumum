@@ -43,15 +43,6 @@ function getGreeting(): string {
   return 'Boa noite';
 }
 
-function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 type Member = {
   id: string;
   role: string;
@@ -105,39 +96,6 @@ function ArrowRightIcon({ className }: { className?: string }) {
       <path d="M4 2.5l3.5 3.5-3.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
-}
-
-function WalletIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none">
-      <rect x="2" y="6" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M2 10h20" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="17" cy="14" r="1" fill="currentColor" />
-      <path d="M6 6V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function AlertCircleIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none">
-      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M12 7v6M12 16v.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function CheckCircleIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none">
-      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 12l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 /* ── page ────────────────────────────────────────────────── */
@@ -200,7 +158,7 @@ export default function PainelHome() {
       .slice(0, 3);
   }, [projects]);
 
-  const userName = me?.user?.name?.split(' ')[0] ?? 'Usuário';
+  const userName = me?.user?.name?.split(' ')[0] ?? 'você';
   const isLoading = !companyId || loadingProjects || loadingClients || loadingMembers;
 
   return (
@@ -510,39 +468,6 @@ function QuickAction({
       {icon}
       {label}
     </Link>
-  );
-}
-
-function FinancialCard({
-  label,
-  value,
-  icon,
-  iconColor,
-  iconBg,
-}: {
-  label: string;
-  value: string;
-  icon: React.ReactNode;
-  iconColor: string;
-  iconBg: string;
-}) {
-  return (
-    <div className="flex items-center gap-4 rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
-      <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-lg)]"
-        style={{ backgroundColor: iconBg, color: iconColor }}
-      >
-        {icon}
-      </div>
-      <div className="flex flex-col">
-        <span className="font-[var(--font-display)] text-[20px] font-semibold leading-tight text-[var(--color-text-primary)]">
-          {value}
-        </span>
-        <span className="text-[12px] text-[var(--color-text-secondary)]">
-          {label}
-        </span>
-      </div>
-    </div>
   );
 }
 

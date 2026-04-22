@@ -130,25 +130,8 @@ export const clientPortalRouter = router({
   }),
 
   /**
-   * Etapas de um projeto específico (RLS garante que pertence ao client).
-   */
-  projectStages: authedProcedure
-    .input(z.object({ projectId: z.string().uuid() }))
-    .query(async ({ ctx, input }) => {
-      const { data, error } = await ctx.supabase
-        .from('project_stages')
-        .select('id, name, order_index, status, due_at, completed_at, approval_status, approval_deadline, approved_at')
-        .eq('project_id', input.projectId)
-        .order('order_index', { ascending: true });
-
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
-      return data;
-    }),
-
-  /**
-   * Lista fases do projeto (versão cliente) — igual a `projectStages`, mas
-   * valida acesso via client_access antes de responder. RLS garante que só as
-   * fases do próprio projeto apareçam.
+   * Lista fases do projeto. Valida client_access antes de responder e RLS
+   * garante que só as fases do próprio projeto apareçam.
    */
   listStages: authedProcedure
     .input(z.object({ projectId: z.string().uuid() }))
@@ -246,11 +229,14 @@ export const clientPortalRouter = router({
     }),
 
   /**
-   * Arquivos compartilhados do projeto (RLS já filtra visibility=client).
+   * Arquivos compartilhados do projeto. Valida client_access e RLS filtra
+   * por visibility=client.
    */
   projectFiles: authedProcedure
     .input(z.object({ projectId: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
+      await ensureProjectAccess(ctx.supabase, ctx.user.id, input.projectId);
+
       const { data, error } = await ctx.supabase
         .from('project_files')
         .select('id, label, bucket_path, created_at')

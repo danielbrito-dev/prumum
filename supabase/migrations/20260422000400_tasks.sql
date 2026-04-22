@@ -26,8 +26,10 @@ CREATE INDEX IF NOT EXISTS idx_tasks_status ON public.tasks(status);
 
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "team_tasks_all" ON public.tasks;
 CREATE POLICY "team_tasks_all" ON public.tasks
   FOR ALL USING (company_id IN (SELECT public.current_user_company_ids()));
 
+DROP TRIGGER IF EXISTS set_updated_at_tasks ON public.tasks;
 CREATE TRIGGER set_updated_at_tasks
   BEFORE UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();

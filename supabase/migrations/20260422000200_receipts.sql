@@ -24,8 +24,10 @@ CREATE INDEX IF NOT EXISTS idx_receipts_contract ON public.receipts(contract_id)
 
 ALTER TABLE public.receipts ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "team_receipts_all" ON public.receipts;
 CREATE POLICY "team_receipts_all" ON public.receipts
   FOR ALL USING (company_id IN (SELECT public.current_user_company_ids()));
 
+DROP TRIGGER IF EXISTS set_updated_at_receipts ON public.receipts;
 CREATE TRIGGER set_updated_at_receipts
   BEFORE UPDATE ON public.receipts FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();

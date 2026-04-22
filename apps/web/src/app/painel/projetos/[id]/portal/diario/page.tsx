@@ -208,12 +208,12 @@ export default function DiarioPage() {
       <Reveal delay={40}>
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
-            <p className="technical-label">Diario</p>
+            <p className="technical-label">Diário</p>
             <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">
-              Diario do projeto
+              Diário do projeto
             </h1>
             <p className="text-[14px] text-[var(--color-text-secondary)]">
-              Registros de decisoes, alinhamentos e observacoes do projeto.
+              Registros de decisões, alinhamentos e observações do projeto.
             </p>
           </div>
           <Link

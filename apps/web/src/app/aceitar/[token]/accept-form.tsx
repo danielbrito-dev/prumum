@@ -56,9 +56,9 @@ export function AcceptForm({ token }: { token: string }) {
     const code = preview.error.data?.code;
     const msg = preview.error.message;
 
-    let title = 'Convite nao encontrado';
+    let title = 'Convite não encontrado';
     let body =
-      'O link pode estar incorreto ou o convite nao existe. Verifique com quem enviou.';
+      'O link pode estar incorreto ou o convite não existe. Verifique com quem enviou.';
 
     if (code === 'BAD_REQUEST' && msg.includes('expirou')) {
       title = 'Este convite expirou';
@@ -147,7 +147,7 @@ export function AcceptForm({ token }: { token: string }) {
       return;
     }
     if (confirmPassword && password !== confirmPassword) {
-      setError('As senhas nao coincidem.');
+      setError('As senhas não coincidem.');
       return;
     }
 
@@ -283,7 +283,7 @@ export function AcceptForm({ token }: { token: string }) {
             onChange={(e) => setName(e.target.value)}
           />
           <p className="text-[12px] text-[var(--color-text-tertiary)]">
-            Preencha apenas se ainda nao tem conta.
+            Preencha apenas se ainda não tem conta.
           </p>
         </div>
 
@@ -345,7 +345,7 @@ export function AcceptForm({ token }: { token: string }) {
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
           <p className="text-[12px] text-[var(--color-text-tertiary)]">
-            Preencha apenas se esta criando uma nova conta.
+            Preencha apenas se está criando uma nova conta.
           </p>
         </div>
 
@@ -411,7 +411,7 @@ export function AcceptForm({ token }: { token: string }) {
       </form>
 
       <p className="mt-8 text-center text-[12.5px] leading-[1.5] text-[var(--color-text-tertiary)]">
-        Ao continuar, voce concorda com os{' '}
+        Ao continuar, você concorda com os{' '}
         <Link
           href="/termos-de-uso"
           className="text-[var(--color-text-secondary)] underline decoration-[var(--color-border-strong)] underline-offset-2 transition-colors hover:decoration-[var(--color-brand-accent)]"
@@ -520,10 +520,10 @@ function translateAuthError(message: string): string {
     return 'Muitas tentativas. Aguarde alguns segundos antes de tentar de novo.';
   }
   if (m.includes('network') || m.includes('failed to fetch')) {
-    return 'Sem conexao com o servidor. Verifique sua internet e tente novamente.';
+    return 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
   }
-  if (m.includes('nao corresponde')) {
-    return 'O e-mail da sua conta nao corresponde ao convite.';
+  if (m.includes('não corresponde') || m.includes('nao corresponde')) {
+    return 'O e-mail da sua conta não corresponde ao convite.';
   }
   return message;
 }

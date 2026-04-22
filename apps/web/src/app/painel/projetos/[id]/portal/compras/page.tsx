@@ -117,7 +117,7 @@ export default function ComprasPage() {
           <div className="flex flex-col gap-1.5">
             <p className="technical-label">Lista de compras</p>
             <h1 className="font-[var(--font-display)] text-[24px] font-semibold tracking-tight text-[var(--color-text-primary)] md:text-[28px]">Lista de compras</h1>
-            <p className="text-[14px] text-[var(--color-text-secondary)]">Listas de materiais, fornecedores e especificacoes do projeto.</p>
+            <p className="text-[14px] text-[var(--color-text-secondary)]">Listas de materiais, fornecedores e especificações do projeto.</p>
           </div>
           <Link href={`/painel/projetos/${id}/portal/compras/novo`} className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm">
             <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">

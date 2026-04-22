@@ -27,8 +27,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_time_entries_active_per_user
 
 ALTER TABLE public.time_entries ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "team_time_entries_all" ON public.time_entries;
 CREATE POLICY "team_time_entries_all" ON public.time_entries
   FOR ALL USING (company_id IN (SELECT public.current_user_company_ids()));
 
+DROP TRIGGER IF EXISTS set_updated_at_time_entries ON public.time_entries;
 CREATE TRIGGER set_updated_at_time_entries
   BEFORE UPDATE ON public.time_entries FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();

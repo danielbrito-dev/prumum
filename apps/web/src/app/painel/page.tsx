@@ -3,10 +3,14 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { inferRouterOutputs } from '@trpc/server';
-import { Badge } from '@prumum/ui';
+import { Badge, Select } from '@prumum/ui';
 import { trpc, type AppRouter } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
-import { PROJECT_PRIORITY_LABELS, PROJECT_PRIORITY_TONES } from '@/lib/project-labels';
+import {
+  PROJECT_PRIORITY_LABELS,
+  PROJECT_PRIORITY_OPTIONS,
+  PROJECT_PRIORITY_TONES,
+} from '@/lib/project-labels';
 
 const PRIORITY_BORDER_COLORS: Record<string, string | null> = {
   urgent: 'var(--color-error-500)',
@@ -600,6 +604,16 @@ function ProjectsKanban({
     [stages],
   );
 
+  const [priorityFilter, setPriorityFilter] = useState<string>('');
+
+  const filteredProjects = useMemo(() => {
+    if (!priorityFilter) return projects;
+    if (priorityFilter === 'high_urgent') {
+      return projects.filter((p) => p.priority === 'high' || p.priority === 'urgent');
+    }
+    return projects.filter((p) => (p.priority ?? 'medium') === priorityFilter);
+  }, [projects, priorityFilter]);
+
   const columns = useMemo<KanbanColumn[]>(() => {
     const preparing: KanbanColumn = {
       kind: 'preparing',
@@ -631,7 +645,7 @@ function ProjectsKanban({
       projects: [],
     };
 
-    for (const p of projects) {
+    for (const p of filteredProjects) {
       if (p.status === 'completed') {
         completed.projects.push(p);
         continue;
@@ -658,9 +672,9 @@ function ProjectsKanban({
     }
 
     return [preparing, ...stageCols, completed];
-  }, [projects, sortedStages]);
+  }, [filteredProjects, sortedStages]);
 
-  const totalCount = projects.length;
+  const totalCount = filteredProjects.length;
   const isPending = setCurrentStage.isPending || updateProject.isPending;
 
   function moveProjectTo(project: ProjectListItem, target: (typeof columns)[number]) {
@@ -771,6 +785,18 @@ function ProjectsKanban({
             {totalCount}
           </span>
           <span className="h-px flex-1 bg-[var(--color-border-default)]" />
+          <div className="shrink-0" style={{ width: 220 }}>
+            <Select
+              value={priorityFilter}
+              onChange={setPriorityFilter}
+              options={[
+                { value: '', label: 'Todas as prioridades' },
+                { value: 'high_urgent', label: 'Alta + urgente' },
+                ...PROJECT_PRIORITY_OPTIONS,
+              ]}
+              placeholder="Prioridade"
+            />
+          </div>
         </div>
 
         {/* Board container — fundo diferenciado, como um quadro real */}

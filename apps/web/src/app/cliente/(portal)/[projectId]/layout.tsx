@@ -21,6 +21,17 @@ const sectionLinks = [
     color: '#2F3A4A',
   },
   {
+    href: '/fases',
+    label: 'Fases',
+    icon: (
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none">
+        <path d="M3 3h12l-2.5 3.5L15 10H3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M3 3v15" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    ),
+    color: '#2e7d5b',
+  },
+  {
     href: '/entregas',
     label: 'Entregas',
     icon: (

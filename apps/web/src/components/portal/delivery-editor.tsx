@@ -73,7 +73,7 @@ export function DeliveryEditor({ companyId, projectId, itemId, sectionType = 'de
   );
 
   const { data: services } = trpc.services.list.useQuery(
-    { companyId },
+    { companyId, enabledOnly: true },
   );
 
   const { data: assets } = trpc.portalDeliveryAssets.list.useQuery(

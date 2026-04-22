@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Button, Combobox, Input, Label } from '@prumum/ui';
+import { Button, Combobox, DateInput, Input, Label, Select } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import {
   AddressFields,
@@ -10,19 +10,64 @@ import {
   isAddressComplete,
   type AddressData,
 } from '@/components/forms/address-fields';
+import { CatalogPicker, type CatalogItem } from '@/components/forms/catalog-picker';
+import {
+  PROJECT_PRIORITY_OPTIONS,
+  PROJECT_TYPE_OPTIONS,
+  type ProjectPriorityValue,
+  type ProjectTypeValue,
+} from '@/lib/project-labels';
 
 export function ProjectCreateForm({ companyId }: { companyId: string }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [address, setAddress] = useState<AddressData>(EMPTY_ADDRESS);
   const [clientId, setClientId] = useState('');
+  const [projectType, setProjectType] = useState<ProjectTypeValue | ''>('');
+  const [priority, setPriority] = useState<ProjectPriorityValue>('medium');
+  const [constructionStartsAt, setConstructionStartsAt] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  const [selectedRoomIds, setSelectedRoomIds] = useState<Set<string>>(new Set());
+  const [selectedStageIds, setSelectedStageIds] = useState<Set<string>>(new Set());
+  const [roomCatalogError, setRoomCatalogError] = useState<string | null>(null);
+  const [stageCatalogError, setStageCatalogError] = useState<string | null>(null);
+
+  const utils = trpc.useUtils();
 
   const clientsQuery = trpc.clients.list.useQuery({ companyId });
   const clients = clientsQuery.data ?? [];
 
+  const roomsQuery = trpc.companyRooms.list.useQuery({ companyId });
+  const stagesQuery = trpc.companyStages.list.useQuery({ companyId });
+
+  const createCompanyRoom = trpc.companyRooms.create.useMutation({
+    onSuccess: () => {
+      utils.companyRooms.list.invalidate({ companyId });
+    },
+  });
+
+  const createCompanyStage = trpc.companyStages.create.useMutation({
+    onSuccess: () => {
+      utils.companyStages.list.invalidate({ companyId });
+    },
+  });
+
+  const createProjectRoom = trpc.projectRooms.create.useMutation();
+  const createProjectStage = trpc.projectStages.create.useMutation();
+
   const createProject = trpc.projects.create.useMutation({
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
+      // Após criar o projeto, vincular cômodos e fases selecionados
+      const roomNames = (roomsQuery.data ?? [])
+        .filter((r) => selectedRoomIds.has(r.id))
+        .map((r) => r.name);
+      await Promise.all(
+        roomNames.map((roomName) =>
+          createProjectRoom.mutateAsync({ projectId: data.id, companyId, name: roomName }).catch(() => null),
+        ),
+      );
+
       router.push(`/painel/projetos/${data.id}`);
       router.refresh();
     },
@@ -30,6 +75,64 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
       setError(err.message || 'Não foi possível criar o projeto agora. Tente novamente.');
     },
   });
+
+  function toggleRoom(id: string) {
+    setSelectedRoomIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleStage(id: string) {
+    setSelectedStageIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function handleCreateRoom(name: string): Promise<CatalogItem | null> {
+    setRoomCatalogError(null);
+    try {
+      const created = await createCompanyRoom.mutateAsync({ companyId, name });
+      if (created) {
+        setSelectedRoomIds((prev) => new Set(prev).add(created.id));
+        return {
+          id: created.id,
+          name: created.name,
+          description: created.description,
+        };
+      }
+      return null;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Erro ao criar cômodo.';
+      setRoomCatalogError(message);
+      return null;
+    }
+  }
+
+  async function handleCreateStage(name: string): Promise<CatalogItem | null> {
+    setStageCatalogError(null);
+    try {
+      const created = await createCompanyStage.mutateAsync({ companyId, name });
+      if (created) {
+        setSelectedStageIds((prev) => new Set(prev).add(created.id));
+        return {
+          id: created.id,
+          name: created.name,
+          description: created.description,
+        };
+      }
+      return null;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Erro ao criar fase.';
+      setStageCatalogError(message);
+      return null;
+    }
+  }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -55,6 +158,9 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
       clientId,
       name: name.trim(),
       address,
+      ...(projectType && { projectType }),
+      priority,
+      ...(constructionStartsAt && { constructionStartsAt }),
     });
   }
 
@@ -106,6 +212,43 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
         )}
       </div>
 
+      <div className="flex flex-col gap-4 border-t border-[var(--color-border-default)] pt-5">
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-tertiary)]">
+            Classificação
+          </span>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="projectType">Tipo de projeto</Label>
+            <Select
+              id="projectType"
+              value={projectType}
+              onChange={(v) => setProjectType(v as ProjectTypeValue)}
+              options={PROJECT_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+              placeholder="Selecione"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="priority">Prioridade</Label>
+            <Select
+              id="priority"
+              value={priority}
+              onChange={(v) => setPriority(v as ProjectPriorityValue)}
+              options={PROJECT_PRIORITY_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="constructionStartsAt">Início da obra</Label>
+            <DateInput
+              id="constructionStartsAt"
+              value={constructionStartsAt}
+              onChange={setConstructionStartsAt}
+            />
+          </div>
+        </div>
+      </div>
+
       <div className="border-t border-[var(--color-border-default)] pt-5">
         <AddressFields
           value={address}
@@ -114,6 +257,21 @@ export function ProjectCreateForm({ companyId }: { companyId: string }) {
           label="Endereço da obra"
         />
       </div>
+
+      {/* Cômodos */}
+      <CatalogPicker
+        label="Cômodos"
+        emptyHint="Nenhum cômodo no catálogo. Adicione um abaixo."
+        inlineCreateLabel="Novo cômodo"
+        inlineCreatePlaceholder="Ex: Sala de estar"
+        items={roomsQuery.data ?? []}
+        isLoading={roomsQuery.isLoading}
+        selectedIds={selectedRoomIds}
+        onToggle={toggleRoom}
+        onCreate={handleCreateRoom}
+        createPending={createCompanyRoom.isPending}
+        errorMessage={roomCatalogError}
+      />
 
       {error && (
         <div

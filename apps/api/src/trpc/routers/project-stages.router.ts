@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { router, authedProcedure } from '../trpc';
 import { requireCompanyRole } from '../authz';
+import { notifyClientOnStageApproval } from '../../services/client-notification.service';
 
 export const projectStagesRouter = router({
   /* ── Fases do projeto ──────────────────────────────── */
@@ -82,6 +83,15 @@ export const projectStagesRouter = router({
         .single();
 
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao atualizar fase.' });
+
+      // Quando a fase é concluída e ainda está aguardando aprovação, avisa o cliente.
+      if (input.status === 'done' && data?.approval_status === 'pending') {
+        notifyClientOnStageApproval({
+          projectId: data.project_id,
+          stageName: data.name,
+        }).catch((err) => console.error('[stages.update] notify client failed:', err));
+      }
+
       return data;
     }),
 

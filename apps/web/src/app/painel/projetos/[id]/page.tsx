@@ -160,6 +160,38 @@ export default function ProjectDetailPage() {
     return list.filter((m) => m.scheduled_at >= now).length;
   }, [meetingsQuery.data]);
 
+  const stagesQuery = trpc.projectStages.list.useQuery(
+    { projectId: id, companyId: companyId! },
+    { enabled: !!companyId },
+  );
+
+  const nextSteps = useMemo(() => {
+    const now = new Date();
+    const todayISO = now.toISOString().slice(0, 10);
+    const in7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    // Próxima reunião agendada (mais cedo no futuro)
+    const nextMeeting = (meetingsQuery.data ?? [])
+      .filter((m) => m.scheduled_at >= now.toISOString())
+      .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))[0] ?? null;
+
+    // Próxima fase aguardando aprovação (pending ou revision_requested)
+    const pendingStage = (stagesQuery.data ?? [])
+      .filter((s) => s.approval_status === 'pending' || s.approval_status === 'revision_requested')
+      .sort((a, b) => a.order_index - b.order_index)[0] ?? null;
+
+    // Tarefas com prazo nos próximos 7 dias (não concluídas)
+    const dueTasks = (tasksQuery.data ?? [])
+      .filter((t) => t.status !== 'done' && t.due_at && t.due_at >= todayISO && t.due_at <= in7Days)
+      .sort((a, b) => (a.due_at ?? '').localeCompare(b.due_at ?? ''))
+      .slice(0, 3);
+
+    return { nextMeeting, pendingStage, dueTasks };
+  }, [meetingsQuery.data, stagesQuery.data, tasksQuery.data]);
+
+  const hasNextSteps =
+    nextSteps.nextMeeting || nextSteps.pendingStage || nextSteps.dueTasks.length > 0;
+
   const isLoading = companiesQuery.isLoading || (!!companyId && projectsQuery.isLoading);
   const project = projectsQuery.data?.find((p) => p.id === id);
   const client = project ? clientsQuery.data?.find((c) => c.id === project.client_id) : null;
@@ -363,6 +395,132 @@ export default function ProjectDetailPage() {
           </div>
         </div>
       </Reveal>
+
+      {/* Próximos passos */}
+      {hasNextSteps && (
+        <Reveal delay={60}>
+          <div className="flex flex-col gap-4 rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)]"
+                style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}
+              >
+                <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M8 4.5V8l2.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <h3 className="text-[14px] font-semibold text-[var(--color-text-primary)]">Próximos passos</h3>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              {nextSteps.nextMeeting && (
+                <Link
+                  href={`/painel/projetos/${id}/reunioes`}
+                  className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3.5 py-2.5 transition-colors hover:border-[var(--color-border-strong)]"
+                >
+                  <div
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
+                    style={{
+                      backgroundColor: nextSteps.nextMeeting.kind === 'visit' ? '#fdf0ec' : '#eff8ff',
+                      color: nextSteps.nextMeeting.kind === 'visit' ? '#c46a4a' : '#3b82f6',
+                    }}
+                  >
+                    {nextSteps.nextMeeting.kind === 'visit' ? (
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                        <path d="M2 13h12M3 13V7l5-4 5 4v6" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
+                        <path d="M6 13v-3h4v3" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                        <rect x="2" y="3" width="12" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
+                        <path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                      </svg>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium text-[var(--color-text-primary)] group-hover:text-[var(--color-brand-accent)]">
+                      {nextSteps.nextMeeting.kind === 'visit' ? 'Visita' : 'Reunião'}: {nextSteps.nextMeeting.title}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--color-text-secondary)]">
+                      {new Date(nextSteps.nextMeeting.scheduled_at).toLocaleDateString('pt-BR', {
+                        day: '2-digit', month: 'short', year: 'numeric',
+                      })}
+                      {' · '}
+                      {new Date(nextSteps.nextMeeting.scheduled_at).toLocaleTimeString('pt-BR', {
+                        hour: '2-digit', minute: '2-digit',
+                      })}
+                    </p>
+                  </div>
+                </Link>
+              )}
+
+              {nextSteps.pendingStage && (
+                <Link
+                  href={`/painel/projetos/${id}/editar`}
+                  className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3.5 py-2.5 transition-colors hover:border-[var(--color-border-strong)]"
+                >
+                  <div
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
+                    style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}
+                  >
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                      <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
+                      <path d="M8 4.5v4M8 11v.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium text-[var(--color-text-primary)] group-hover:text-[var(--color-brand-accent)]">
+                      Aprovação pendente: fase {nextSteps.pendingStage.name}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--color-text-secondary)]">
+                      {nextSteps.pendingStage.approval_status === 'revision_requested'
+                        ? 'Cliente pediu revisão'
+                        : 'Aguardando aprovação do cliente'}
+                    </p>
+                  </div>
+                </Link>
+              )}
+
+              {nextSteps.dueTasks.map((task) => {
+                const dueISO = task.due_at ?? '';
+                const isOverdue = dueISO < new Date().toISOString().slice(0, 10);
+                return (
+                  <Link
+                    key={task.id}
+                    href={`/painel/projetos/${id}/tarefas`}
+                    className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3.5 py-2.5 transition-colors hover:border-[var(--color-border-strong)]"
+                  >
+                    <div
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
+                      style={{
+                        backgroundColor: isOverdue ? 'var(--color-error-100)' : '#fdf0ec',
+                        color: isOverdue ? 'var(--color-error-600)' : '#c46a4a',
+                      }}
+                    >
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                        <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
+                        <path d="M5 8l2 2 4-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-medium text-[var(--color-text-primary)] group-hover:text-[var(--color-brand-accent)]">
+                        {task.title}
+                      </p>
+                      <p
+                        className="text-[11.5px]"
+                        style={{ color: isOverdue ? 'var(--color-error-600)' : 'var(--color-text-secondary)' }}
+                      >
+                        Prazo: {formatDate(task.due_at)}
+                        {isOverdue ? ' · atrasada' : ''}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </Reveal>
+      )}
 
       {/* Portal sections */}
       <Reveal delay={80}>

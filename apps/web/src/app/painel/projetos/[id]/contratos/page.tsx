@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useMemo, useRef, useState } from 'react';
-import { Badge, Button, Input, Select } from '@prumum/ui';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Badge, Button, DateInput, Input, Select } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
 
@@ -62,7 +62,7 @@ export default function ContratosPage() {
   );
 
   const { data: services } = trpc.services.list.useQuery(
-    { companyId: companyId! },
+    { companyId: companyId!, enabledOnly: true },
     { enabled: !!companyId },
   );
 
@@ -94,10 +94,30 @@ export default function ContratosPage() {
   const [contractValue, setContractValue] = useState('');
   const [durationMonths, setDurationMonths] = useState('');
   const [startsAt, setStartsAt] = useState('');
-  const [selectedServices, setSelectedServices] = useState<{ serviceId: string; customPrice?: number }[]>([]);
+  const [selectedServices, setSelectedServices] = useState<{ serviceId: string; customPrice?: number; customDurationDays?: number }[]>([]);
   const [createError, setCreateError] = useState<string | null>(null);
   const [viewingContract, setViewingContract] = useState<{ id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; paused_at: string | null; pause_reason: string | null; max_pause_months: number | null; created_at: string } | null>(null);
+  const [autoPrintContract, setAutoPrintContract] = useState(false);
+  const [pdfTemplate, setPdfTemplate] = useState('modelo-1');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('prumum:pdf-template');
+      if (saved) setPdfTemplate(saved);
+    }
+  }, []);
+  const [editingContract, setEditingContract] = useState<{ id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; paused_at: string | null; pause_reason: string | null; max_pause_months: number | null; created_at: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; title: string } | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+
+  function toggleExpanded(contractId: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(contractId)) next.delete(contractId);
+      else next.add(contractId);
+      return next;
+    });
+  }
 
   const filtered = useMemo(() => {
     if (!contracts) return [];
@@ -135,7 +155,18 @@ export default function ContratosPage() {
   /* ── visualizar / imprimir ─────────────────────────────── */
 
   if (viewingContract) {
-    return <ContractView contract={viewingContract} onBack={() => setViewingContract(null)} projectId={id} />;
+    return <ContractView contract={viewingContract} onBack={() => { setViewingContract(null); setAutoPrintContract(false); }} projectId={id} editable={false} autoPrint={autoPrintContract} />;
+  }
+
+  if (editingContract) {
+    return (
+      <ContractView
+        contract={editingContract}
+        onBack={() => setEditingContract(null)}
+        projectId={id}
+        editable={true}
+      />
+    );
   }
 
   /* ── form de novo contrato ─────────────────────────────── */
@@ -243,10 +274,9 @@ export default function ContratosPage() {
                   Data de início
                   <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-tertiary)]">opcional</span>
                 </label>
-                <Input
-                  type="date"
+                <DateInput
                   value={startsAt}
-                  onChange={(e) => setStartsAt(e.target.value)}
+                  onChange={setStartsAt}
                 />
               </div>
             </div>
@@ -271,28 +301,65 @@ export default function ContratosPage() {
                       <div key={cat} className="flex flex-col gap-2">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-tertiary)]">{cat}</p>
                         {items.map((svc) => {
-                          const isSelected = selectedServices.some((s) => s.serviceId === svc.id);
+                          const sel = selectedServices.find((s) => s.serviceId === svc.id);
+                          const isSelected = !!sel;
                           return (
-                            <label key={svc.id} className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-1.5 transition-colors hover:bg-[var(--color-bg-surface)]">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setSelectedServices((prev) => [...prev, { serviceId: svc.id }]);
-                                  } else {
-                                    setSelectedServices((prev) => prev.filter((s) => s.serviceId !== svc.id));
-                                  }
-                                }}
-                                className="h-4 w-4 rounded border-[var(--color-border-default)] accent-[var(--color-brand-primary)]"
-                              />
-                              <span className="flex-1 text-[13px] text-[var(--color-text-primary)]">{svc.name}</span>
-                              {svc.default_price != null && (
-                                <span className="text-[12px] text-[var(--color-text-tertiary)]">
-                                  {formatCurrency(svc.default_price)}
-                                </span>
+                            <div key={svc.id} className="rounded-[var(--radius-md)] px-2 py-1.5 transition-colors">
+                              <label className="flex items-center gap-3">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setSelectedServices((prev) => [...prev, {
+                                        serviceId: svc.id,
+                                        customPrice: svc.default_price != null ? Number(svc.default_price) : undefined,
+                                        customDurationDays: svc.default_duration_days ?? undefined,
+                                      }]);
+                                    } else {
+                                      setSelectedServices((prev) => prev.filter((s) => s.serviceId !== svc.id));
+                                    }
+                                  }}
+                                  className="h-4 w-4 rounded border-[var(--color-border-default)] accent-[var(--color-brand-primary)]"
+                                />
+                                <span className="flex-1 text-[13px] text-[var(--color-text-primary)]">{svc.name}</span>
+                                {!isSelected && (svc.default_price != null || svc.default_duration_days != null) && (
+                                  <span className="text-[11px] text-[var(--color-text-tertiary)]">
+                                    {svc.default_price != null && formatCurrency(svc.default_price)}
+                                    {svc.default_price != null && svc.default_duration_days != null && ' · '}
+                                    {svc.default_duration_days != null && `${svc.default_duration_days}d`}
+                                  </span>
+                                )}
+                              </label>
+                              {isSelected && (
+                                <div className="ml-7 mt-1.5 grid grid-cols-2 gap-2">
+                                  <div className="flex flex-col gap-0.5">
+                                    <span className="text-[10.5px] text-[var(--color-text-tertiary)]">Valor</span>
+                                    <Input
+                                      value={sel.customPrice != null ? String(sel.customPrice) : ''}
+                                      onChange={(e) => {
+                                        const val = e.target.value.trim() ? parseFloat(e.target.value.replace(/[^\d.,]/g, '').replace(',', '.')) : undefined;
+                                        setSelectedServices((prev) => prev.map((s) => s.serviceId === svc.id ? { ...s, customPrice: val && !isNaN(val) ? val : undefined } : s));
+                                      }}
+                                      placeholder="R$ 0,00"
+                                    />
+                                  </div>
+                                  <div className="flex flex-col gap-0.5">
+                                    <span className="text-[10.5px] text-[var(--color-text-tertiary)]">Prazo (dias)</span>
+                                    <Input
+                                      type="number"
+                                      min="1"
+                                      value={sel.customDurationDays != null ? String(sel.customDurationDays) : ''}
+                                      onChange={(e) => {
+                                        const d = e.target.value.trim() ? parseInt(e.target.value, 10) : undefined;
+                                        setSelectedServices((prev) => prev.map((s) => s.serviceId === svc.id ? { ...s, customDurationDays: d && !isNaN(d) && d > 0 ? d : undefined } : s));
+                                      }}
+                                      placeholder="Opcional"
+                                    />
+                                  </div>
+                                </div>
                               )}
-                            </label>
+                            </div>
                           );
                         })}
                       </div>
@@ -393,12 +460,23 @@ export default function ContratosPage() {
       {/* Filtros */}
       {!isLoading && contracts && contracts.length > 0 && (
         <Reveal delay={60}>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-end gap-3">
             <div style={{ width: '180px' }}>
               <Select value={statusFilter} onChange={setStatusFilter} options={statusFilterOptions} placeholder="Todos" />
             </div>
             <div className="flex-1" style={{ minWidth: '200px', maxWidth: '320px' }}>
               <Input placeholder="Buscar por título…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1" style={{ width: '200px' }}>
+              <span className="text-[11px] font-medium text-[var(--color-text-tertiary)]">Modelo de PDF</span>
+              <Select
+                value={pdfTemplate}
+                onChange={(v) => {
+                  setPdfTemplate(v);
+                  if (typeof window !== 'undefined') localStorage.setItem('prumum:pdf-template', v);
+                }}
+                options={[{ value: 'modelo-1', label: 'Modelo 1 (padrão)' }]}
+              />
             </div>
           </div>
         </Reveal>
@@ -447,64 +525,106 @@ export default function ContratosPage() {
         <div className="flex flex-col gap-2">
           {filtered.map((contract) => {
             const badge = STATUS_CONFIG[contract.status as ContractStatus] ?? STATUS_CONFIG.draft;
+            const isExpanded = expandedIds.has(contract.id);
             return (
               <div
                 key={contract.id}
-                className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-4 transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                className="flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] transition-all duration-150 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]"
               >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)]"
-                    style={{ backgroundColor: '#f0f2f5', color: '#5b6b7f' }}
-                  >
-                    <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none">
-                      <path d="M12 2H5.5A1.5 1.5 0 0 0 4 3.5v13A1.5 1.5 0 0 0 5.5 18h9a1.5 1.5 0 0 0 1.5-1.5V7l-4-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-                      <path d="M12 2v5h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </div>
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate text-[15px] font-medium text-[var(--color-text-primary)]">
-                      {contract.title}
-                    </span>
-                    <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
-                      {formatDate(contract.created_at)}
-                      {contract.value != null && <> · {formatCurrency(contract.value)}</>}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  <Badge tone={badge.tone}>{badge.label}</Badge>
-                  {contract.expires_at && (() => {
-                    const today = new Date();
-                    const expires = new Date(contract.expires_at + 'T12:00:00');
-                    const diffDays = Math.ceil((expires.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-                    if (diffDays < 0) {
-                      return <Badge tone="error">Vencido há {Math.abs(diffDays)}d</Badge>;
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => toggleExpanded(contract.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleExpanded(contract.id);
                     }
-                    if (diffDays <= 30) {
-                      return <Badge tone="warning">Vence em {diffDays}d</Badge>;
-                    }
-                    return null;
-                  })()}
-
-                  {/* Visualizar */}
-                  <ViewContractButton contractId={contract.id} companyId={companyId!} onView={setViewingContract} />
-
-                  {/* Excluir (apenas draft) */}
-                  {contract.status === 'draft' && (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete({ id: contract.id, title: contract.title })}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)]"
-                      title="Excluir"
+                  }}
+                  className="flex w-full cursor-pointer flex-col gap-2 px-4 py-4 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <svg
+                      viewBox="0 0 16 16"
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-tertiary)] transition-transform duration-200"
+                      style={{ transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)' }}
+                      fill="none"
                     >
-                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
-                        <path d="M2 4h12M5.5 4V2.5h5V4M6.5 7v5M9.5 7v5M3.5 4l.5 9.5h8l.5-9.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <div
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)]"
+                      style={{ backgroundColor: '#f0f2f5', color: '#5b6b7f' }}
+                    >
+                      <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none">
+                        <path d="M12 2H5.5A1.5 1.5 0 0 0 4 3.5v13A1.5 1.5 0 0 0 5.5 18h9a1.5 1.5 0 0 0 1.5-1.5V7l-4-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                        <path d="M12 2v5h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
-                    </button>
-                  )}
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate text-[15px] font-medium text-[var(--color-text-primary)]">
+                        {contract.title}
+                      </span>
+                      <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
+                        {formatDate(contract.created_at)}
+                        {contract.value != null && <> · {formatCurrency(contract.value)}</>}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div
+                    className="flex shrink-0 items-center gap-2"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Badge tone={badge.tone}>{badge.label}</Badge>
+                    {contract.expires_at && (() => {
+                      const today = new Date();
+                      const expires = new Date(contract.expires_at + 'T12:00:00');
+                      const diffDays = Math.ceil((expires.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                      if (diffDays < 0) {
+                        return <Badge tone="error">Vencido há {Math.abs(diffDays)}d</Badge>;
+                      }
+                      if (diffDays <= 30) {
+                        return <Badge tone="warning">Vence em {diffDays}d</Badge>;
+                      }
+                      return null;
+                    })()}
+
+                    {/* Visualizar */}
+                    <ViewContractButton contractId={contract.id} companyId={companyId!} onView={setViewingContract} />
+
+                    {/* Editar */}
+                    <EditContractButton contractId={contract.id} companyId={companyId!} onEdit={setEditingContract} />
+
+                    {/* PDF */}
+                    <PdfContractButton contractId={contract.id} companyId={companyId!} onView={(c) => { setViewingContract(c); setAutoPrintContract(true); }} />
+
+                    {/* Excluir (apenas draft) */}
+                    {contract.status === 'draft' && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setConfirmDelete({ id: contract.id, title: contract.title });
+                        }}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)]"
+                        title="Excluir"
+                      >
+                        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                          <path d="M2 4h12M5.5 4V2.5h5V4M6.5 7v5M9.5 7v5M3.5 4l.5 9.5h8l.5-9.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {isExpanded && (
+                  <ContractExpandedDetails
+                    contractId={contract.id}
+                    contractValue={contract.value ?? null}
+                    companyId={companyId!}
+                  />
+                )}
               </div>
             );
           })}
@@ -593,7 +713,7 @@ function ViewContractButton({
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onClick={(e) => { e.stopPropagation(); handleClick(); }}
       disabled={loading}
       className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)] disabled:opacity-50"
       title="Visualizar"
@@ -613,16 +733,361 @@ function ViewContractButton({
   );
 }
 
+/* ── Botão PDF (abre contrato em modo visualização e auto-print) ─ */
+
+function PdfContractButton({
+  contractId,
+  companyId,
+  onView,
+}: {
+  contractId: string;
+  companyId: string;
+  onView: (c: { id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; paused_at: string | null; pause_reason: string | null; max_pause_months: number | null; created_at: string }) => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const utils = trpc.useUtils();
+
+  async function handleClick() {
+    setLoading(true);
+    try {
+      const data = await utils.contracts.get.fetch({ id: contractId, companyId });
+      onView({
+        id: data.id,
+        title: data.title,
+        content: data.content,
+        status: data.status,
+        value: data.value ? Number(data.value) : null,
+        starts_at: data.starts_at ?? null,
+        expires_at: data.expires_at ?? null,
+        duration_months: data.duration_months ? Number(data.duration_months) : null,
+        paused_at: (data as Record<string, unknown>).paused_at as string | null ?? null,
+        pause_reason: (data as Record<string, unknown>).pause_reason as string | null ?? null,
+        max_pause_months: (data as Record<string, unknown>).max_pause_months ? Number((data as Record<string, unknown>).max_pause_months) : null,
+        created_at: data.created_at,
+      });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); handleClick(); }}
+      disabled={loading}
+      className="inline-flex h-8 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] px-2 text-[11px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] disabled:opacity-40"
+      title="Gerar PDF do contrato"
+    >
+      {loading ? (
+        <svg viewBox="0 0 12 12" className="h-3 w-3 animate-spin" fill="none">
+          <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.4" />
+          <path d="M10.5 6a4.5 4.5 0 0 0-4.5-4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none">
+          <path d="M3 1h5l2 2v8H3V1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M7 1v2h2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
+      PDF
+    </button>
+  );
+}
+
+/* ── Botão editar (busca dados completos e abre em edit mode) ── */
+
+function EditContractButton({
+  contractId,
+  companyId,
+  onEdit,
+}: {
+  contractId: string;
+  companyId: string;
+  onEdit: (c: { id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; paused_at: string | null; pause_reason: string | null; max_pause_months: number | null; created_at: string }) => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const utils = trpc.useUtils();
+
+  async function handleClick() {
+    setLoading(true);
+    try {
+      const data = await utils.contracts.get.fetch({ id: contractId, companyId });
+      onEdit({
+        id: data.id,
+        title: data.title,
+        content: data.content,
+        status: data.status,
+        value: data.value ? Number(data.value) : null,
+        starts_at: data.starts_at ?? null,
+        expires_at: data.expires_at ?? null,
+        duration_months: data.duration_months ? Number(data.duration_months) : null,
+        paused_at: (data as Record<string, unknown>).paused_at as string | null ?? null,
+        pause_reason: (data as Record<string, unknown>).pause_reason as string | null ?? null,
+        max_pause_months: (data as Record<string, unknown>).max_pause_months ? Number((data as Record<string, unknown>).max_pause_months) : null,
+        created_at: data.created_at,
+      });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); handleClick(); }}
+      disabled={loading}
+      className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)] disabled:opacity-50"
+      title="Editar"
+    >
+      {loading ? (
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 animate-spin" fill="none">
+          <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.6" />
+          <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+          <path d="M11.5 2.5l2 2L5 13l-3 .5.5-3L11.5 2.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+/* ── Accordion: parcelas + aditivos (read-only) ──────── */
+
+function ContractExpandedDetails({
+  contractId,
+  contractValue,
+  companyId,
+}: {
+  contractId: string;
+  contractValue: number | null;
+  companyId: string;
+}) {
+  const utils = trpc.useUtils();
+  const { data: installments, isLoading: loadingInstallments } = trpc.contractInstallments.list.useQuery(
+    { contractId, companyId },
+    { enabled: true },
+  );
+
+  const { data: addenda, isLoading: loadingAddenda } = trpc.contractAddenda.list.useQuery(
+    { contractId, companyId },
+    { enabled: true },
+  );
+
+  const ensureReceipt = trpc.receipts.ensureForInstallment.useMutation();
+
+  async function openReceiptPdf(installmentId: string, existingReceiptId: string | null) {
+    let receiptId = existingReceiptId;
+    if (!receiptId) {
+      try {
+        const result = await ensureReceipt.mutateAsync({ installmentId, companyId });
+        receiptId = result.id;
+        utils.contractInstallments.list.invalidate();
+      } catch {
+        return;
+      }
+    }
+    const template = (typeof window !== 'undefined' && localStorage.getItem('prumum:pdf-template')) || 'modelo-1';
+    window.open(`/painel/financeiro/recibos/${receiptId}?autoprint=1&template=${template}`, '_blank');
+  }
+
+  const totalInstallments = installments?.reduce((sum, i) => sum + Number(i.value), 0) ?? 0;
+  const totalPaid = installments?.filter((i) => i.status === 'paid').reduce((sum, i) => sum + Number(i.value), 0) ?? 0;
+
+  function installmentStatusBadge(inst: { status: string; is_overdue: boolean }) {
+    if (inst.status === 'paid') return <Badge tone="success">Pago</Badge>;
+    if (inst.status === 'cancelled') return <Badge tone="neutral">Cancelado</Badge>;
+    if (inst.is_overdue) return <Badge tone="error">Vencido</Badge>;
+    return <Badge tone="warning">Pendente</Badge>;
+  }
+
+  return (
+    <div className="flex flex-col gap-5 border-t border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] px-4 py-5 sm:px-5">
+      {/* Parcelas */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-tertiary)]">
+            Parcelas
+          </h3>
+          {installments && installments.length > 0 && (
+            <span className="text-[12px] text-[var(--color-text-tertiary)]">
+              {installments.length} {installments.length === 1 ? 'parcela' : 'parcelas'}
+            </span>
+          )}
+        </div>
+
+        {loadingInstallments && (
+          <div className="flex flex-col gap-2">
+            {[1, 2].map((i) => (
+              <div key={i} className="h-10 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface)]" />
+            ))}
+          </div>
+        )}
+
+        {!loadingInstallments && (!installments || installments.length === 0) && (
+          <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-5 text-center">
+            <p className="text-[12.5px] text-[var(--color-text-tertiary)]">
+              Nenhuma parcela cadastrada.
+            </p>
+          </div>
+        )}
+
+        {!loadingInstallments && installments && installments.length > 0 && (
+          <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)]">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)]">
+                  <th className="px-3 py-2 text-left font-medium text-[var(--color-text-tertiary)]">Descrição</th>
+                  <th className="px-3 py-2 text-left font-medium text-[var(--color-text-tertiary)]">Vencimento</th>
+                  <th className="px-3 py-2 text-right font-medium text-[var(--color-text-tertiary)]">Valor</th>
+                  <th className="px-3 py-2 text-left font-medium text-[var(--color-text-tertiary)]">Status</th>
+                  <th className="px-3 py-2 text-right font-medium text-[var(--color-text-tertiary)]"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {installments.map((inst) => (
+                  <tr key={inst.id} className="border-b border-[var(--color-border-default)] last:border-b-0">
+                    <td className="px-3 py-2 text-[var(--color-text-primary)]">{inst.description}</td>
+                    <td className="px-3 py-2 text-[var(--color-text-secondary)]">
+                      {new Date(inst.due_date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </td>
+                    <td className="px-3 py-2 text-right font-medium text-[var(--color-text-primary)]">
+                      {formatCurrency(Number(inst.value))}
+                    </td>
+                    <td className="px-3 py-2">{installmentStatusBadge(inst)}</td>
+                    <td className="px-3 py-2 text-right">
+                      {inst.status === 'paid' && (
+                        <div className="flex items-center justify-end gap-1">
+                          {inst.receipt_id && (
+                            <Link
+                              href={`/painel/financeiro/recibos/${inst.receipt_id}`}
+                              className="inline-flex h-6 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border-default)] px-2 text-[11px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+                              title="Ver recibo"
+                            >
+                              <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none">
+                                <path d="M2.5 2h5l2 2v6h-7V2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                                <path d="M4 5.5h4M4 7.5h4M4 9.5h2.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+                              </svg>
+                              Ver
+                            </Link>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openReceiptPdf(inst.id, inst.receipt_id)}
+                            disabled={ensureReceipt.isPending}
+                            className="inline-flex h-6 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] px-2 text-[11px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] disabled:opacity-40"
+                            title="Gerar PDF do recibo"
+                          >
+                            <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none">
+                              <path d="M3 1h5l2 2v8H3V1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                              <path d="M7 1v2h2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                            PDF
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Aditivos */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-tertiary)]">
+            Aditivos
+          </h3>
+          {addenda && addenda.length > 0 && (
+            <span className="text-[12px] text-[var(--color-text-tertiary)]">
+              {addenda.length} {addenda.length === 1 ? 'aditivo' : 'aditivos'}
+            </span>
+          )}
+        </div>
+
+        {loadingAddenda && (
+          <div className="flex flex-col gap-2">
+            {[1, 2].map((i) => (
+              <div key={i} className="h-10 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface)]" />
+            ))}
+          </div>
+        )}
+
+        {!loadingAddenda && (!addenda || addenda.length === 0) && (
+          <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-5 text-center">
+            <p className="text-[12.5px] text-[var(--color-text-tertiary)]">
+              Nenhum aditivo registrado.
+            </p>
+          </div>
+        )}
+
+        {!loadingAddenda && addenda && addenda.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {addenda.map((ad) => {
+              const typeBadge = ADDENDUM_TYPE_CONFIG[ad.change_type] ?? ADDENDUM_TYPE_CONFIG.minor!;
+              const statusBadge = ADDENDUM_STATUS_CONFIG[ad.status] ?? ADDENDUM_STATUS_CONFIG.draft!;
+              return (
+                <div
+                  key={ad.id}
+                  className="flex flex-col gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate text-[13px] font-medium text-[var(--color-text-primary)]">{ad.title}</span>
+                    <span className="text-[11.5px] text-[var(--color-text-tertiary)]">
+                      {new Date(ad.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {ad.additional_value != null && Number(ad.additional_value) > 0 && (
+                        <> · {formatCurrency(Number(ad.additional_value))}</>
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge tone={typeBadge.tone}>{typeBadge.label}</Badge>
+                    <Badge tone={statusBadge.tone}>{statusBadge.label}</Badge>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Totais */}
+      {((installments && installments.length > 0) || (addenda && addenda.length > 0)) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-default)] pt-3">
+          <span className="text-[12px] text-[var(--color-text-tertiary)]">
+            {installments?.length ?? 0} {(installments?.length ?? 0) === 1 ? 'parcela' : 'parcelas'}
+            {' · '}
+            {addenda?.length ?? 0} {(addenda?.length ?? 0) === 1 ? 'aditivo' : 'aditivos'}
+          </span>
+          {installments && installments.length > 0 && (
+            <span className="text-[12.5px] font-medium text-[var(--color-text-primary)]">
+              Total recebido <span className="text-[var(--color-success-700)]">{formatCurrency(totalPaid)}</span> de {formatCurrency(contractValue != null ? Math.max(contractValue, totalInstallments) : totalInstallments)}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ── Visualização do contrato + impressão ────────────────── */
 
 function ContractView({
   contract,
   onBack,
   projectId,
+  editable,
+  autoPrint = false,
 }: {
   contract: { id: string; title: string; content: string; status: string; value: number | null; starts_at: string | null; expires_at: string | null; duration_months: number | null; paused_at: string | null; pause_reason: string | null; max_pause_months: number | null; created_at: string };
   onBack: () => void;
   projectId: string;
+  editable: boolean;
+  autoPrint?: boolean;
 }) {
   const printRef = useRef<HTMLDivElement>(null);
   const badge = STATUS_CONFIG[contract.status as ContractStatus] ?? STATUS_CONFIG.draft;
@@ -635,20 +1100,17 @@ function ContractView({
     return { diffDays, expired: diffDays < 0 };
   })() : null;
 
-  /* ── estado parcelas ───────────────────────────────────── */
-  const [showAddInstallment, setShowAddInstallment] = useState(false);
-  const [showBatchForm, setShowBatchForm] = useState(false);
-  const [payingInstallment, setPayingInstallment] = useState<string | null>(null);
-  const [payDate, setPayDate] = useState(new Date().toISOString().split('T')[0] as string);
-  const [payMethod, setPayMethod] = useState('');
-  const [payNotes, setPayNotes] = useState('');
-  const [instDesc, setInstDesc] = useState('');
-  const [instValue, setInstValue] = useState('');
-  const [instDate, setInstDate] = useState('');
-  const [batchTotal, setBatchTotal] = useState('');
-  const [batchCount, setBatchCount] = useState('4');
-  const [batchStart, setBatchStart] = useState('');
-  const [batchInterval, setBatchInterval] = useState('30');
+  /* ── estado edição ─────────────────────────────────────── */
+  const [editTitle, setEditTitle] = useState(contract.title);
+  const [editContent, setEditContent] = useState(contract.content);
+  const [editValue, setEditValue] = useState(contract.value != null ? String(contract.value) : '');
+  const [editDuration, setEditDuration] = useState<string>(contract.duration_months != null ? String(contract.duration_months) : '');
+  const [editStartsAt, setEditStartsAt] = useState<string>(contract.starts_at ?? '');
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editSelectedServices, setEditSelectedServices] = useState<{ serviceId: string; customPrice?: number; customDurationDays?: number }[]>([]);
+  const [editServiceInitialized, setEditServiceInitialized] = useState(false);
+  const [editTemplateId, setEditTemplateId] = useState<string>('');
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
 
   /* ── estado pausa / rescisão ───────────────────────────── */
   const [showPauseModal, setShowPauseModal] = useState(false);
@@ -681,41 +1143,40 @@ function ContractView({
     { enabled: !!companyId },
   );
 
-  const utils = trpc.useUtils();
-
-  const { data: installments, isLoading: loadingInstallments } = trpc.contractInstallments.list.useQuery(
-    { contractId: contract.id, companyId: companyId! },
-    { enabled: !!companyId },
+  // Serviços disponíveis (apenas quando editando)
+  const { data: availableServices } = trpc.services.list.useQuery(
+    { companyId: companyId!, enabledOnly: true },
+    { enabled: !!companyId && editable },
   );
 
-  const createInstallment = trpc.contractInstallments.create.useMutation({
-    onSuccess: () => {
-      utils.contractInstallments.list.invalidate();
-      setShowAddInstallment(false);
-      setInstDesc('');
-      setInstValue('');
-      setInstDate('');
-    },
-  });
+  // Templates disponíveis (apenas quando editando)
+  const { data: availableTemplates } = trpc.contractTemplates.list.useQuery(
+    { companyId: companyId! },
+    { enabled: !!companyId && editable },
+  );
 
-  const createBatchInstallment = trpc.contractInstallments.createBatch.useMutation({
-    onSuccess: () => {
-      utils.contractInstallments.list.invalidate();
-      setShowBatchForm(false);
-      setBatchTotal('');
-      setBatchCount('4');
-      setBatchStart('');
-      setBatchInterval('30');
-    },
-  });
+  // Serviços atualmente vinculados ao contrato
+  const { data: currentContractServices } = trpc.contracts.listServices.useQuery(
+    { contractId: contract.id, companyId: companyId! },
+    { enabled: !!companyId && editable },
+  );
 
-  const updateInstallment = trpc.contractInstallments.update.useMutation({
-    onSuccess: () => utils.contractInstallments.list.invalidate(),
-  });
+  // Inicializar seleção com os serviços atuais
+  useEffect(() => {
+    if (editable && currentContractServices && !editServiceInitialized) {
+      setEditSelectedServices(
+        currentContractServices.map((s) => ({
+          serviceId: s.service_id,
+          customPrice: s.custom_price != null ? Number(s.custom_price) : undefined,
+          customDurationDays: s.custom_duration_days ?? undefined,
+        })),
+      );
+      setEditServiceInitialized(true);
+    }
+  }, [editable, currentContractServices, editServiceInitialized]);
 
-  const deleteInstallment = trpc.contractInstallments.delete.useMutation({
-    onSuccess: () => utils.contractInstallments.list.invalidate(),
-  });
+
+  const utils = trpc.useUtils();
 
   const updateContract = trpc.contracts.update.useMutation({
     onSuccess: () => {
@@ -725,6 +1186,18 @@ function ContractView({
       setPauseReason('');
       onBack();
     },
+    onError: (err) => setEditError(err.message),
+  });
+
+  const regenerateFromTemplate = trpc.contracts.regenerateFromTemplate.useMutation({
+    onSuccess: (data) => {
+      if (data?.content) {
+        setEditContent(data.content);
+      }
+      setConfirmRegenerate(false);
+      utils.contracts.get.invalidate();
+    },
+    onError: (err) => setEditError(err.message),
   });
 
   const rescindContract = trpc.contracts.rescind.useMutation({
@@ -737,67 +1210,37 @@ function ContractView({
     },
   });
 
-  function handleAddInstallment() {
-    if (!companyId || !instDesc.trim() || !instDate) return;
-    const val = parseFloat(instValue.replace(/[^\d.,]/g, '').replace(',', '.'));
-    if (isNaN(val) || val <= 0) return;
-    createInstallment.mutate({
-      contractId: contract.id,
+  function handleSaveEdit() {
+    if (!companyId) return;
+    setEditError(null);
+    const val = editValue.trim()
+      ? parseFloat(editValue.replace(/[^\d.,]/g, '').replace(',', '.'))
+      : null;
+    const duration = editDuration ? parseInt(editDuration, 10) : null;
+    const serviceIds = editSelectedServices;
+    updateContract.mutate({
+      id: contract.id,
       companyId,
-      description: instDesc.trim(),
-      value: val,
-      dueDate: instDate,
+      title: editTitle.trim(),
+      content: editContent,
+      value: val && !isNaN(val) ? val : null,
+      durationMonths: duration && !isNaN(duration) && duration > 0 ? duration : null,
+      startsAt: editStartsAt || null,
+      serviceIds,
     });
-  }
-
-  function handleCreateBatch() {
-    if (!companyId || !batchStart) return;
-    const total = parseFloat(batchTotal.replace(/[^\d.,]/g, '').replace(',', '.'));
-    const n = parseInt(batchCount, 10);
-    const interval = parseInt(batchInterval, 10);
-    if (isNaN(total) || total <= 0 || isNaN(n) || n < 1) return;
-    createBatchInstallment.mutate({
-      contractId: contract.id,
-      companyId,
-      totalValue: total,
-      numberOfInstallments: n,
-      startDate: batchStart,
-      intervalDays: isNaN(interval) || interval < 1 ? 30 : interval,
-    });
-  }
-
-  function openPayModal(id: string) {
-    setPayingInstallment(id);
-    setPayDate(new Date().toISOString().split('T')[0] as string);
-    setPayMethod('');
-    setPayNotes('');
-  }
-
-  function handleConfirmPay() {
-    if (!companyId || !payingInstallment || !payMethod) return;
-    updateInstallment.mutate(
-      {
-        id: payingInstallment,
-        companyId,
-        status: 'paid',
-        paidAt: payDate,
-        paymentMethod: payMethod,
-        notes: payNotes.trim() || null,
-      },
-      { onSuccess: () => setPayingInstallment(null) },
-    );
-  }
-
-  function installmentStatusBadge(inst: { status: string; is_overdue: boolean }) {
-    if (inst.status === 'paid') return <Badge tone="success">Pago</Badge>;
-    if (inst.status === 'cancelled') return <Badge tone="neutral">Cancelado</Badge>;
-    if (inst.is_overdue) return <Badge tone="error">Vencido</Badge>;
-    return <Badge tone="warning">Pendente</Badge>;
   }
 
   function handlePrint() {
     window.print();
   }
+
+  // Auto-print quando flag ativa (botão PDF)
+  useEffect(() => {
+    if (autoPrint) {
+      const t = setTimeout(() => window.print(), 500);
+      return () => clearTimeout(t);
+    }
+  }, [autoPrint]);
 
   // Extrair primeira linha como título do contrato (se for ALL CAPS)
   const lines = contract.content.split('\n');
@@ -818,6 +1261,19 @@ function ContractView({
       {/* Print styles */}
       <style>{`
         @media print {
+          /* Forçar tema claro na impressão — ignora dark mode do app */
+          html, body, [data-theme="dark"] {
+            --color-bg-surface: #ffffff !important;
+            --color-bg-surface-subtle: #f9fafb !important;
+            --color-text-primary: #1a1a1a !important;
+            --color-text-secondary: #4b5563 !important;
+            --color-text-tertiary: #6b7280 !important;
+            --color-text-inverse: #ffffff !important;
+            --color-border-default: #e5e7eb !important;
+            --color-border-strong: #d1d5db !important;
+            color-scheme: light !important;
+          }
+
           /* Esconder TUDO menos o contrato */
           body * { visibility: hidden !important; }
           nav, aside, header, footer,
@@ -929,58 +1385,71 @@ function ContractView({
                 <span>/</span>
                 <button type="button" onClick={onBack} className="hover:text-[var(--color-text-primary)]">Contratos</button>
                 <span>/</span>
-                <span className="text-[var(--color-text-secondary)]">{contract.title}</span>
+                <span className="text-[var(--color-text-secondary)]">{editable ? 'Editando' : contract.title}</span>
               </nav>
               <div className="flex items-center gap-2">
                 <Badge tone={badge.tone}>{badge.label}</Badge>
-                {expiryInfo && (
+                {expiryInfo && !editable && (
                   expiryInfo.expired
                     ? <Badge tone="error">Vencido há {Math.abs(expiryInfo.diffDays)} dias</Badge>
                     : expiryInfo.diffDays <= 30
                       ? <Badge tone="warning">Vence em {expiryInfo.diffDays} dias</Badge>
                       : <Badge tone="neutral">Vence em {expiryInfo.diffDays} dias</Badge>
                 )}
-                {/* Ações de status */}
-                {contract.status === 'signed' && (
-                  <Button variant="ghost" size="sm" onClick={() => setShowPauseModal(true)}>
-                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
-                      <rect x="3" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
-                      <rect x="9.5" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
-                    </svg>
-                    Pausar contrato
-                  </Button>
+                {editable ? (
+                  <>
+                    <Button variant="ghost" size="sm" onClick={onBack} disabled={updateContract.isPending}>
+                      Cancelar
+                    </Button>
+                    <Button size="sm" onClick={handleSaveEdit} disabled={updateContract.isPending || !editTitle.trim()}>
+                      {updateContract.isPending ? 'Salvando…' : 'Salvar alterações'}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    {/* Ações de status */}
+                    {contract.status === 'signed' && (
+                      <Button variant="ghost" size="sm" onClick={() => setShowPauseModal(true)}>
+                        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
+                          <rect x="3" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+                          <rect x="9.5" y="3" width="3.5" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+                        </svg>
+                        Pausar contrato
+                      </Button>
+                    )}
+                    {contract.status === 'on_hold' && (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          if (!companyId) return;
+                          updateContract.mutate({ id: contract.id, companyId, status: 'signed' });
+                        }}
+                        disabled={updateContract.isPending}
+                      >
+                        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
+                          <path d="M4 3l9 5-9 5V3z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                        </svg>
+                        {updateContract.isPending ? 'Retomando...' : 'Retomar contrato'}
+                      </Button>
+                    )}
+                    {(contract.status === 'signed' || contract.status === 'on_hold') && (
+                      <button
+                        type="button"
+                        onClick={() => setShowRescindModal(true)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-error-300)] bg-[var(--color-error-50)] px-3 text-[12px] font-medium text-[var(--color-error-700)] transition-colors hover:bg-[var(--color-error-100)]"
+                      >
+                        Rescindir
+                      </button>
+                    )}
+                    <Button onClick={handlePrint}>
+                      <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+                        <path d="M4 6V1h8v5M4 12H2V7h12v5h-2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                        <rect x="4" y="10" width="8" height="5" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                      </svg>
+                      Imprimir
+                    </Button>
+                  </>
                 )}
-                {contract.status === 'on_hold' && (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      if (!companyId) return;
-                      updateContract.mutate({ id: contract.id, companyId, status: 'signed' });
-                    }}
-                    disabled={updateContract.isPending}
-                  >
-                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
-                      <path d="M4 3l9 5-9 5V3z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                    </svg>
-                    {updateContract.isPending ? 'Retomando...' : 'Retomar contrato'}
-                  </Button>
-                )}
-                {(contract.status === 'signed' || contract.status === 'on_hold') && (
-                  <button
-                    type="button"
-                    onClick={() => setShowRescindModal(true)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-error-300)] bg-[var(--color-error-50)] px-3 text-[12px] font-medium text-[var(--color-error-700)] transition-colors hover:bg-[var(--color-error-100)]"
-                  >
-                    Rescindir
-                  </button>
-                )}
-                <Button onClick={handlePrint}>
-                  <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
-                    <path d="M4 6V1h8v5M4 12H2V7h12v5h-2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                    <rect x="4" y="10" width="8" height="5" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                  </svg>
-                  Imprimir
-                </Button>
               </div>
             </div>
           </Reveal>
@@ -1044,20 +1513,28 @@ function ContractView({
               <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-10" style={{ background: 'var(--color-brand-accent)' }} />
               <div className="pointer-events-none absolute -left-8 bottom-0 h-24 w-24 rounded-full opacity-10" style={{ background: 'var(--color-brand-accent)' }} />
 
-              <div className="relative">
-                {company && (
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-white/60">
-                    {company.name}
-                  </p>
+              <div className="relative flex items-start gap-4">
+                {company?.logo_url && (
+                  <div className="shrink-0 overflow-hidden rounded-[var(--radius-md)] bg-white p-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={company.logo_url} alt={company.name} className="h-14 w-14 object-contain" />
+                  </div>
                 )}
-                <h2 className="mt-2 font-[var(--font-display)] text-[22px] font-bold leading-tight text-white sm:text-[26px]">
-                  {isFirstLineTitle ? firstLine : contract.title}
-                </h2>
-                {isFirstLineTitle && (
-                  <p className="contract-accent mt-1.5 text-[13px] font-medium" style={{ color: 'var(--color-brand-accent)' }}>
-                    {contract.title}
-                  </p>
-                )}
+                <div className="min-w-0 flex-1">
+                  {company && (
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-white/60">
+                      {company.name}
+                    </p>
+                  )}
+                  <h2 className="mt-2 font-[var(--font-display)] text-[22px] font-bold leading-tight text-white sm:text-[26px]">
+                    {isFirstLineTitle ? firstLine : contract.title}
+                  </h2>
+                  {isFirstLineTitle && (
+                    <p className="contract-accent mt-1.5 text-[13px] font-medium" style={{ color: 'var(--color-brand-accent)' }}>
+                      {contract.title}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1222,7 +1699,182 @@ function ContractView({
               </div>
             </div>
 
+            {/* ── EDIÇÃO: formulário de campos principais ──── */}
+            {editable && (
+              <div className="flex flex-col gap-5 border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] px-6 py-6 sm:px-10">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-tertiary)]">
+                  Dados do contrato
+                </p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Título *</label>
+                    <Input
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      placeholder="Título do contrato"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Template</label>
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        <Select
+                          value={editTemplateId}
+                          onChange={setEditTemplateId}
+                          placeholder="Escolher template…"
+                          options={(availableTemplates ?? []).map((t) => ({ value: t.id, label: t.name }))}
+                        />
+                      </div>
+                      <Button
+                        variant="ghost"
+                        disabled={!editTemplateId || regenerateFromTemplate.isPending}
+                        onClick={() => setConfirmRegenerate(true)}
+                      >
+                        {regenerateFromTemplate.isPending ? 'Regenerando…' : 'Aplicar template'}
+                      </Button>
+                    </div>
+                    <p className="text-[11px] text-[var(--color-text-tertiary)]">
+                      Regenera o conteúdo substituindo variáveis. Qualquer edição manual no conteúdo será perdida.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Valor</label>
+                    <Input
+                      value={editValue}
+                      onChange={(e) => setEditValue(e.target.value)}
+                      placeholder="R$ 0,00"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Duração (meses)</label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={editDuration}
+                      onChange={(e) => setEditDuration(e.target.value)}
+                      placeholder="Sem prazo"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Data de início</label>
+                    <DateInput
+                      value={editStartsAt}
+                      onChange={setEditStartsAt}
+                    />
+                    <p className="text-[11px] text-[var(--color-text-tertiary)]">
+                      O vencimento é recalculado automaticamente.
+                    </p>
+                  </div>
+                  {/* Serviços contratados */}
+                  <div className="flex flex-col gap-2 sm:col-span-2">
+                    <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Serviços contratados</label>
+                    {!availableServices || availableServices.length === 0 ? (
+                      <p className="text-[12.5px] text-[var(--color-text-tertiary)]">Nenhum serviço disponível.</p>
+                    ) : (
+                      <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-3">
+                        {(() => {
+                          const grouped = new Map<string, typeof availableServices>();
+                          for (const s of availableServices) {
+                            const cat = s.category ?? 'Outros';
+                            if (!grouped.has(cat)) grouped.set(cat, []);
+                            grouped.get(cat)!.push(s);
+                          }
+                          return Array.from(grouped.entries()).map(([cat, items]) => (
+                            <div key={cat} className="flex flex-col gap-1.5">
+                              <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-tertiary)]">{cat}</span>
+                              {items.map((svc) => {
+                                const sel = editSelectedServices.find((s) => s.serviceId === svc.id);
+                                const checked = !!sel;
+                                return (
+                                  <div key={svc.id} className="rounded-[var(--radius-sm)] px-2 py-1.5">
+                                    <label className="flex cursor-pointer items-center gap-2">
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={(e) => {
+                                          if (e.target.checked) {
+                                            setEditSelectedServices((prev) => [...prev, {
+                                              serviceId: svc.id,
+                                              customPrice: svc.default_price != null ? Number(svc.default_price) : undefined,
+                                              customDurationDays: svc.default_duration_days ?? undefined,
+                                            }]);
+                                          } else {
+                                            setEditSelectedServices((prev) => prev.filter((s) => s.serviceId !== svc.id));
+                                          }
+                                        }}
+                                        className="h-4 w-4 rounded border-[var(--color-border-default)] accent-[var(--color-brand-accent)]"
+                                      />
+                                      <span className="flex-1 text-[13px] text-[var(--color-text-primary)]">{svc.name}</span>
+                                      {!checked && (svc.default_price != null || svc.default_duration_days != null) && (
+                                        <span className="text-[11px] text-[var(--color-text-tertiary)]">
+                                          {svc.default_price != null && formatCurrency(Number(svc.default_price))}
+                                          {svc.default_price != null && svc.default_duration_days != null && ' · '}
+                                          {svc.default_duration_days != null && `${svc.default_duration_days}d`}
+                                        </span>
+                                      )}
+                                    </label>
+                                    {checked && sel && (
+                                      <div className="ml-6 mt-1.5 grid grid-cols-2 gap-2">
+                                        <div className="flex flex-col gap-0.5">
+                                          <span className="text-[10.5px] text-[var(--color-text-tertiary)]">Valor</span>
+                                          <Input
+                                            value={sel.customPrice != null ? String(sel.customPrice) : ''}
+                                            onChange={(e) => {
+                                              const val = e.target.value.trim() ? parseFloat(e.target.value.replace(/[^\d.,]/g, '').replace(',', '.')) : undefined;
+                                              setEditSelectedServices((prev) => prev.map((s) => s.serviceId === svc.id ? { ...s, customPrice: val && !isNaN(val) ? val : undefined } : s));
+                                            }}
+                                            placeholder="R$ 0,00"
+                                          />
+                                        </div>
+                                        <div className="flex flex-col gap-0.5">
+                                          <span className="text-[10.5px] text-[var(--color-text-tertiary)]">Prazo (dias)</span>
+                                          <Input
+                                            type="number"
+                                            min="1"
+                                            value={sel.customDurationDays != null ? String(sel.customDurationDays) : ''}
+                                            onChange={(e) => {
+                                              const d = e.target.value.trim() ? parseInt(e.target.value, 10) : undefined;
+                                              setEditSelectedServices((prev) => prev.map((s) => s.serviceId === svc.id ? { ...s, customDurationDays: d && !isNaN(d) && d > 0 ? d : undefined } : s));
+                                            }}
+                                            placeholder="Opcional"
+                                          />
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ));
+                        })()}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Conteúdo do contrato</label>
+                    <textarea
+                      value={editContent}
+                      onChange={(e) => setEditContent(e.target.value)}
+                      rows={20}
+                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 py-2 font-mono text-[12.5px] leading-[1.6] text-[var(--color-text-primary)] outline-none transition-colors focus:border-[var(--color-border-focus)]"
+                    />
+                  </div>
+                </div>
+                {editError && (
+                  <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-error-200)] bg-[var(--color-error-50)] p-3">
+                    <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-error-700)]" fill="none">
+                      <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.2" />
+                      <path d="M8 5v3.5M8 10.5v.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                    </svg>
+                    <p className="text-[13px] leading-[1.5] text-[var(--color-error-700)]">{editError}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* ── CORPO: texto jurídico com embelezamento ──── */}
+            {!editable && (
             <div className="px-6 py-8 sm:px-10">
               <div className="text-[13.5px] leading-[1.85] text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-body)' }}>
                 {(() => {
@@ -1367,6 +2019,7 @@ function ContractView({
                 })()}
               </div>
             </div>
+            )}
 
             {/* ── ASSINATURAS ───────────────────────────────── */}
             <div className="border-t border-[var(--color-border-default)] px-6 py-10 sm:px-10" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
@@ -1404,233 +2057,30 @@ function ContractView({
           </div>
         </Reveal>
 
-        {/* ── PARCELAS / CONTAS A RECEBER ─────────────────── */}
-        <div className="no-print flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-semibold text-[var(--color-text-primary)]">
-              Parcelas / Contas a receber
-            </h2>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => { setShowBatchForm((v) => !v); setShowAddInstallment(false); }}
-              >
-                Dividir em parcelas
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => { setShowAddInstallment((v) => !v); setShowBatchForm(false); }}
-              >
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
-                  <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-                Parcela
-              </Button>
+        {/* Modal de confirmar regenerate */}
+        {confirmRegenerate && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
+            <div className="mx-4 w-full max-w-[420px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]" style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}>
+              <h3 className="font-[var(--font-display)] text-[17px] font-semibold text-[var(--color-text-primary)]">
+                Aplicar template
+              </h3>
+              <p className="mt-2 text-[13.5px] leading-[1.5] text-[var(--color-text-secondary)]">
+                O conteúdo do contrato será regenerado com o template selecionado. Qualquer edição manual no texto atual será perdida.
+              </p>
+              <div className="mt-5 flex items-center justify-end gap-2">
+                <Button variant="ghost" onClick={() => setConfirmRegenerate(false)} disabled={regenerateFromTemplate.isPending}>
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={() => companyId && regenerateFromTemplate.mutate({ id: contract.id, companyId, templateId: editTemplateId })}
+                  disabled={regenerateFromTemplate.isPending || !companyId || !editTemplateId}
+                >
+                  {regenerateFromTemplate.isPending ? 'Aplicando…' : 'Aplicar'}
+                </Button>
+              </div>
             </div>
           </div>
-
-          {/* Formulário: dividir em parcelas */}
-          {showBatchForm && (
-            <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-              <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">Dividir em parcelas</span>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Valor total *</label>
-                  <Input
-                    value={batchTotal}
-                    onChange={(e) => setBatchTotal(e.target.value)}
-                    placeholder="R$ 0,00"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Nº de parcelas</label>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={batchCount}
-                    onChange={(e) => setBatchCount(e.target.value)}
-                    placeholder="4"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Data inicial *</label>
-                  <Input
-                    type="date"
-                    value={batchStart}
-                    onChange={(e) => setBatchStart(e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Intervalo (dias)</label>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={batchInterval}
-                    onChange={(e) => setBatchInterval(e.target.value)}
-                    placeholder="30"
-                  />
-                </div>
-              </div>
-              <div className="flex items-center gap-2 pt-1">
-                <Button
-                  size="sm"
-                  onClick={handleCreateBatch}
-                  disabled={createBatchInstallment.isPending || !batchTotal || !batchStart}
-                >
-                  {createBatchInstallment.isPending ? 'Gerando…' : 'Gerar parcelas'}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setShowBatchForm(false)}>
-                  Cancelar
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Formulário: parcela individual */}
-          {showAddInstallment && (
-            <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-              <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">Nova parcela</span>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="flex flex-col gap-1.5 sm:col-span-1">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Descrição *</label>
-                  <Input
-                    value={instDesc}
-                    onChange={(e) => setInstDesc(e.target.value)}
-                    placeholder="Ex: Sinal"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Valor *</label>
-                  <Input
-                    value={instValue}
-                    onChange={(e) => setInstValue(e.target.value)}
-                    placeholder="R$ 0,00"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Vencimento *</label>
-                  <Input
-                    type="date"
-                    value={instDate}
-                    onChange={(e) => setInstDate(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="flex items-center gap-2 pt-1">
-                <Button
-                  size="sm"
-                  onClick={handleAddInstallment}
-                  disabled={createInstallment.isPending || !instDesc.trim() || !instValue || !instDate}
-                >
-                  {createInstallment.isPending ? 'Salvando…' : 'Adicionar'}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setShowAddInstallment(false)}>
-                  Cancelar
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Loading */}
-          {loadingInstallments && (
-            <div className="flex flex-col gap-2">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-12 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-surface-subtle)]" />
-              ))}
-            </div>
-          )}
-
-          {/* Empty state */}
-          {!loadingInstallments && installments && installments.length === 0 && (
-            <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] py-10 text-center">
-              <p className="text-[13px] text-[var(--color-text-secondary)]">
-                Nenhuma parcela cadastrada. Use &ldquo;Dividir em parcelas&rdquo; para gerar automaticamente.
-              </p>
-            </div>
-          )}
-
-          {/* Lista de parcelas */}
-          {!loadingInstallments && installments && installments.length > 0 && (
-            <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)]">
-              <table className="w-full text-[13px]">
-                <thead>
-                  <tr className="border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)]">
-                    <th className="px-4 py-2.5 text-left font-medium text-[var(--color-text-tertiary)]">Descrição</th>
-                    <th className="px-4 py-2.5 text-left font-medium text-[var(--color-text-tertiary)]">Vencimento</th>
-                    <th className="px-4 py-2.5 text-right font-medium text-[var(--color-text-tertiary)]">Valor</th>
-                    <th className="px-4 py-2.5 text-left font-medium text-[var(--color-text-tertiary)]">Status</th>
-                    <th className="px-4 py-2.5" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {installments.map((inst) => (
-                    <tr key={inst.id} className="border-b border-[var(--color-border-default)] last:border-b-0">
-                      <td className="px-4 py-3 text-[var(--color-text-primary)]">{inst.description}</td>
-                      <td className="px-4 py-3 text-[var(--color-text-secondary)]">
-                        {new Date(inst.due_date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
-                      </td>
-                      <td className="px-4 py-3 text-right font-medium text-[var(--color-text-primary)]">
-                        {formatCurrency(inst.value)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col gap-0.5">
-                          {installmentStatusBadge(inst)}
-                          {inst.status === 'paid' && inst.paid_at && (
-                            <span className="text-[11px] text-[var(--color-text-tertiary)]">
-                              {new Date(inst.paid_at + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-                              {inst.payment_method && ` · ${inst.payment_method}`}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          {inst.status === 'pending' && (
-                            <button
-                              type="button"
-                              onClick={() => openPayModal(inst.id)}
-                              className="inline-flex h-7 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-success-300)] bg-[var(--color-success-50)] px-2.5 text-[11px] font-medium text-[var(--color-success-700)] transition-colors hover:bg-[var(--color-success-100)]"
-                            >
-                              Pagar
-                            </button>
-                          )}
-                          {inst.status === 'pending' && (
-                            <button
-                              type="button"
-                              onClick={() => deleteInstallment.mutate({ id: inst.id, companyId: companyId! })}
-                              disabled={deleteInstallment.isPending}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)] disabled:opacity-50"
-                              title="Excluir"
-                            >
-                              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
-                                <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                              </svg>
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)]">
-                    <td colSpan={2} className="px-4 py-2.5 text-[12px] text-[var(--color-text-tertiary)]">
-                      {installments.filter((i) => i.status === 'paid').length} de {installments.length} paga{installments.filter((i) => i.status === 'paid').length !== 1 ? 's' : ''}
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-[13px] font-semibold text-[var(--color-text-primary)]">
-                      Total: {formatCurrency(installments.reduce((sum, i) => sum + i.value, 0))}
-                    </td>
-                    <td colSpan={2} />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          )}
-        </div>
-
-        {/* ── ADITIVOS CONTRATUAIS ─────────────────────── */}
-        <AddendaSection contractId={contract.id} companyId={companyId} />
+        )}
 
         {/* Modal de pausa */}
         {showPauseModal && (
@@ -1769,86 +2219,6 @@ function ContractView({
           </div>
         )}
 
-        {/* Modal de pagamento */}
-        {payingInstallment && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
-            <div
-              className="mx-4 w-full max-w-[420px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]"
-              style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
-            >
-              <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-success-100)] text-[var(--color-success-700)]">
-                  <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
-                    <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
-                    <path d="M5.5 8l2 2 3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-[var(--font-display)] text-[17px] font-semibold text-[var(--color-text-primary)]">
-                    Registrar pagamento
-                  </h3>
-                  <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
-                    Informe os dados do pagamento recebido.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-5 flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Data do pagamento *</label>
-                  <Input
-                    type="date"
-                    value={payDate}
-                    onChange={(e) => setPayDate(e.target.value)}
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">Método *</label>
-                  <Select
-                    value={payMethod}
-                    onChange={setPayMethod}
-                    options={[
-                      { value: '', label: 'Selecione' },
-                      { value: 'PIX', label: 'PIX' },
-                      { value: 'Boleto', label: 'Boleto' },
-                      { value: 'Transferência', label: 'Transferência' },
-                      { value: 'Cartão', label: 'Cartão' },
-                    ]}
-                    placeholder="Selecione o método"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-medium text-[var(--color-text-secondary)]">
-                    Observação
-                    <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-tertiary)]">opcional</span>
-                  </label>
-                  <textarea
-                    value={payNotes}
-                    onChange={(e) => setPayNotes(e.target.value)}
-                    placeholder="Alguma observação sobre o pagamento…"
-                    rows={2}
-                    className="w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 py-2 text-[13px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-tertiary)] focus:border-[var(--color-border-focus)]"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6 flex items-center justify-end gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setPayingInstallment(null)} disabled={updateInstallment.isPending}>
-                  Cancelar
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleConfirmPay}
-                  disabled={updateInstallment.isPending || !payMethod || !payDate}
-                >
-                  {updateInstallment.isPending ? 'Salvando…' : 'Confirmar pagamento'}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </>
   );

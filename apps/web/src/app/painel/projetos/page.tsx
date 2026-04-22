@@ -5,6 +5,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Input, Select } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
+import {
+  PROJECT_PRIORITY_LABELS,
+  PROJECT_PRIORITY_OPTIONS,
+  PROJECT_PRIORITY_TONES,
+  PROJECT_TYPE_LABELS,
+  PROJECT_TYPE_OPTIONS,
+} from '@/lib/project-labels';
 
 type ProjectStatus = 'draft' | 'active' | 'paused' | 'completed' | 'archived';
 
@@ -23,6 +30,16 @@ const STATUS_FILTER_OPTIONS = [
   { value: 'paused', label: 'Pausado' },
   { value: 'completed', label: 'Concluido' },
   { value: 'archived', label: 'Arquivado' },
+];
+
+const TYPE_FILTER_OPTIONS = [
+  { value: '', label: 'Todos os tipos' },
+  ...PROJECT_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+];
+
+const PRIORITY_FILTER_OPTIONS = [
+  { value: '', label: 'Todas as prioridades' },
+  ...PROJECT_PRIORITY_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
 ];
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -78,10 +95,12 @@ export default function ProjetosPage() {
   // Filtros
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(5);
 
-  useEffect(() => { setPage(1); }, [search, statusFilter]);
+  useEffect(() => { setPage(1); }, [search, statusFilter, typeFilter, priorityFilter]);
 
   const filtered = useMemo(() => {
     if (!projects) return [];
@@ -89,6 +108,14 @@ export default function ProjetosPage() {
 
     if (statusFilter) {
       result = result.filter((p) => p.status === statusFilter);
+    }
+
+    if (typeFilter) {
+      result = result.filter((p) => p.project_type === typeFilter);
+    }
+
+    if (priorityFilter) {
+      result = result.filter((p) => p.priority === priorityFilter);
     }
 
     if (search.trim()) {
@@ -103,7 +130,7 @@ export default function ProjetosPage() {
     }
 
     return result;
-  }, [projects, statusFilter, search, clientMap]);
+  }, [projects, statusFilter, typeFilter, priorityFilter, search, clientMap]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const paginated = filtered.slice((page - 1) * perPage, page * perPage);
@@ -126,25 +153,46 @@ export default function ProjetosPage() {
               Projetos
             </h1>
           </div>
-          {projectLimitReached ? (
-            <button
-              type="button"
-              onClick={() => setShowUpgradeModal(true)}
-              className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm"
+          <div className="flex items-center gap-2">
+            <Link
+              href="/painel/comodos"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] px-3 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)] sm:h-10"
             >
-              <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
-                <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
+                <path d="M2 13h12M4 13V7l4-3 4 3v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M7 13v-3h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
               </svg>
-              Novo
-            </button>
-          ) : (
-            <ButtonLink href="/painel/projetos/novo">
-              <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
-                <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              Cômodos
+            </Link>
+            <Link
+              href="/painel/fases"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] px-3 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)] sm:h-10"
+            >
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none">
+                <path d="M2 4h12M2 8h12M2 12h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
               </svg>
-              Novo
-            </ButtonLink>
-          )}
+              Fases
+            </Link>
+            {projectLimitReached ? (
+              <button
+                type="button"
+                onClick={() => setShowUpgradeModal(true)}
+                className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3 text-[13px] font-medium text-[var(--color-text-inverse)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-primary)_92%,black)] sm:h-10 sm:px-4 sm:text-sm"
+              >
+                <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+                  <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                Novo
+              </button>
+            ) : (
+              <ButtonLink href="/painel/projetos/novo">
+                <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none">
+                  <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                Novo
+              </ButtonLink>
+            )}
+          </div>
         </header>
       </Reveal>
 
@@ -158,6 +206,22 @@ export default function ProjetosPage() {
                 onChange={setStatusFilter}
                 options={STATUS_FILTER_OPTIONS}
                 placeholder="Todos"
+              />
+            </div>
+            <div style={{ width: '180px' }}>
+              <Select
+                value={typeFilter}
+                onChange={setTypeFilter}
+                options={TYPE_FILTER_OPTIONS}
+                placeholder="Todos os tipos"
+              />
+            </div>
+            <div style={{ width: '200px' }}>
+              <Select
+                value={priorityFilter}
+                onChange={setPriorityFilter}
+                options={PRIORITY_FILTER_OPTIONS}
+                placeholder="Todas as prioridades"
               />
             </div>
             <div className="flex-1" style={{ minWidth: '200px', maxWidth: '320px' }}>
@@ -288,7 +352,17 @@ export default function ProjetosPage() {
                   </div>
 
                   {/* Badge + chevron */}
-                  <div className="flex shrink-0 items-center gap-3">
+                  <div className="flex shrink-0 items-center gap-2">
+                    {project.project_type && (
+                      <Badge tone="neutral">
+                        {PROJECT_TYPE_LABELS[project.project_type] ?? project.project_type}
+                      </Badge>
+                    )}
+                    {project.priority && project.priority !== 'medium' && (
+                      <Badge tone={PROJECT_PRIORITY_TONES[project.priority] ?? 'neutral'}>
+                        {PROJECT_PRIORITY_LABELS[project.priority] ?? project.priority}
+                      </Badge>
+                    )}
                     <Badge tone={badge.tone}>{badge.label}</Badge>
                     <svg viewBox="0 0 12 12" className="h-3 w-3 text-[var(--color-text-tertiary)]" aria-hidden="true">
                       <path d="M4 2.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />

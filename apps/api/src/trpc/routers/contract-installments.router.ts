@@ -31,7 +31,29 @@ export const contractInstallmentsRouter = router({
         .order('sort_order', { ascending: true });
 
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
-      return markOverdue(data ?? []);
+
+      const items = data ?? [];
+      if (items.length === 0) return [];
+
+      // Associar recibos às parcelas
+      const installmentIds = items.map((i) => i.id);
+      const { data: receiptsData } = await ctx.supabase
+        .from('receipts')
+        .select('id, installment_id')
+        .eq('company_id', input.companyId)
+        .in('installment_id', installmentIds);
+
+      const receiptMap = new Map<string, string>();
+      for (const r of receiptsData ?? []) {
+        if (r.installment_id) receiptMap.set(r.installment_id, r.id);
+      }
+
+      const withReceipts = items.map((i) => ({
+        ...i,
+        receipt_id: receiptMap.get(i.id) ?? null,
+      }));
+
+      return markOverdue(withReceipts);
     }),
 
   listByCompany: authedProcedure
@@ -55,7 +77,82 @@ export const contractInstallmentsRouter = router({
 
       const { data, error } = await query;
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
-      return markOverdue(data ?? []);
+
+      const items = data ?? [];
+      if (items.length === 0) return [];
+
+      // Buscar contratos + agrupar parcelas por contrato pra calcular "parcela N de M"
+      const contractIds = Array.from(new Set(items.map((i) => i.contract_id)));
+      const { data: contracts } = await ctx.supabase
+        .from('contracts')
+        .select('id, title, project_id, client_id')
+        .in('id', contractIds);
+
+      const projectIds = Array.from(new Set((contracts ?? []).map((c) => c.project_id)));
+      const clientIds = Array.from(new Set((contracts ?? []).map((c) => c.client_id)));
+
+      const [projectsRes, clientsRes] = await Promise.all([
+        projectIds.length > 0
+          ? ctx.supabase.from('projects').select('id, name').in('id', projectIds)
+          : Promise.resolve({ data: [], error: null }),
+        clientIds.length > 0
+          ? ctx.supabase.from('clients').select('id, name').in('id', clientIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+
+      const contractMap = new Map((contracts ?? []).map((c) => [c.id, c]));
+      const projectMap = new Map((projectsRes.data ?? []).map((p) => [p.id, p.name]));
+      const clientMap = new Map((clientsRes.data ?? []).map((c) => [c.id, c.name]));
+
+      // Calcular posição da parcela dentro do contrato (N de M)
+      const grouped = new Map<string, { id: string; sort_order: number }[]>();
+      for (const i of items) {
+        if (!grouped.has(i.contract_id)) grouped.set(i.contract_id, []);
+        grouped.get(i.contract_id)!.push({ id: i.id, sort_order: i.sort_order });
+      }
+      for (const list of grouped.values()) {
+        list.sort((a, b) => a.sort_order - b.sort_order);
+      }
+      const positionMap = new Map<string, { number: number; total: number }>();
+      for (const [cid, list] of grouped.entries()) {
+        list.forEach((entry, idx) => {
+          positionMap.set(entry.id, { number: idx + 1, total: list.length });
+        });
+        void cid;
+      }
+
+      // Buscar recibos associados às parcelas (para exibir link "Ver recibo")
+      const installmentIds = items.map((i) => i.id);
+      const { data: receiptsData } = installmentIds.length > 0
+        ? await ctx.supabase
+            .from('receipts')
+            .select('id, installment_id')
+            .eq('company_id', input.companyId)
+            .in('installment_id', installmentIds)
+        : { data: [] };
+
+      const receiptMap = new Map<string, string>();
+      for (const r of receiptsData ?? []) {
+        if (r.installment_id) receiptMap.set(r.installment_id, r.id);
+      }
+
+      const enriched = items.map((i) => {
+        const c = contractMap.get(i.contract_id);
+        const pos = positionMap.get(i.id);
+        return {
+          ...i,
+          contract_title: c?.title ?? null,
+          project_id: c?.project_id ?? null,
+          project_name: c ? (projectMap.get(c.project_id) ?? null) : null,
+          client_id: c?.client_id ?? null,
+          client_name: c ? (clientMap.get(c.client_id) ?? null) : null,
+          installment_number: pos?.number ?? null,
+          installment_total: pos?.total ?? null,
+          receipt_id: receiptMap.get(i.id) ?? null,
+        };
+      });
+
+      return markOverdue(enriched);
     }),
 
   summary: authedProcedure
@@ -204,6 +301,14 @@ export const contractInstallmentsRouter = router({
     .mutation(async ({ ctx, input }) => {
       await requireCompanyRole(ctx.supabase, input.companyId);
 
+      // Checar estado anterior pra detectar transição pending → paid
+      const { data: previous } = await ctx.supabase
+        .from('contract_installments')
+        .select('id, status, contract_id, description, value')
+        .eq('id', input.id)
+        .eq('company_id', input.companyId)
+        .single();
+
       const { data, error } = await ctx.supabase
         .from('contract_installments')
         .update({
@@ -221,6 +326,73 @@ export const contractInstallmentsRouter = router({
         .single();
 
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao atualizar parcela.' });
+
+      // Gerar recibo automaticamente na transição pending → paid
+      const becamePaid = input.status === 'paid' && previous?.status !== 'paid';
+      if (becamePaid && data) {
+        try {
+          // Buscar contrato + cliente
+          const { data: contract } = await ctx.supabase
+            .from('contracts')
+            .select('id, title, client_id')
+            .eq('id', data.contract_id)
+            .single();
+
+          let payerName = 'Cliente';
+          let payerDocument: string | null = null;
+          if (contract?.client_id) {
+            const { data: client } = await ctx.supabase
+              .from('clients')
+              .select('name, document')
+              .eq('id', contract.client_id)
+              .single();
+            if (client) {
+              payerName = client.name;
+              payerDocument = client.document;
+            }
+          }
+
+          // Próximo número sequencial da empresa
+          const { data: maxRes } = await ctx.supabase
+            .from('receipts')
+            .select('number')
+            .eq('company_id', input.companyId)
+            .order('number', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          const nextNumber = (maxRes?.number ?? 0) + 1;
+
+          const amount = input.value ?? Number(data.value);
+          const today = new Date().toISOString().split('T')[0] as string;
+          const reference = [contract?.title, data.description].filter(Boolean).join(' — ');
+
+          const { error: receiptError } = await ctx.supabase
+            .from('receipts')
+            .insert({
+              company_id: input.companyId,
+              installment_id: data.id,
+              contract_id: data.contract_id,
+              number: nextNumber,
+              payer_name: payerName,
+              payer_document: payerDocument,
+              amount,
+              reference: reference || null,
+              payment_method: input.paymentMethod ?? null,
+              emitted_at: input.paidAt ?? today,
+              created_by_user_id: ctx.user.id,
+            });
+
+          if (receiptError) {
+            // Não bloqueia o update da parcela — apenas registra
+            // eslint-disable-next-line no-console
+            console.error('Falha ao gerar recibo para parcela', data.id, receiptError);
+          }
+        } catch (err) {
+          // eslint-disable-next-line no-console
+          console.error('Erro inesperado ao gerar recibo:', err);
+        }
+      }
+
       return data;
     }),
 

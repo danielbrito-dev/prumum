@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import { router, authedProcedure } from '../trpc';
+import { createServiceSupabase } from '../../supabase';
 
 /**
  * Portal do cliente externo (client_viewer).
@@ -141,6 +142,106 @@ export const clientPortalRouter = router({
         .order('order_index', { ascending: true });
 
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      return data;
+    }),
+
+  /**
+   * Lista fases do projeto (versão cliente) — igual a `projectStages`, mas
+   * valida acesso via client_access antes de responder. RLS garante que só as
+   * fases do próprio projeto apareçam.
+   */
+  listStages: authedProcedure
+    .input(z.object({ projectId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await ensureProjectAccess(ctx.supabase, ctx.user.id, input.projectId);
+
+      const { data, error } = await ctx.supabase
+        .from('project_stages')
+        .select('id, project_id, name, order_index, status, due_at, completed_at, approval_status, approval_deadline, approved_at')
+        .eq('project_id', input.projectId)
+        .order('order_index', { ascending: true });
+
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      return data ?? [];
+    }),
+
+  /**
+   * Cliente aprova uma fase. Marca approval_status='approved', status='done'.
+   * RLS do cliente permite apenas SELECT em project_stages, então usamos
+   * service role depois de validar acesso por client_access.
+   */
+  approveStage: authedProcedure
+    .input(z.object({ stageId: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      // Lê stage via contexto do usuário — RLS garante que só retorna se o
+      // cliente tem acesso ao projeto dessa fase.
+      const { data: stage, error: readError } = await ctx.supabase
+        .from('project_stages')
+        .select('id, project_id')
+        .eq('id', input.stageId)
+        .maybeSingle();
+
+      if (readError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: readError.message });
+      if (!stage) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Fase não encontrada ou sem acesso.' });
+      }
+
+      // Valida via client_access (defesa em profundidade além da RLS).
+      await ensureProjectAccess(ctx.supabase, ctx.user.id, stage.project_id);
+
+      const service = createServiceSupabase();
+      const now = new Date().toISOString();
+
+      const { data, error } = await service
+        .from('project_stages')
+        .update({
+          approval_status: 'approved',
+          approved_at: now,
+          approved_by_user_id: ctx.user.id,
+          status: 'done',
+          completed_at: now,
+        })
+        .eq('id', input.stageId)
+        .select('id, project_id, name, order_index, status, due_at, completed_at, approval_status, approval_deadline, approved_at, approved_by_user_id')
+        .single();
+
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao aprovar fase.' });
+      return data;
+    }),
+
+  /**
+   * Cliente solicita revisão de uma fase. Marca approval_status='revision_requested'.
+   * Notas opcionais (ainda não persistidas em tabela dedicada — TODO).
+   */
+  requestStageRevision: authedProcedure
+    .input(z.object({
+      stageId: z.string().uuid(),
+      notes: z.string().trim().max(1000).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { data: stage, error: readError } = await ctx.supabase
+        .from('project_stages')
+        .select('id, project_id')
+        .eq('id', input.stageId)
+        .maybeSingle();
+
+      if (readError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: readError.message });
+      if (!stage) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Fase não encontrada ou sem acesso.' });
+      }
+
+      await ensureProjectAccess(ctx.supabase, ctx.user.id, stage.project_id);
+
+      const service = createServiceSupabase();
+      const { data, error } = await service
+        .from('project_stages')
+        .update({ approval_status: 'revision_requested' })
+        .eq('id', input.stageId)
+        .select('id, project_id, name, order_index, status, due_at, completed_at, approval_status, approval_deadline, approved_at, approved_by_user_id')
+        .single();
+
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao solicitar revisão.' });
+      // TODO: persistir `input.notes` num campo dedicado quando a coluna existir.
       return data;
     }),
 

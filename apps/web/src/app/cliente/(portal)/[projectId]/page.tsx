@@ -2,8 +2,22 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { trpc } from '@/lib/trpc/client';
 
 const portalSections = [
+  {
+    href: 'fases',
+    title: 'Fases',
+    description: 'Acompanhe o andamento e aprove etapas do projeto.',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
+        <path d="M4 4h14l-3 4 3 4H4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M4 4v18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+    color: '#2e7d5b',
+    bg: '#ecfdf3',
+  },
   {
     href: 'entregas',
     title: 'Entregas',
@@ -92,9 +106,61 @@ const portalSections = [
 
 export default function ClienteProjectOverviewPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const { data: stages } = trpc.clientPortal.listStages.useQuery({ projectId });
+
+  const pendingApprovalCount = (stages ?? []).filter(
+    (s) => s.status === 'done' && s.approval_status === 'pending',
+  ).length;
 
   return (
     <div className="flex flex-col gap-8">
+      {/* Banner: fases aguardando aprovação */}
+      {pendingApprovalCount > 0 && (
+        <div
+          className="flex items-start gap-3 rounded-[var(--radius-lg)] p-4"
+          style={{
+            backgroundColor: 'var(--color-warning-100)',
+            borderLeft: '3px solid var(--color-warning-500)',
+          }}
+        >
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+            style={{ backgroundColor: 'var(--color-warning-500)' }}
+          >
+            <svg viewBox="0 0 20 20" className="h-4.5 w-4.5" fill="none" style={{ color: '#fff' }}>
+              <path
+                d="M10 1.5L18.5 17H1.5L10 1.5z"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+              <path d="M10 7.5v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <circle cx="10" cy="14" r="0.9" fill="currentColor" />
+            </svg>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold" style={{ color: 'var(--color-warning-700)' }}>
+              {pendingApprovalCount === 1
+                ? 'Há 1 fase aguardando sua aprovação'
+                : `Há ${pendingApprovalCount} fases aguardando sua aprovação`}
+            </p>
+            <p className="mt-0.5 text-[13px] text-[var(--color-text-secondary)]">
+              Revise e aprove para liberar as próximas etapas do projeto.
+            </p>
+          </div>
+          <Link
+            href={`/cliente/${projectId}/fases`}
+            className="inline-flex shrink-0 items-center gap-1 self-center text-[13px] font-semibold transition-colors hover:opacity-80"
+            style={{ color: 'var(--color-warning-700)' }}
+          >
+            Ver fases pendentes
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+              <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+        </div>
+      )}
+
       <header className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
           <span className="h-px w-8 bg-[var(--color-brand-accent)]" />

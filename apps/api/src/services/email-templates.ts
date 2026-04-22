@@ -459,6 +459,58 @@ export function newItemNotificationTemplate(params: {
   return { subject: `${params.companyName} adicionou um novo material ao seu projeto`, html };
 }
 
+// ── Notificação: fase aguardando aprovação do cliente ────────────
+
+export function stageApprovalRequestTemplate(params: {
+  clientName: string;
+  companyName: string;
+  projectName: string;
+  stageName: string;
+  portalUrl: string;
+}): { subject: string; html: string } {
+  const html = baseLayout(`
+    <tr>
+      <td style="color:#1F2937;font-size:22px;font-weight:600;padding-bottom:16px;">
+        Uma fase aguarda sua aprovação
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:24px;">
+        Olá, <strong style="color:#2F3A4A;">${params.clientName}</strong>!
+        <strong style="color:#2F3A4A;">${params.companyName}</strong> concluiu uma nova fase do projeto
+        <strong style="color:#2F3A4A;">${params.projectName}</strong> e está aguardando sua avaliação.
+      </td>
+    </tr>
+    <tr>
+      <td style="padding-bottom:24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;">
+          <tr>
+            <td style="background:#FFF7E6;padding:16px 20px;border-left:4px solid #C58A1C;">
+              <div style="font-size:12px;color:#98A2B3;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">
+                Fase concluída
+              </div>
+              <div style="font-size:16px;font-weight:600;color:#1F2937;">
+                ${params.stageName}
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#475467;font-size:15px;line-height:24px;padding-bottom:24px;">
+        Acesse o portal para revisar e aprovar — ou solicitar uma revisão caso precise de ajustes.
+      </td>
+    </tr>
+    ${ctaButton('Ver fase no portal', params.portalUrl)}
+  `);
+
+  return {
+    subject: `Sua aprovação é necessária — ${params.projectName}`,
+    html,
+  };
+}
+
 // ── 9. Embaixador — como ganhar mais ───────────────────────────────
 
 export function ambassadorTipsTemplate(companyName: string, couponCode: string): { subject: string; html: string } {

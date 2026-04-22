@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
-import { Badge, Button, Input, Label, Tabs } from '@prumum/ui';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Badge, Button, Input, Label, Select, Tabs } from '@prumum/ui';
 import { trpc } from '@/lib/trpc/client';
 import { Reveal } from '@/components/site/reveal';
 import { AddressFields, EMPTY_ADDRESS, type AddressData } from '@/components/forms/address-fields';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 
 /* ── ícones ──────────────────────────────────────────────── */
 
@@ -46,15 +47,6 @@ function ContractIcon() {
   );
 }
 
-function ServiceIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
-      <path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M5.5 8h5M8 5.5v5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 /* ── helpers ──────────────────────────────────────────────── */
 
 const tabs = [
@@ -62,7 +54,6 @@ const tabs = [
   { id: 'endereco', label: 'Endereço', icon: <MapIcon /> },
   { id: 'financeiro', label: 'Financeiro', icon: <CreditCardIcon /> },
   { id: 'contratos', label: 'Contratos', icon: <ContractIcon /> },
-  { id: 'servicos', label: 'Serviços', icon: <ServiceIcon /> },
 ];
 
 function formatCurrency(value: number): string {
@@ -186,7 +177,11 @@ export default function ConfiguracoesPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState('');
+  const [defaultProjectDurationDays, setDefaultProjectDurationDays] = useState('');
   const [notifyClient, setNotifyClient] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [dadosError, setDadosError] = useState<string | null>(null);
   const [dadosSaved, setDadosSaved] = useState(false);
   const [dadosInit, setDadosInit] = useState(false);
@@ -215,10 +210,58 @@ export default function ConfiguracoesPage() {
       setEmail(company.email ?? '');
       setPhone(company.phone ?? '');
       setWebsite(company.website ?? '');
+      setDefaultProjectDurationDays(
+        company.default_project_duration_days != null ? String(company.default_project_duration_days) : '',
+      );
       setNotifyClient(company.notify_client_on_new_item ?? false);
+      setLogoUrl(company.logo_url ?? null);
       setDadosInit(true);
     }
   }, [company, dadosInit]);
+
+  async function handleLogoUpload(file: File) {
+    if (!companyId) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setDadosError('A logo deve ter no máximo 5MB.');
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      setDadosError('Selecione um arquivo de imagem.');
+      return;
+    }
+    setUploadingLogo(true);
+    setDadosError(null);
+    try {
+      const supabase = createBrowserSupabase();
+      const ext = file.name.split('.').pop() ?? 'png';
+      const path = `company-logos/${companyId}/${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from('project-files')
+        .upload(path, file, { cacheControl: '3600', upsert: true });
+      if (uploadErr) {
+        setDadosError('Falha ao enviar imagem.');
+        return;
+      }
+      // Signed URL com longa duração (bucket não é público)
+      const { data: signedData } = await supabase.storage
+        .from('project-files')
+        .createSignedUrl(path, 60 * 60 * 24 * 365); // 1 ano
+      if (signedData?.signedUrl) {
+        await updateCompany.mutateAsync({ companyId, logoUrl: signedData.signedUrl });
+        setLogoUrl(signedData.signedUrl);
+      }
+    } catch {
+      setDadosError('Erro ao atualizar logo.');
+    } finally {
+      setUploadingLogo(false);
+    }
+  }
+
+  async function handleLogoRemove() {
+    if (!companyId) return;
+    await updateCompany.mutateAsync({ companyId, logoUrl: null });
+    setLogoUrl(null);
+  }
 
   useEffect(() => {
     if (company && !enderecoInit) {
@@ -281,6 +324,17 @@ export default function ConfiguracoesPage() {
       return;
     }
 
+    const durationTrimmed = defaultProjectDurationDays.trim();
+    let parsedDuration: number | null = null;
+    if (durationTrimmed !== '') {
+      const n = Number(durationTrimmed);
+      if (!Number.isInteger(n) || n <= 0) {
+        setDadosError('O prazo padrão do projeto deve ser um número inteiro positivo.');
+        return;
+      }
+      parsedDuration = n;
+    }
+
     updateCompany.mutate(
       {
         companyId,
@@ -289,6 +343,7 @@ export default function ConfiguracoesPage() {
         email: email.trim() || null,
         phone: phone.trim() || null,
         website: website.trim() || null,
+        defaultProjectDurationDays: parsedDuration,
         notifyClientOnNewItem: notifyClient,
       },
       {
@@ -464,6 +519,24 @@ export default function ConfiguracoesPage() {
               />
             </div>
 
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="default-project-duration">Prazo padrão do projeto (dias)</Label>
+              <Input
+                id="default-project-duration"
+                type="number"
+                min={1}
+                step={1}
+                value={defaultProjectDurationDays}
+                onChange={(e) => setDefaultProjectDurationDays(e.target.value)}
+                disabled={!isOwner}
+                placeholder="Ex: 180"
+              />
+              <p className="text-[12px] text-[var(--color-text-tertiary)]">
+                Ao iniciar um projeto (mover de rascunho para ativo), o prazo final será calculado
+                como a data de início mais esse número de dias.
+              </p>
+            </div>
+
             {/* Notificações */}
             <div className="border-t border-[var(--color-border-default)] pt-5">
               <label className="flex items-center gap-3 cursor-pointer">
@@ -485,12 +558,60 @@ export default function ConfiguracoesPage() {
               </label>
             </div>
 
-            {/* Logo placeholder */}
+            {/* Logo */}
             <div className="flex flex-col gap-2">
               <Label>Logo</Label>
-              <div className="flex h-[88px] items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)]">
-                <p className="text-[13px] text-[var(--color-text-tertiary)]">Em breve</p>
-              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleLogoUpload(f);
+                  e.target.value = '';
+                }}
+                disabled={!isOwner}
+              />
+              {logoUrl ? (
+                <div className="flex items-center gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logoUrl} alt="Logo" className="h-16 w-16 rounded-[var(--radius-md)] object-contain bg-[var(--color-bg-surface-subtle)]" />
+                  <div className="flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={!isOwner || uploadingLogo}
+                      className="text-[13px] font-medium text-[var(--color-brand-accent)] hover:underline disabled:opacity-50"
+                    >
+                      {uploadingLogo ? 'Enviando…' : 'Trocar logo'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleLogoRemove}
+                      disabled={!isOwner}
+                      className="text-[12px] font-medium text-[var(--color-error-600)] hover:underline disabled:opacity-50"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={!isOwner || uploadingLogo}
+                  className="flex h-[88px] flex-col items-center justify-center gap-1 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-surface)] disabled:opacity-50"
+                >
+                  <svg viewBox="0 0 16 16" className="h-4 w-4 text-[var(--color-text-tertiary)]" fill="none">
+                    <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                  </svg>
+                  <p className="text-[13px] text-[var(--color-text-secondary)]">
+                    {uploadingLogo ? 'Enviando…' : 'Clique para enviar logo'}
+                  </p>
+                  <p className="text-[11px] text-[var(--color-text-tertiary)]">PNG, JPG ou SVG, até 5MB</p>
+                </button>
+              )}
             </div>
 
             {dadosError && <ErrorCard message={dadosError} />}
@@ -858,19 +979,13 @@ export default function ConfiguracoesPage() {
         </Reveal>
       )}
 
-      {/* ── TAB: SERVIÇOS ─────────────────────────────────── */}
-      {activeTab === 'servicos' && companyId && (
-        <Reveal delay={isOwner ? 80 : 120}>
-          <ServicesTab companyId={companyId} isOwner={isOwner} />
-        </Reveal>
-      )}
     </div>
   );
 }
 
-/* ── Services Tab ───────────────────────────────────────── */
-
-function ServicesTab({ companyId, isOwner }: { companyId: string; isOwner: boolean }) {
+/* ── Services Tab — movido para /painel/servicos ───────── */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function _ServicesTabRemoved({ companyId, isOwner }: { companyId: string; isOwner: boolean }) {
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState('');
@@ -896,6 +1011,10 @@ function ServicesTab({ companyId, isOwner }: { companyId: string; isOwner: boole
   });
 
   const archiveService = trpc.services.archive.useMutation({
+    onSuccess: () => utils.services.list.invalidate(),
+  });
+
+  const toggleServiceEnabled = trpc.services.toggleEnabled.useMutation({
     onSuccess: () => utils.services.list.invalidate(),
   });
 
@@ -1043,47 +1162,55 @@ function ServicesTab({ companyId, isOwner }: { companyId: string; isOwner: boole
                 {category}
               </span>
               <div className="flex flex-col gap-1.5">
-                {items?.map((svc) => (
-                  <div
-                    key={svc.id}
-                    className="flex flex-col gap-1 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-3 transition-all duration-150 hover:border-[var(--color-border-strong)] sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[14px] font-medium text-[var(--color-text-primary)]">
-                          {svc.name}
-                        </span>
-                        {!svc.company_id && <Badge tone="info">Sistema</Badge>}
+                {items?.map((svc) => {
+                  const enabled = !svc.disabled;
+                  return (
+                    <div
+                      key={svc.id}
+                      className={`flex flex-col gap-1 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-3 transition-all duration-150 hover:border-[var(--color-border-strong)] sm:flex-row sm:items-center sm:justify-between ${!enabled ? 'opacity-50' : ''}`}
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        {isOwner && (
+                          <input
+                            type="checkbox"
+                            checked={enabled}
+                            onChange={(e) => toggleServiceEnabled.mutate({ serviceId: svc.id, companyId, enabled: e.target.checked })}
+                            disabled={toggleServiceEnabled.isPending}
+                            className="h-4 w-4 shrink-0 cursor-pointer rounded border-[var(--color-border-default)] accent-[var(--color-brand-accent)]"
+                            title={enabled ? 'Desabilitar serviço' : 'Habilitar serviço'}
+                          />
+                        )}
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <span className="text-[14px] font-medium text-[var(--color-text-primary)]">{svc.name}</span>
+                          {svc.description && (
+                            <span className="text-[12.5px] text-[var(--color-text-tertiary)]">{svc.description}</span>
+                          )}
+                        </div>
                       </div>
-                      {svc.description && (
-                        <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
-                          {svc.description}
-                        </span>
-                      )}
-                    </div>
 
-                    <div className="flex shrink-0 items-center gap-3">
-                      {svc.default_price != null && (
-                        <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">
-                          {formatCurrency(svc.default_price)}
-                        </span>
-                      )}
-                      {isOwner && !!svc.company_id && (
-                        <button
-                          type="button"
-                          onClick={() => archiveService.mutate({ id: svc.id, companyId })}
-                          disabled={archiveService.isPending}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)]"
-                          title="Arquivar"
-                        >
-                          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
-                            <path d="M2 4h12M5.5 4V2.5h5V4M6.5 7v5M9.5 7v5M3.5 4l.5 9.5h8l.5-9.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        </button>
-                      )}
+                      <div className="flex shrink-0 items-center gap-3">
+                        {svc.default_price != null && (
+                          <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">
+                            {formatCurrency(svc.default_price)}
+                          </span>
+                        )}
+                        {isOwner && !!svc.company_id && (
+                          <button
+                            type="button"
+                            onClick={() => archiveService.mutate({ id: svc.id, companyId })}
+                            disabled={archiveService.isPending}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-error-100)] hover:text-[var(--color-error-700)]"
+                            title="Excluir"
+                          >
+                            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                              <path d="M2 4h12M5.5 4V2.5h5V4M6.5 7v5M9.5 7v5M3.5 4l.5 9.5h8l.5-9.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ))}
@@ -1140,9 +1267,20 @@ function ContractTemplatesTab({ companyId, isOwner }: { companyId: string; isOwn
     onSuccess: () => utils.contractTemplates.list.invalidate(),
   });
 
-  const setDefaultTemplate = trpc.contractTemplates.update.useMutation({
+  const toggleDefault = trpc.contractTemplates.toggleDefault.useMutation({
     onSuccess: () => utils.contractTemplates.list.invalidate(),
   });
+
+  const forkFromSystem = trpc.contractTemplates.forkFromSystem.useMutation({
+    onSuccess: (data) => {
+      utils.contractTemplates.list.invalidate();
+      // Abre o fork recém-criado em modo edição
+      setEditingTemplate({ id: data.id, name: data.name, content: data.content });
+    },
+    onError: (err) => setError(err.message),
+  });
+
+  const [viewingTemplate, setViewingTemplate] = useState<{ name: string; content: string } | null>(null);
 
   function handleCreate() {
     setError(null);
@@ -1307,46 +1445,78 @@ function ContractTemplatesTab({ companyId, isOwner }: { companyId: string; isOwn
                   <span className="truncate text-[15px] font-medium text-[var(--color-text-primary)]">
                     {tpl.name}
                   </span>
-                  {!tpl.company_id && <Badge tone="info">Sistema</Badge>}
-                  {tpl.is_default && tpl.company_id && <Badge tone="brand">Padrão</Badge>}
+                  {tpl.is_default && <Badge tone="brand">Padrão</Badge>}
                 </div>
                 <span className="text-[12.5px] text-[var(--color-text-tertiary)]">
                   {tpl.content.length > 80 ? tpl.content.slice(0, 80) + '…' : tpl.content}
                 </span>
               </div>
 
-              {isOwner && !!tpl.company_id && (
-                <div className="flex shrink-0 items-center gap-1">
-                  {/* Definir como padrão */}
-                  {!tpl.is_default && (
-                    <button
-                      type="button"
-                      onClick={() => setDefaultTemplate.mutate({ id: tpl.id, companyId, isDefault: true })}
-                      disabled={setDefaultTemplate.isPending}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-warning-100)] hover:text-[var(--color-warning-600)]"
-                      title="Definir como padrão"
-                    >
-                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
-                        <path d="M8 1.5l1.9 3.8 4.2.6-3 3 .7 4.1L8 11l-3.8 2 .7-4.1-3-3 4.2-.6L8 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                      </svg>
-                    </button>
-                  )}
-                  {/* Editar */}
+              <div className="flex shrink-0 items-center gap-1">
+                {/* Favorito — toggle (apenas templates da empresa) */}
+                {!!tpl.company_id && isOwner && (
                   <button
                     type="button"
-                    onClick={() => setEditingTemplate({ id: tpl.id, name: tpl.name, content: tpl.content })}
+                    onClick={() => toggleDefault.mutate({ id: tpl.id, companyId })}
+                    disabled={toggleDefault.isPending}
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] transition-colors ${
+                      tpl.is_default
+                        ? 'text-[var(--color-warning-500)] hover:bg-[var(--color-warning-100)]'
+                        : 'text-[var(--color-text-tertiary)] hover:bg-[var(--color-warning-100)] hover:text-[var(--color-warning-500)]'
+                    }`}
+                    title={tpl.is_default ? 'Remover dos favoritos' : 'Definir como padrão'}
+                  >
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill={tpl.is_default ? 'currentColor' : 'none'}>
+                      <path d="M8 1.5l1.9 3.8 4.2.6-3 3 .7 4.1L8 11l-3.8 2 .7-4.1-3-3 4.2-.6L8 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                )}
+                {/* Ver — sempre disponível */}
+                <button
+                  type="button"
+                  onClick={() => setViewingTemplate({ name: tpl.name, content: tpl.content })}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]"
+                  title="Visualizar"
+                >
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                    <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                    <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" />
+                  </svg>
+                </button>
+                {/* Editar — sistema faz fork, empresa edita direto */}
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!tpl.company_id) {
+                        // Template do sistema → cria fork e abre em edição
+                        forkFromSystem.mutate({ systemTemplateId: tpl.id, companyId });
+                      } else {
+                        setEditingTemplate({ id: tpl.id, name: tpl.name, content: tpl.content });
+                      }
+                    }}
+                    disabled={forkFromSystem.isPending}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]"
-                    title="Editar"
+                    title={tpl.company_id ? 'Editar' : 'Personalizar (cria cópia editável)'}
                   >
                     <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
                       <path d="M11.5 2.5l2 2M2 14l1-4L11.5 1.5l2 2L5 12l-4 1z" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </button>
-                  {/* Duplicar */}
+                )}
+                {/* Duplicar — apenas empresa */}
+                {!!tpl.company_id && isOwner && (
                   <button
                     type="button"
                     onClick={() => {
-                      createTemplate.mutate({ companyId, name: `${tpl.name} (cópia)`, content: tpl.content });
+                      const existingNames = new Set((templates ?? []).map((t) => t.name.toLowerCase()));
+                      let copyName = `${tpl.name} (cópia)`;
+                      let n = 2;
+                      while (existingNames.has(copyName.toLowerCase())) {
+                        copyName = `${tpl.name} (cópia ${n})`;
+                        n++;
+                      }
+                      createTemplate.mutate({ companyId, name: copyName, content: tpl.content });
                     }}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]"
                     title="Duplicar"
@@ -1356,7 +1526,9 @@ function ContractTemplatesTab({ companyId, isOwner }: { companyId: string; isOwn
                       <path d="M3 11V3a1.5 1.5 0 0 1 1.5-1.5H11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                     </svg>
                   </button>
-                  {/* Arquivar */}
+                )}
+                {/* Arquivar — apenas empresa, sistema não pode */}
+                {!!tpl.company_id && isOwner && (
                   <button
                     type="button"
                     onClick={() => archiveTemplate.mutate({ id: tpl.id, companyId })}
@@ -1368,12 +1540,201 @@ function ContractTemplatesTab({ companyId, isOwner }: { companyId: string; isOwn
                       <path d="M2 4h12M5.5 4V2.5h5V4M6.5 7v5M9.5 7v5M3.5 4l.5 9.5h8l.5-9.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           ))}
         </div>
       )}
+
+      {/* Modal de visualização formatada do template */}
+      {viewingTemplate && (
+        <TemplatePreviewModal
+          name={viewingTemplate.name}
+          content={viewingTemplate.content}
+          onClose={() => setViewingTemplate(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ── Modal de preview do template (mesmo visual do contrato) ────────── */
+
+function TemplatePreviewModal({ name, content, onClose }: { name: string; content: string; onClose: () => void }) {
+  const lines = content.split('\n');
+  const firstLine = lines[0]?.trim() ?? '';
+  const isFirstLineTitle = firstLine === firstLine.toUpperCase() && firstLine.length > 10;
+  const body = isFirstLineTitle ? lines.slice(1).join('\n').trim() : content;
+  const displayTitle = isFirstLineTitle ? firstLine : name;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm p-4">
+      <div
+        className="flex max-h-[90vh] w-full max-w-[800px] flex-col rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-xl)]"
+        style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}
+      >
+        {/* Barra superior fora do contrato (fecha modal) */}
+        <div className="flex items-center justify-between border-b border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] px-5 py-3">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-tertiary)]">
+            Pré-visualização do template
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)]"
+          >
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+              <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Conteúdo formatado */}
+        <div className="flex-1 overflow-auto">
+          {/* Header branded */}
+          <div className="relative overflow-hidden bg-[var(--color-brand-primary)] px-6 py-8 sm:px-10 sm:py-10">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-10" style={{ background: 'var(--color-brand-accent)' }} />
+            <div className="pointer-events-none absolute -left-8 bottom-0 h-24 w-24 rounded-full opacity-10" style={{ background: 'var(--color-brand-accent)' }} />
+            <div className="relative">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-white/60">[empresa_nome]</p>
+              <h2 className="mt-2 font-[var(--font-display)] text-[22px] font-bold leading-tight text-white sm:text-[26px]">
+                {displayTitle}
+              </h2>
+              {isFirstLineTitle && (
+                <p className="mt-1.5 text-[13px] font-medium" style={{ color: 'var(--color-brand-accent)' }}>
+                  {name}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Partes */}
+          <div className="grid grid-cols-1 gap-px border-b border-[var(--color-border-default)] bg-[var(--color-border-default)] sm:grid-cols-2">
+            <div className="flex flex-col gap-2 bg-[var(--color-bg-surface)] p-5 sm:p-6">
+              <div className="flex items-center gap-2">
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-brand-primary)]">
+                  <svg viewBox="0 0 14 14" className="h-3.5 w-3.5 text-white" fill="none">
+                    <path d="M2 12h10M4 12V6l3-2.5L10 6v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M6 12V9h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                  </svg>
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--color-text-tertiary)]">Contratada</span>
+              </div>
+              <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">[empresa_nome]</p>
+              <p className="text-[12px] text-[var(--color-text-secondary)]">CNPJ: [empresa_cnpj]</p>
+              <p className="text-[12px] text-[var(--color-text-tertiary)]">[empresa_endereco]</p>
+              <p className="text-[12px] text-[var(--color-text-tertiary)]">[empresa_telefone] · [empresa_email]</p>
+            </div>
+            <div className="flex flex-col gap-2 bg-[var(--color-bg-surface)] p-5 sm:p-6">
+              <div className="flex items-center gap-2">
+                <div className="flex h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-brand-accent)' }}>
+                  <svg viewBox="0 0 14 14" className="h-3.5 w-3.5 text-white" fill="none">
+                    <circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.2" />
+                    <path d="M2.5 13c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--color-text-tertiary)]">Contratante</span>
+              </div>
+              <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">[cliente_nome]</p>
+              <p className="text-[12px] text-[var(--color-text-secondary)]">CPF: [cliente_cpf]</p>
+              <p className="text-[12px] text-[var(--color-text-tertiary)]">[cliente_endereco]</p>
+              <p className="text-[12px] text-[var(--color-text-tertiary)]">[cliente_telefone] · [cliente_email]</p>
+            </div>
+          </div>
+
+          {/* Resumo */}
+          <div className="border-b border-[var(--color-border-default)] px-6 py-6 sm:px-10">
+            <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-tertiary)]">
+              Resumo do contrato
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <PreviewCard label="Projeto" color="#eff8ff" iconColor="#3b82f6" value="[projeto_nome]" sub="[projeto_endereco]" />
+              <PreviewCard label="Valor" color="#ecfdf3" iconColor="#2e7d5b" value="[contrato_valor]" />
+              <PreviewCard label="Data" color="#fff7e6" iconColor="#c58a1c" value="[contrato_data]" />
+              <PreviewCard label="Ambientes" color="#f0f2f5" iconColor="#5b6b7f" value="[projeto_comodos]" />
+            </div>
+          </div>
+
+          {/* Corpo */}
+          <div className="px-6 py-8 sm:px-10">
+            <div className="text-[13.5px] leading-[1.85] text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-body)' }}>
+              {(() => {
+                const bodyLines = body.split('\n');
+                const elements: React.ReactNode[] = [];
+                let clauseIdx = 0;
+                for (let i = 0; i < bodyLines.length; i++) {
+                  const trimmed = bodyLines[i]!.trim();
+                  if (!trimmed) { elements.push(<div key={i} className="h-3" />); continue; }
+
+                  const isClauseHeader = /^CL[ÁA]USULA/i.test(trimmed) ||
+                    (trimmed === trimmed.toUpperCase() && trimmed.length > 15 && /[A-ZÀ-Ú]/.test(trimmed));
+
+                  if (isClauseHeader) {
+                    clauseIdx++;
+                    const numMatch = trimmed.match(/^CL[ÁA]USULA\s+([\w]+)/i);
+                    const num = numMatch?.[1] ?? String(clauseIdx);
+                    elements.push(
+                      <div key={i} className="mt-6 mb-3 flex items-center gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[12px] font-bold text-white" style={{ backgroundColor: 'var(--color-brand-primary)' }}>
+                          {num.length <= 3 ? num : clauseIdx}
+                        </div>
+                        <div className="flex-1 border-b-2 border-[var(--color-brand-primary)] pb-1">
+                          <p className="text-[13px] font-bold uppercase tracking-[0.04em] text-[var(--color-text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>{trimmed}</p>
+                        </div>
+                      </div>
+                    );
+                    continue;
+                  }
+
+                  const subMatch = trimmed.match(/^(\d+\.\d+\.?\d*\.?\s*)/);
+                  if (subMatch) {
+                    elements.push(
+                      <div key={i} className="mt-2 mb-1 flex gap-2">
+                        <span className="mt-0.5 shrink-0 rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'color-mix(in oklab, var(--color-brand-primary) 10%, var(--color-bg-surface))', color: 'var(--color-brand-primary)' }}>
+                          {subMatch[1]!.trim()}
+                        </span>
+                        <p className="text-[13.5px] leading-[1.85] text-[var(--color-text-secondary)]">{trimmed.replace(subMatch[1]!, '')}</p>
+                      </div>
+                    );
+                    continue;
+                  }
+
+                  if (/^[•●\-\*]\s/.test(trimmed)) {
+                    elements.push(
+                      <div key={i} className="ml-6 flex items-start gap-2.5 py-0.5">
+                        <span className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: 'var(--color-brand-accent)' }} />
+                        <p className="text-[13px] leading-[1.75] text-[var(--color-text-secondary)]">{trimmed.replace(/^[•●\-\*]\s*/, '')}</p>
+                      </div>
+                    );
+                    continue;
+                  }
+
+                  elements.push(<p key={i} className="text-[13.5px] leading-[1.85] text-[var(--color-text-secondary)]">{trimmed}</p>);
+                }
+                return elements;
+              })()}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewCard({ label, color, iconColor, value, sub }: { label: string; color: string; iconColor: string; value: string; sub?: string }) {
+  return (
+    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: color, color: iconColor }}>
+        <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+          <circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
+      </div>
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--color-brand-accent)' }}>{label}</p>
+        <p className="mt-0.5 text-[13px] font-medium text-[var(--color-text-primary)]">{value}</p>
+        {sub && <p className="mt-0.5 text-[11.5px] text-[var(--color-text-tertiary)]">{sub}</p>}
+      </div>
     </div>
   );
 }

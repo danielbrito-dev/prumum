@@ -17,9 +17,9 @@ type ProjectStatus = 'draft' | 'active' | 'paused' | 'completed' | 'archived';
 
 const STATUS_MAP: Record<ProjectStatus, { tone: 'neutral' | 'success' | 'warning' | 'info'; label: string; dotColor: string }> = {
   draft: { tone: 'neutral', label: 'Rascunho', dotColor: '#9ca3af' },
-  active: { tone: 'success', label: 'Ativo', dotColor: '#2e7d5b' },
-  paused: { tone: 'warning', label: 'Pausado', dotColor: '#c58a1c' },
-  completed: { tone: 'info', label: 'Concluido', dotColor: '#3b82f6' },
+  active: { tone: 'success', label: 'Ativo', dotColor: 'var(--color-chip-success-fg)' },
+  paused: { tone: 'warning', label: 'Pausado', dotColor: 'var(--color-chip-warning-fg)' },
+  completed: { tone: 'info', label: 'Concluido', dotColor: 'var(--color-chip-info-fg)' },
   archived: { tone: 'neutral', label: 'Arquivado', dotColor: '#9ca3af' },
 };
 
@@ -242,7 +242,7 @@ export default function ProjetosPage() {
             <span className="h-px flex-1 bg-[var(--color-border-default)]" />
             <span
               className="inline-flex items-center rounded-[var(--radius-full)] px-2.5 py-0.5 text-[11px] font-semibold"
-              style={{ backgroundColor: '#c46a4a1a', color: '#c46a4a' }}
+              style={{ backgroundColor: 'color-mix(in oklab, var(--color-chip-accent-fg) 10%, transparent)', color: 'var(--color-chip-accent-fg)' }}
             >
               {filtered.length} projeto{filtered.length !== 1 ? 's' : ''}
             </span>
@@ -333,7 +333,7 @@ export default function ProjetosPage() {
                     <div className="flex items-center gap-1.5 text-[13px]">
                       {clientName && (
                         <span className="flex items-center gap-1 truncate text-[var(--color-text-secondary)]">
-                          <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0" fill="none" style={{ color: '#2e7d5b' }}>
+                          <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0" fill="none" style={{ color: 'var(--color-chip-success-fg)' }}>
                             <circle cx="6" cy="4" r="2" stroke="currentColor" strokeWidth="1" />
                             <path d="M2 11c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
                           </svg>
@@ -416,7 +416,7 @@ export default function ProjetosPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
           <div className="mx-4 w-full max-w-[420px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]" style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}>
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-chip-warning-bg)', color: 'var(--color-chip-warning-fg)' }}>
                 <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none">
                   <path d="M10 2l2.5 5 5.5.8-4 3.9 1 5.3-5-2.6-5 2.6 1-5.3-4-3.9 5.5-.8L10 2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
                 </svg>

@@ -233,13 +233,13 @@ export default function ApontamentosPage() {
         >
           <div
             className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 opacity-15"
-            style={{ background: 'radial-gradient(circle, #6b8ca8, transparent 70%)' }}
+            style={{ background: 'radial-gradient(circle, var(--color-chip-info-fg), transparent 70%)' }}
             aria-hidden="true"
           />
           <div className="relative flex items-center gap-4">
             <div
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-lg)]"
-              style={{ backgroundColor: '#eef3f8', color: '#6b8ca8' }}
+              style={{ backgroundColor: 'var(--color-chip-info-bg)', color: 'var(--color-chip-info-fg)' }}
             >
               <ClockIcon className="h-6 w-6" />
             </div>
@@ -299,7 +299,7 @@ export default function ApontamentosPage() {
       {/* Empty */}
       {!isLoading && entries.length === 0 && (
         <div className="flex flex-col items-center gap-4 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-border-default)] py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: '#eef3f8' }}>
+          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-chip-info-bg)' }}>
             <ClockIcon className="h-6 w-6" />
           </div>
           <p className="text-[15px] text-[var(--color-text-secondary)]">
@@ -318,13 +318,13 @@ export default function ApontamentosPage() {
           {groupedByDay.map((group) => (
             <div key={group.day} className="flex flex-col gap-3">
               <div className="flex items-center gap-3">
-                <span className="h-px w-8" style={{ backgroundColor: '#6b8ca8' }} />
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: '#6b8ca8' }}>
+                <span className="h-px w-8" style={{ backgroundColor: 'var(--color-chip-info-fg)' }} />
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--color-chip-info-fg)' }}>
                   {group.label}
                 </p>
                 <span
                   className="inline-flex h-5 items-center rounded-full px-2 text-[11px] font-semibold tabular-nums"
-                  style={{ backgroundColor: '#eef3f8', color: '#6b8ca8' }}
+                  style={{ backgroundColor: 'var(--color-chip-info-bg)', color: 'var(--color-chip-info-fg)' }}
                 >
                   {formatMinutes(group.totalMinutes)}
                 </span>
@@ -434,7 +434,7 @@ function EntryRow({
     <div className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-3 transition-colors hover:border-[var(--color-border-strong)]">
       <div
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
-        style={{ backgroundColor: '#eef3f8', color: '#6b8ca8' }}
+        style={{ backgroundColor: 'var(--color-chip-info-bg)', color: 'var(--color-chip-info-fg)' }}
         aria-hidden="true"
       >
         <ClockIcon className="h-4 w-4" />
@@ -469,7 +469,7 @@ function EntryRow({
 
       <span
         className="shrink-0 rounded-[var(--radius-sm)] px-2.5 py-1 text-[12.5px] font-semibold tabular-nums"
-        style={{ backgroundColor: '#eef3f8', color: '#6b8ca8' }}
+        style={{ backgroundColor: 'var(--color-chip-info-bg)', color: 'var(--color-chip-info-fg)' }}
       >
         {formatMinutes(entry.duration_minutes)}
       </span>

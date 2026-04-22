@@ -307,7 +307,7 @@ export default function PainelHome() {
           <Link
             href="/painel/configuracoes"
             className="flex items-center gap-3 rounded-[var(--radius-lg)] border px-4 py-3 transition-all hover:shadow-[var(--shadow-sm)]"
-            style={{ borderColor: 'var(--color-chip-warning-fg)40', backgroundColor: 'var(--color-chip-warning-bg)' }}
+            style={{ borderColor: 'color-mix(in oklab, var(--color-chip-warning-fg) 25%, transparent)', backgroundColor: 'var(--color-chip-warning-bg)' }}
           >
             <span className="text-[18px]">⭐</span>
             <span className="min-w-0 text-[13px] text-[var(--color-text-secondary)]">

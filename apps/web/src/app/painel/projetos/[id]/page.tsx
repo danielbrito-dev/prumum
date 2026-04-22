@@ -112,7 +112,7 @@ const portalSections = [
       </svg>
     ),
     color: '#2F3A4A',
-    bg: '#f0f2f5',
+    bg: 'var(--color-chip-neutral-bg)',
   },
 ];
 
@@ -644,7 +644,7 @@ export default function ProjectDetailPage() {
                 <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]">
                   <div
                     className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
-                    style={{ backgroundColor: '#eef3f8', color: '#6b8ca8' }}
+                    style={{ backgroundColor: 'var(--color-chip-info-bg)', color: 'var(--color-chip-info-fg)' }}
                   >
                     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
                       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
@@ -672,7 +672,7 @@ export default function ProjectDetailPage() {
                 <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]">
                   <div
                     className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
-                    style={{ backgroundColor: '#f0f2f5', color: '#5b6b7f' }}
+                    style={{ backgroundColor: 'var(--color-chip-neutral-bg)', color: '#5b6b7f' }}
                   >
                     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />

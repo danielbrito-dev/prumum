@@ -15,7 +15,7 @@ import {
 
 /* ── helpers ─────────────────────────────────────────────── */
 
-const avatarColors = ['#2F3A4A', '#3b82f6', '#2e7d5b', '#c58a1c', '#b54747', '#c46a4a'];
+const avatarColors = ['#2F3A4A', 'var(--color-chip-info-fg)', 'var(--color-chip-success-fg)', 'var(--color-chip-warning-fg)', 'var(--color-chip-error-fg)', 'var(--color-chip-accent-fg)'];
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/);

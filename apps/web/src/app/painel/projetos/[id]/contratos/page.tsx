@@ -500,7 +500,7 @@ export default function ContratosPage() {
       {/* Empty */}
       {!isLoading && contracts && contracts.length === 0 && (
         <div className="flex flex-col items-center gap-4 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-default)] py-20 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: '#f0f2f5' }}>
+          <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-chip-neutral-bg)' }}>
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" style={{ color: '#5b6b7f' }}>
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
               <path d="M14 2v6h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -554,7 +554,7 @@ export default function ContratosPage() {
                     </svg>
                     <div
                       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)]"
-                      style={{ backgroundColor: '#f0f2f5', color: '#5b6b7f' }}
+                      style={{ backgroundColor: 'var(--color-chip-neutral-bg)', color: '#5b6b7f' }}
                     >
                       <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none">
                         <path d="M12 2H5.5A1.5 1.5 0 0 0 4 3.5v13A1.5 1.5 0 0 0 5.5 18h9a1.5 1.5 0 0 0 1.5-1.5V7l-4-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
@@ -1339,7 +1339,7 @@ function ContractView({
             print-color-adjust: exact !important;
           }
           #contract-print .section-title {
-            background: #fdf0ec !important;
+            background: var(--color-chip-accent-bg) !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -1612,7 +1612,7 @@ function ContractView({
                 {/* Projeto */}
                 {project && (
                   <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#eff8ff', color: '#3b82f6' }}>
+                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: 'var(--color-chip-info-bg)', color: 'var(--color-chip-info-fg)' }}>
                       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                         <path d="M8 1.5a4.5 4.5 0 0 1 4.5 4.5c0 3.5-4.5 8.5-4.5 8.5S3.5 9.5 3.5 6A4.5 4.5 0 0 1 8 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
                         <circle cx="8" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.2" />
@@ -1633,7 +1633,7 @@ function ContractView({
                 {/* Valor */}
                 {contract.value != null && (
                   <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#ecfdf3', color: '#2e7d5b' }}>
+                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: 'var(--color-chip-success-bg)', color: 'var(--color-chip-success-fg)' }}>
                       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                         <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
                         <path d="M8 4.5v7M6 6.5c0-.8.9-1.5 2-1.5s2 .7 2 1.5-.9 1.5-2 1.5-2 .7-2 1.5.9 1.5 2 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
@@ -1648,7 +1648,7 @@ function ContractView({
 
                 {/* Data */}
                 <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-                  <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}>
+                  <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: 'var(--color-chip-warning-bg)', color: 'var(--color-chip-warning-fg)' }}>
                     <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                       <rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
                       <path d="M2 6.5h12M5 1.5v3M11 1.5v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
@@ -1684,7 +1684,7 @@ function ContractView({
                 {/* Ambientes */}
                 {rooms && rooms.length > 0 && (
                   <div className="summary-card flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-4">
-                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#f0f2f5', color: '#5b6b7f' }}>
+                    <div className="summary-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: 'var(--color-chip-neutral-bg)', color: '#5b6b7f' }}>
                       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                         <path d="M2 13h12M4 13V7l4-3 4 3v6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M7 13v-3h2v3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />

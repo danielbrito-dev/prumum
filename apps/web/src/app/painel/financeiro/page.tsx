@@ -140,8 +140,8 @@ export default function FinanceiroPage() {
             label="A receber"
             value={isLoading ? '…' : formatCurrency(summary?.pendingTotal ?? 0)}
             icon={<WalletIcon className="h-5 w-5" />}
-            iconColor="#3b82f6"
-            iconBg="#eff8ff"
+            iconColor="var(--color-chip-info-fg)"
+            iconBg="var(--color-chip-info-bg)"
           />
         </Reveal>
         <Reveal delay={55}>
@@ -149,8 +149,8 @@ export default function FinanceiroPage() {
             label="Vencido"
             value={isLoading ? '…' : formatCurrency(summary?.overdueTotal ?? 0)}
             icon={<AlertCircleIcon className="h-5 w-5" />}
-            iconColor="#b54747"
-            iconBg="#fef3f2"
+            iconColor="var(--color-chip-error-fg)"
+            iconBg="var(--color-chip-error-bg)"
           />
         </Reveal>
         <Reveal delay={70}>
@@ -158,8 +158,8 @@ export default function FinanceiroPage() {
             label="Recebido este mês"
             value={isLoading ? '…' : formatCurrency(summary?.receivedThisMonth ?? 0)}
             icon={<CheckCircleIcon className="h-5 w-5" />}
-            iconColor="#2e7d5b"
-            iconBg="#ecfdf3"
+            iconColor="var(--color-chip-success-fg)"
+            iconBg="var(--color-chip-success-bg)"
           />
         </Reveal>
       </div>
@@ -180,7 +180,7 @@ export default function FinanceiroPage() {
               <div className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 transition-all duration-200 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]">
                 <div
                   className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] transition-transform duration-200 group-hover:scale-110"
-                  style={{ backgroundColor: '#ecfdf3', color: '#2e7d5b' }}
+                  style={{ backgroundColor: 'var(--color-chip-success-bg)', color: 'var(--color-chip-success-fg)' }}
                 >
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
                     <path d="M4 8h16v12H4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -198,7 +198,7 @@ export default function FinanceiroPage() {
             </Link>
 
             <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-dashed border-[var(--color-border-default)] bg-[var(--color-bg-surface-subtle)] p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)]" style={{ backgroundColor: '#fef3f2', color: '#b54747' }}>
+              <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)]" style={{ backgroundColor: 'var(--color-chip-error-bg)', color: 'var(--color-chip-error-fg)' }}>
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
                   <path d="M4 4h16v16H4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
                   <path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

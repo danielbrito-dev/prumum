@@ -6,8 +6,8 @@ import { trpc } from '@/lib/trpc/client';
 
 /* ── constants ──────────────────────────────────────────── */
 
-const SECTION_COLOR = '#c46a4a';
-const SECTION_TINT = '#fdf0ec';
+const SECTION_COLOR = 'var(--color-chip-accent-fg)';
+const SECTION_TINT = 'var(--color-chip-accent-bg)';
 
 /* ── helpers ─────────────────────────────────────────────── */
 
@@ -55,11 +55,11 @@ function groupByDate(entries: JournalEntry[]): DateGroup[] {
  * Cores rotativas para os indicadores de data.
  */
 const dateColors = [
-  { accent: '#3b82f6', tint: '#eff8ff' },
-  { accent: '#2e7d5b', tint: '#ecfdf3' },
-  { accent: '#c58a1c', tint: '#fff7e6' },
-  { accent: '#b54747', tint: '#fef3f2' },
-  { accent: '#c46a4a', tint: '#fdf0ec' },
+  { accent: 'var(--color-chip-info-fg)', tint: 'var(--color-chip-info-bg)' },
+  { accent: 'var(--color-chip-success-fg)', tint: 'var(--color-chip-success-bg)' },
+  { accent: 'var(--color-chip-warning-fg)', tint: 'var(--color-chip-warning-bg)' },
+  { accent: 'var(--color-chip-error-fg)', tint: 'var(--color-chip-error-bg)' },
+  { accent: 'var(--color-chip-accent-fg)', tint: 'var(--color-chip-accent-bg)' },
 ];
 
 /* ── page ────────────────────────────────────────────────── */

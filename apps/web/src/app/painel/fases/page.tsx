@@ -321,8 +321,8 @@ export default function FasesPage() {
                 className="flex flex-col gap-1 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-4 py-3 transition-all duration-150 hover:border-[var(--color-border-strong)] sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: '#fdf0ec' }}>
-                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: '#c46a4a' }}>
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]" style={{ backgroundColor: 'var(--color-chip-accent-bg)' }}>
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" style={{ color: 'var(--color-chip-accent-fg)' }}>
                       <path d="M2 4h12M2 8h12M2 12h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                     </svg>
                   </div>

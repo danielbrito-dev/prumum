@@ -29,7 +29,7 @@ const sectionLinks = [
         <path d="M3 3v15" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     ),
-    color: '#2e7d5b',
+    color: 'var(--color-chip-success-fg)',
   },
   {
     href: '/entregas',
@@ -41,7 +41,7 @@ const sectionLinks = [
         <path d="M8 11h4M8 14h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     ),
-    color: '#b54747',
+    color: 'var(--color-chip-error-fg)',
   },
   {
     href: '/diario',
@@ -53,7 +53,7 @@ const sectionLinks = [
         <path d="M7 2v4M13 2v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     ),
-    color: '#c46a4a',
+    color: 'var(--color-chip-accent-fg)',
   },
   {
     href: '/imagens',
@@ -65,7 +65,7 @@ const sectionLinks = [
         <path d="M2 14l4-4 3 3 2.5-2.5L18 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
-    color: '#3b82f6',
+    color: 'var(--color-chip-info-fg)',
   },
   {
     href: '/compras',
@@ -77,7 +77,7 @@ const sectionLinks = [
         <path d="M13 8a3 3 0 0 1-6 0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     ),
-    color: '#2e7d5b',
+    color: 'var(--color-chip-success-fg)',
   },
   {
     href: '/manual',
@@ -89,7 +89,7 @@ const sectionLinks = [
         <path d="M7 6h6M7 9.5h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     ),
-    color: '#c58a1c',
+    color: 'var(--color-chip-warning-fg)',
   },
   {
     href: '/obra',

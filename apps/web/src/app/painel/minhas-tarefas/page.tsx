@@ -423,7 +423,7 @@ function PersonalKanban({
 
   const columns = useMemo(() => {
     return STATUS_COLUMNS.map((col) => {
-      const colors = TASK_STATUS_COLORS[col.id] ?? { accentColor: '#5b6b7f', accentBg: '#f0f2f5' };
+      const colors = TASK_STATUS_COLORS[col.id] ?? { accentColor: '#5b6b7f', accentBg: 'var(--color-chip-neutral-bg)' };
       return {
         ...col,
         accentColor: colors.accentColor,

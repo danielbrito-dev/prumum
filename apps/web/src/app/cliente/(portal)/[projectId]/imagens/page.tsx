@@ -8,9 +8,9 @@ import { createBrowserSupabase } from '@/lib/supabase/browser';
 
 /* ── constants ──────────────────────────────────────────── */
 
-const SECTION_COLOR = '#3b82f6';
-const SECTION_TINT = '#eff8ff';
-const cardTopColors = ['#3b82f6', '#2e7d5b', '#c58a1c', '#c46a4a', '#b54747'];
+const SECTION_COLOR = 'var(--color-chip-info-fg)';
+const SECTION_TINT = 'var(--color-chip-info-bg)';
+const cardTopColors = ['var(--color-chip-info-fg)', 'var(--color-chip-success-fg)', 'var(--color-chip-warning-fg)', 'var(--color-chip-accent-fg)', 'var(--color-chip-error-fg)'];
 
 /* ── helpers ─────────────────────────────────────────────── */
 

@@ -75,22 +75,22 @@ type DateColor = {
 
 const dateColorPalette: DateColor[] = [
   // azul
-  { box: '#3b82f6', boxText: '#fff', badge: '#3b82f6', badgeText: '#fff', accent: '#3b82f6', tint: '#eff8ff' },
+  { box: 'var(--color-chip-info-fg)', boxText: '#fff', badge: 'var(--color-chip-info-fg)', badgeText: '#fff', accent: 'var(--color-chip-info-fg)', tint: 'var(--color-chip-info-bg)' },
   // verde
-  { box: '#2e7d5b', boxText: '#fff', badge: '#2e7d5b', badgeText: '#fff', accent: '#2e7d5b', tint: '#ecfdf3' },
+  { box: 'var(--color-chip-success-fg)', boxText: '#fff', badge: 'var(--color-chip-success-fg)', badgeText: '#fff', accent: 'var(--color-chip-success-fg)', tint: 'var(--color-chip-success-bg)' },
   // âmbar
-  { box: '#c58a1c', boxText: '#fff', badge: '#c58a1c', badgeText: '#fff', accent: '#c58a1c', tint: '#fff7e6' },
+  { box: 'var(--color-chip-warning-fg)', boxText: '#fff', badge: 'var(--color-chip-warning-fg)', badgeText: '#fff', accent: 'var(--color-chip-warning-fg)', tint: 'var(--color-chip-warning-bg)' },
   // vermelho
-  { box: '#b54747', boxText: '#fff', badge: '#b54747', badgeText: '#fff', accent: '#b54747', tint: '#fef3f2' },
+  { box: 'var(--color-chip-error-fg)', boxText: '#fff', badge: 'var(--color-chip-error-fg)', badgeText: '#fff', accent: 'var(--color-chip-error-fg)', tint: 'var(--color-chip-error-bg)' },
   // terracotta
-  { box: '#c46a4a', boxText: '#fff', badge: '#c46a4a', badgeText: '#fff', accent: '#c46a4a', tint: '#fdf0ec' },
+  { box: 'var(--color-chip-accent-fg)', boxText: '#fff', badge: 'var(--color-chip-accent-fg)', badgeText: '#fff', accent: 'var(--color-chip-accent-fg)', tint: 'var(--color-chip-accent-bg)' },
 ];
 
 const todayColor: DateColor = {
   box: '#2f3a4a', boxText: '#fff',
   badge: '#2f3a4a', badgeText: '#fff',
   accent: '#2f3a4a',
-  tint: '#f0f2f5',
+  tint: 'var(--color-chip-neutral-bg)',
 };
 
 /* ── page ────────────────────────────────────────────────── */
@@ -263,7 +263,7 @@ export default function DiarioPage() {
         <div className="flex flex-col items-center gap-4 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-brand-accent)]/20 bg-[color-mix(in_oklab,var(--color-brand-accent)_2%,var(--color-bg-surface))] py-20 text-center">
           <div
             className="flex h-12 w-12 items-center justify-center rounded-full"
-            style={{ backgroundColor: '#c46a4a1a', color: '#c46a4a' }}
+            style={{ backgroundColor: 'color-mix(in oklab, var(--color-chip-accent-fg) 10%, transparent)', color: 'var(--color-chip-accent-fg)' }}
           >
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none">
               <path d="M4 2h9l4 4v12H4z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />

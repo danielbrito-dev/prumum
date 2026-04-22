@@ -232,7 +232,7 @@ export default function ReciboPage() {
             print-color-adjust: exact !important;
           }
           #receipt-print .value-card {
-            background: #fdf0ec !important;
+            background: var(--color-chip-accent-bg) !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }

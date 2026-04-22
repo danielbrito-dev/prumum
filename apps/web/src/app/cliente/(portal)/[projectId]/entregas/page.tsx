@@ -7,8 +7,8 @@ import { AssetPanel } from '@/components/portal/asset-panel';
 
 /* ── constants ──────────────────────────────────────────── */
 
-const SECTION_COLOR = '#b54747';
-const SECTION_TINT = '#fef3f2';
+const SECTION_COLOR = 'var(--color-chip-error-fg)';
+const SECTION_TINT = 'var(--color-chip-error-bg)';
 
 /* ── helpers ─────────────────────────────────────────────── */
 

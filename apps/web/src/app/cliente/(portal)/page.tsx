@@ -29,13 +29,13 @@ type ProjectStatus = 'draft' | 'active' | 'paused' | 'completed' | 'archived';
 
 const STATUS_CONFIG: Record<ProjectStatus, { label: string; color: string; bg: string; icon: string }> = {
   draft:     { label: 'Rascunho',  color: '#667085', bg: '#F7F6F2', icon: '📝' },
-  active:    { label: 'Ativo',     color: '#2e7d5b', bg: '#ecfdf3', icon: '🏗️' },
-  paused:    { label: 'Pausado',   color: '#c58a1c', bg: '#fff7e6', icon: '⏸️' },
-  completed: { label: 'Concluído', color: '#3b82f6', bg: '#eff8ff', icon: '✅' },
+  active:    { label: 'Ativo',     color: 'var(--color-chip-success-fg)', bg: 'var(--color-chip-success-bg)', icon: '🏗️' },
+  paused:    { label: 'Pausado',   color: 'var(--color-chip-warning-fg)', bg: 'var(--color-chip-warning-bg)', icon: '⏸️' },
+  completed: { label: 'Concluído', color: 'var(--color-chip-info-fg)', bg: 'var(--color-chip-info-bg)', icon: '✅' },
   archived:  { label: 'Arquivado', color: '#667085', bg: '#F7F6F2', icon: '📦' },
 };
 
-const CARD_ACCENTS = ['#3b82f6', '#2e7d5b', '#c58a1c', '#c46a4a', '#b54747'];
+const CARD_ACCENTS = ['var(--color-chip-info-fg)', 'var(--color-chip-success-fg)', 'var(--color-chip-warning-fg)', 'var(--color-chip-accent-fg)', 'var(--color-chip-error-fg)'];
 
 function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return '—';
@@ -114,7 +114,7 @@ export default function ClienteHome() {
           {!isLoading && projects.length > 0 && (
             <span
               className="inline-flex items-center rounded-[var(--radius-full)] px-2 py-0.5 text-[11px] font-semibold"
-              style={{ backgroundColor: '#c46a4a1a', color: '#c46a4a' }}
+              style={{ backgroundColor: 'color-mix(in oklab, var(--color-chip-accent-fg) 10%, transparent)', color: 'var(--color-chip-accent-fg)' }}
             >
               {projects.length} projeto{projects.length !== 1 ? 's' : ''}
             </span>
@@ -143,8 +143,8 @@ export default function ClienteHome() {
         {/* Empty state */}
         {!isLoading && projects.length === 0 && (
           <div className="flex flex-col items-center gap-4 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-border-default)] py-20 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: '#c46a4a1a' }}>
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" style={{ color: '#c46a4a' }}>
+            <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: 'color-mix(in oklab, var(--color-chip-accent-fg) 10%, transparent)' }}>
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" style={{ color: 'var(--color-chip-accent-fg)' }}>
                 <path d="M3 7l9-4 9 4v10l-9 4-9-4V7z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
                 <path d="M3 7l9 4 9-4M12 11v10" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
               </svg>

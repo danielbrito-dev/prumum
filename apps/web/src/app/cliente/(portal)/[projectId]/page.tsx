@@ -15,8 +15,8 @@ const portalSections = [
         <path d="M4 4v18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
-    color: '#2e7d5b',
-    bg: '#ecfdf3',
+    color: 'var(--color-chip-success-fg)',
+    bg: 'var(--color-chip-success-bg)',
   },
   {
     href: 'entregas',
@@ -29,8 +29,8 @@ const portalSections = [
         <path d="M9 13h6M9 16h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
-    color: '#b54747',
-    bg: '#fef3f2',
+    color: 'var(--color-chip-error-fg)',
+    bg: 'var(--color-chip-error-bg)',
   },
   {
     href: 'diario',
@@ -44,8 +44,8 @@ const portalSections = [
         <path d="M8 14h4M8 17h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
-    color: '#c46a4a',
-    bg: '#fdf0ec',
+    color: 'var(--color-chip-accent-fg)',
+    bg: 'var(--color-chip-accent-bg)',
   },
   {
     href: 'imagens',
@@ -58,8 +58,8 @@ const portalSections = [
         <path d="M3 16l5-5 4 4 3-3 6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
-    color: '#3b82f6',
-    bg: '#eff8ff',
+    color: 'var(--color-chip-info-fg)',
+    bg: 'var(--color-chip-info-bg)',
   },
   {
     href: 'compras',
@@ -72,8 +72,8 @@ const portalSections = [
         <path d="M16 10a4 4 0 0 1-8 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
-    color: '#2e7d5b',
-    bg: '#ecfdf3',
+    color: 'var(--color-chip-success-fg)',
+    bg: 'var(--color-chip-success-bg)',
   },
   {
     href: 'manual',
@@ -86,8 +86,8 @@ const portalSections = [
         <path d="M8 7h8M8 11h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
-    color: '#c58a1c',
-    bg: '#fff7e6',
+    color: 'var(--color-chip-warning-fg)',
+    bg: 'var(--color-chip-warning-bg)',
   },
   {
     href: 'obra',
@@ -100,7 +100,7 @@ const portalSections = [
       </svg>
     ),
     color: '#2F3A4A',
-    bg: '#f0f2f5',
+    bg: 'var(--color-chip-neutral-bg)',
   },
 ];
 

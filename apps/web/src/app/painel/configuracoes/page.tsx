@@ -1649,10 +1649,10 @@ function TemplatePreviewModal({ name, content, onClose }: { name: string; conten
               Resumo do contrato
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <PreviewCard label="Projeto" color="#eff8ff" iconColor="#3b82f6" value="[projeto_nome]" sub="[projeto_endereco]" />
-              <PreviewCard label="Valor" color="#ecfdf3" iconColor="#2e7d5b" value="[contrato_valor]" />
-              <PreviewCard label="Data" color="#fff7e6" iconColor="#c58a1c" value="[contrato_data]" />
-              <PreviewCard label="Ambientes" color="#f0f2f5" iconColor="#5b6b7f" value="[projeto_comodos]" />
+              <PreviewCard label="Projeto" color="var(--color-chip-info-bg)" iconColor="var(--color-chip-info-fg)" value="[projeto_nome]" sub="[projeto_endereco]" />
+              <PreviewCard label="Valor" color="var(--color-chip-success-bg)" iconColor="var(--color-chip-success-fg)" value="[contrato_valor]" />
+              <PreviewCard label="Data" color="var(--color-chip-warning-bg)" iconColor="var(--color-chip-warning-fg)" value="[contrato_data]" />
+              <PreviewCard label="Ambientes" color="var(--color-chip-neutral-bg)" iconColor="#5b6b7f" value="[projeto_comodos]" />
             </div>
           </div>
 

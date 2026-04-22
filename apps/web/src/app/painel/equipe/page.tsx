@@ -10,11 +10,11 @@ import { Reveal } from '@/components/site/reveal';
 
 const avatarColors = [
   '#2F3A4A', // brand-primary
-  '#3b82f6', // info
-  '#2e7d5b', // success
-  '#c58a1c', // warning
-  '#b54747', // error
-  '#c46a4a', // accent
+  'var(--color-chip-info-fg)', // info
+  'var(--color-chip-success-fg)', // success
+  'var(--color-chip-warning-fg)', // warning
+  'var(--color-chip-error-fg)', // error
+  'var(--color-chip-accent-fg)', // accent
 ];
 
 function getInitials(name: string) {

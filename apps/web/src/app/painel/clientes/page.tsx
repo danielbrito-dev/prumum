@@ -10,11 +10,11 @@ import { Reveal } from '@/components/site/reveal';
 
 const avatarColors = [
   '#2F3A4A', // brand-primary
-  '#3b82f6', // info
-  '#2e7d5b', // success
-  '#c58a1c', // warning
-  '#b54747', // error
-  '#c46a4a', // accent
+  'var(--color-chip-info-fg)', // info
+  'var(--color-chip-success-fg)', // success
+  'var(--color-chip-warning-fg)', // warning
+  'var(--color-chip-error-fg)', // error
+  'var(--color-chip-accent-fg)', // accent
 ];
 
 function getInitials(name: string) {
@@ -161,7 +161,7 @@ export default function ClientesPage() {
             <span className="h-px flex-1 bg-[var(--color-border-default)]" />
             <span
               className="inline-flex items-center rounded-[var(--radius-full)] px-2.5 py-0.5 text-[11px] font-semibold"
-              style={{ backgroundColor: '#c46a4a1a', color: '#c46a4a' }}
+              style={{ backgroundColor: 'color-mix(in oklab, var(--color-chip-accent-fg) 10%, transparent)', color: 'var(--color-chip-accent-fg)' }}
             >
               {filtered.length} cliente{filtered.length !== 1 ? 's' : ''}
             </span>
@@ -195,9 +195,9 @@ export default function ClientesPage() {
           {/* Icon */}
           <div
             className="flex h-14 w-14 items-center justify-center rounded-full"
-            style={{ backgroundColor: '#ecfdf3' }}
+            style={{ backgroundColor: 'var(--color-chip-success-bg)' }}
           >
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" style={{ color: '#2e7d5b' }}>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" style={{ color: 'var(--color-chip-success-fg)' }}>
               <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.5" />
               <path d="M4 21c0-3.87 3.13-7 7-7h2c3.87 0 7 3.13 7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
@@ -330,7 +330,7 @@ export default function ClientesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 backdrop-blur-sm">
           <div className="mx-4 w-full max-w-[420px] rounded-[var(--radius-xl)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-xl)]" style={{ animation: 'prumum-fade-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both' }}>
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: '#fff7e6', color: '#c58a1c' }}>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--color-chip-warning-bg)', color: 'var(--color-chip-warning-fg)' }}>
                 <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none">
                   <path d="M10 2l2.5 5 5.5.8-4 3.9 1 5.3-5-2.6-5 2.6 1-5.3-4-3.9 5.5-.8L10 2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
                 </svg>

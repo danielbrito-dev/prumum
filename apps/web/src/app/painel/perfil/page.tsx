@@ -9,7 +9,7 @@ import { AddressFields, EMPTY_ADDRESS, type AddressData } from '@/components/for
 
 /* ── helpers ─────────────────────────────────────────────── */
 
-const avatarColors = ['#2F3A4A', '#3b82f6', '#2e7d5b', '#c58a1c', '#c46a4a'];
+const avatarColors = ['#2F3A4A', 'var(--color-chip-info-fg)', 'var(--color-chip-success-fg)', 'var(--color-chip-warning-fg)', 'var(--color-chip-accent-fg)'];
 
 function getAvatarColor(name: string) {
   const code = name.charCodeAt(0) || 0;
@@ -281,7 +281,7 @@ export default function PerfilPage() {
         <div className="mt-8 border-t border-[var(--color-border-default)] pt-6">
           <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: '#fef3f2', color: '#b54747' }}>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)]" style={{ backgroundColor: 'var(--color-chip-error-bg)', color: 'var(--color-chip-error-fg)' }}>
                 <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
                   <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
                   <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />

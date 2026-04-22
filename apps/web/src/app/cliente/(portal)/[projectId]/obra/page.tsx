@@ -6,7 +6,7 @@ import { trpc } from '@/lib/trpc/client';
 /* ── constants ──────────────────────────────────────────── */
 
 const SECTION_COLOR = '#2F3A4A';
-const SECTION_TINT = '#f0f2f5';
+const SECTION_TINT = 'var(--color-chip-neutral-bg)';
 
 /* ── helpers ─────────────────────────────────────────────── */
 
